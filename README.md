@@ -25,11 +25,18 @@ npm start              # versión en navegador, solo para desarrollo (http://127
 El ejecutable queda en `src-tauri/target/release/orvex.exe` y el instalador en
 `src-tauri/target/release/bundle/nsis/`.
 
+## Compilación automática (GitHub Actions)
+- **CI:** en cada cambio a `main` y en cada pull request corre `npm test`.
+- **Instalador de Windows:** en la pestaña *Actions → Instalador de Windows → Run workflow* se compila y queda
+  descargable como archivo. Al subir una etiqueta (`git tag v0.2.0 && git push origin v0.2.0`) además se
+  publica una versión en *Releases* con `ORVEX.exe` y el instalador.
+
 ## Funciones
-- 4 ambientes (living, dormitorio, oficina, comedor) con 3 propuestas cada uno.
+- 4 ambientes (living, dormitorio, oficina, comedor) con 3 propuestas distintas cada uno.
 - Plano acotado en SVG, métricas y avisos de circulación.
 - **Ajustar a mano:** arrastrar, girar, agregar y eliminar muebles con validación en vivo y deshacer.
-- Guardar proyectos y exportar el plano (diálogo nativo «Guardar como»).
+- Guardar proyectos y **exportar/importar** como archivo `.orvex` (copias de seguridad o pasarlos a otra persona).
+- Exportar el plano (diálogo nativo «Guardar como») e imprimir/PDF.
 - Funciona sin internet.
 
 ## Estructura
