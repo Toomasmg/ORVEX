@@ -1,8 +1,10 @@
 // Persistencia local (solo en este navegador). Nunca lanza: si falla, devuelve false/valores vacíos.
 import { sanitizeConfig } from './config.js';
+import { sanitizePrices } from './budget.js';
 
 const PROJECTS_KEY = 'orvex.projects.v1';
 const LAST_KEY = 'orvex.last.v1';
+const PRICES_KEY = 'orvex.prices.v1';
 const MAX_PROJECTS = 30;
 
 function read(key, fallback) {
@@ -36,3 +38,6 @@ export function saveProject(project) {
 export const deleteProject = (id) => write(PROJECTS_KEY, listProjects().filter((p) => p.id !== id));
 export const saveLast = (cfg) => write(LAST_KEY, cfg);
 export const loadLast = () => sanitizeConfig(read(LAST_KEY, null));
+
+export const loadPrices = () => sanitizePrices(read(PRICES_KEY, null));
+export const savePrices = (data) => write(PRICES_KEY, sanitizePrices(data));

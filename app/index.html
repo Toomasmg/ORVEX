@@ -165,8 +165,23 @@
           </div>
         </div>
 
+        <details class="budget" id="budget">
+          <summary>Presupuesto y lista de compras</summary>
+          <p class="help">Cargá lo que te cuesta cada mueble: los precios quedan guardados en esta computadora y se reutilizan en todos tus planos.</p>
+          <label class="currency">Moneda <input id="b-currency" type="text" maxlength="6" value="$" autocomplete="off"></label>
+          <table class="list budget-table">
+            <thead><tr><th scope="col">Mueble</th><th scope="col">Cant.</th><th scope="col">Precio unitario</th><th scope="col">Subtotal</th></tr></thead>
+            <tbody id="b-body"></tbody>
+            <tfoot><tr><th scope="row" colspan="3">Total</th><td id="b-total">0</td></tr></tfoot>
+          </table>
+          <p class="help" id="b-pending" hidden></p>
+          <button type="button" class="btn ghost" id="b-csv">Descargar lista (Excel / CSV)</button>
+        </details>
+
         <div class="actions">
           <button type="button" class="btn ghost" id="edit-toggle" aria-pressed="false">Ajustar a mano</button>
+          <button type="button" class="btn ghost" id="view3d" aria-pressed="false">Ver en 3D</button>
+          <button type="button" class="btn ghost" id="view-rot" hidden>Girar la vista</button>
           <button type="button" class="btn ghost" id="save-btn">Guardar proyecto</button>
           <button type="button" class="btn ghost" id="export-btn">Exportar proyecto</button>
           <button type="button" class="btn ghost" id="share-btn">Copiar enlace</button>

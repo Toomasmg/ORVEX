@@ -1,7 +1,7 @@
 // Modo "Ajustar a mano": arrastrar, girar, eliminar y agregar muebles, con deshacer/rehacer.
 import { PIECES } from '../catalog.js';
 import { repose, rotateFacing, centerOf, findSpot, roomVoids } from '../engine/index.js';
-import { state, cur, on } from '../state.js';
+import { state, cur, on, emit } from '../state.js';
 import { $, clone } from './dom.js';
 import { recompute, drawSheet } from './results.js';
 
@@ -252,6 +252,7 @@ export function initEditor() {
   $('#edit-toggle').addEventListener('click', () => {
     state.edit.on = !state.edit.on;
     state.edit.sel = null;
+    if (state.edit.on) { state.view.mode = 'plan'; emit('view:changed'); } // editar solo se puede en el plano 2D
     msg('');
     drawSheet();
     syncToolbar();

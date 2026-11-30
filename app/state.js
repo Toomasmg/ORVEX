@@ -6,6 +6,7 @@ export const state = {
   variants: [], // propuestas; cada una trae placed, orig, metrics, warnings, conflicts, hist, fut
   current: 0,
   edit: { on: false, sel: null },
+  view: { mode: 'plan', rot: 0 }, // 'plan' (2D, editable) o '3d' (isométrica, solo para mirar)
 };
 
 export const cur = () => state.variants[state.current];

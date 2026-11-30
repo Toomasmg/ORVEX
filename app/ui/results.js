@@ -2,6 +2,7 @@
 import { STYLES } from '../catalog.js';
 import { summarize, evaluateLayout } from '../engine/index.js';
 import { renderPlan } from '../render/plan.js';
+import { renderIso } from '../render/iso.js';
 import { fmtM } from '../render/format.js';
 import { state, cur, emit } from '../state.js';
 import { $, nf, clone, say, el } from './dom.js';
@@ -28,6 +29,12 @@ const conflictIndexes = (v) => new Set(v.conflicts.flatMap((c, i) => (c.length ?
 
 export function drawSheet() {
   const v = cur();
+  if (state.view.mode === '3d' && !state.edit.on) {
+    $('#sheet').innerHTML = renderIso({
+      room: state.cfg.room, openings: state.cfg.openings, variant: v, styleId: state.cfg.style, rot: state.view.rot,
+    });
+    return;
+  }
   const edit = state.edit.on ? { selected: state.edit.sel, bad: conflictIndexes(v) } : null;
   $('#sheet').innerHTML = renderPlan({
     room: state.cfg.room, openings: state.cfg.openings, variant: v, styleId: state.cfg.style, edit,

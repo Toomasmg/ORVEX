@@ -294,3 +294,14 @@ dialog h2 { margin-block-end: 0.5rem; }
 .ask .btn { justify-self: start; }
 .ask-out { display: grid; gap: 0.35rem; font-size: 0.9rem; }
 .ask-out ul { margin: 0; padding-inline-start: 1.1rem; color: var(--muted); }
+
+.budget { margin-block-start: 1.5rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); padding: 0.75rem 1rem; }
+.budget summary { cursor: pointer; font-weight: 600; }
+.budget .help { margin-block: 0.5rem; }
+.currency { display: inline-flex; align-items: center; gap: 0.5rem; margin-block-end: 0.5rem; }
+.currency input { width: 5rem; padding: 0.35rem 0.5rem; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--field-line); border-radius: 6px; }
+.budget-table td, .budget-table th { vertical-align: middle; }
+.budget-table input { width: 7.5rem; max-width: 100%; padding: 0.35rem 0.5rem; font: inherit; color: inherit; text-align: end; background: var(--field); border: 1px solid var(--field-line); border-radius: 6px; }
+.budget-table td.num, .budget-table tfoot td { text-align: end; font-variant-numeric: tabular-nums; }
+.budget-table tfoot th, .budget-table tfoot td { font-weight: 700; border-top: 1px solid var(--line); }
+@media print { .budget { display: none !important; } }

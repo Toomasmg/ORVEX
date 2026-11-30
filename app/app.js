@@ -8,6 +8,8 @@ import { initProjects } from './ui/projects.js';
 import { initShare, configFromLocation } from './ui/share.js';
 import { initDownloads } from './ui/downloads.js';
 import { initAssistant } from './ui/assistant.js';
+import { initView3d } from './ui/view3d.js';
+import { initBudget } from './ui/budget.js';
 
 initForm({
   initial: configFromLocation() || loadLast(),
@@ -20,4 +22,6 @@ initProjects();
 initShare();
 initDownloads();
 initAssistant();
+initView3d();
+initBudget();
 submitForm();

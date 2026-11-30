@@ -40,6 +40,7 @@ El ejecutable queda en `src-tauri/target/release/orvex.exe` y el instalador en
 - Plano acotado en SVG, métricas y avisos de circulación.
 - **Ajustar a mano:** arrastrar, girar, agregar y eliminar muebles con validación en vivo y deshacer.
 - Guardar proyectos y **exportar/importar** como archivo `.orvex` (copias de seguridad o pasarlos a otra persona).
+- **Vista 3D** isométrica del ambiente (se gira desde las 4 esquinas) y **presupuesto**: cargás el precio de cada mueble (se guarda en tu computadora), ves el total y bajás la lista de compras en CSV para Excel.
 - **Contanos qué querés:** escribís «dormitorio de 3,5 x 3 con cama de 2 plazas y placard» y se completa el formulario (reglas locales, sin internet).
 - Exportar el plano (diálogo nativo «Guardar como»): SVG, **PDF a escala** (1:20 a 1:200, con barra de 1 m) y **DXF para CAD** (capas, en cm). También imprimir.
 - Funciona sin internet.

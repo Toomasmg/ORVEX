@@ -23,7 +23,8 @@ app/                     La aplicación (se empaqueta dentro del .exe).
 │  ├─ analysis.js        Ocupación y circulación desde la puerta.
 │  ├─ editing.js         Reposicionar, detectar problemas, buscar lugar.
 │  └─ index.js           API pública: generate, evaluateLayout, findSpot…
-├─ render/               Del layout a SVG autónomo (también se exporta).
+├─ render/               Del layout a SVG autónomo (también se exporta). iso.js = vista 3D isométrica.
+├─ budget.js             Presupuesto y lista de compras (puro). Los precios los carga la persona.
 ├─ export/               Dibujo técnico neutro (drawing.js) y sus formatos: DXF R12 y PDF a escala.
 ├─ intent.js             Pedido en texto → configuración del formulario (reglas locales).
 ├─ ui/                   Interfaz: un módulo por responsabilidad.

@@ -35,7 +35,7 @@ No es plano de obra, de permiso ni estructural. Todo plano lleva el aviso: *«Es
 | **0.2** (hecha en parte) | ✅ Guardar proyectos, ✅ editar a mano (arrastrar/girar/agregar/deshacer), ✅ enlace compartible, ✅ exportar/importar proyecto (.orvex), ✅ app de escritorio, ✅ compilación automática. ✅ ambientes en L, ✅ cocina y baño, ✅ columnas y partes salientes, ✅ lavadero, ✅ sofá en L, cuna y placard corredizo. Pendiente: nichos hacia afuera de la pared | Uso repetido |
 | **0.3** | ✅ Pedir en texto → datos del formulario (hoy con reglas locales; una IA puede reemplazar el intérprete sin tocar el resto). ✅ Exportar PDF a escala y DXF | Menos fricción; primeros profesionales |
 | **0.4** | Foto del ambiente → IA sugiere medidas aproximadas y aberturas (a confirmar por el usuario) | Precisión aceptable |
-| **1.0** | Catálogo local con precios en pesos, lista de compras, render con IA del estilo elegido | Disposición a pagar |
+| **1.0** | ✅ Vista 3D isométrica, ✅ presupuesto con precios cargados por la persona y lista de compras (CSV). Pendiente: catálogo local con precios reales, render con IA del estilo elegido | Disposición a pagar |
 | **2.0** | Profesionales: DXF/PDF a escala, marca propia, normativa por municipio | Primeros clientes que pagan |
 
 ## Métricas
