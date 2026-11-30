@@ -284,3 +284,13 @@ dialog h2 { margin-block-end: 0.5rem; }
   border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2);
 }
 .column .remove { grid-column: 1 / -1; justify-self: start; }
+
+.ask { display: grid; gap: 0.5rem; margin-block-end: 1.25rem; padding: 1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.ask h3 { margin: 0; font-size: 1rem; }
+.ask textarea {
+  width: 100%; resize: vertical; padding: 0.6rem 0.75rem; font: inherit; color: inherit;
+  background: var(--field); border: 1px solid var(--field-line); border-radius: 8px;
+}
+.ask .btn { justify-self: start; }
+.ask-out { display: grid; gap: 0.35rem; font-size: 0.9rem; }
+.ask-out ul { margin: 0; padding-inline-start: 1.1rem; color: var(--muted); }

@@ -24,6 +24,8 @@ app/                     La aplicación (se empaqueta dentro del .exe).
 │  ├─ editing.js         Reposicionar, detectar problemas, buscar lugar.
 │  └─ index.js           API pública: generate, evaluateLayout, findSpot…
 ├─ render/               Del layout a SVG autónomo (también se exporta).
+├─ export/               Dibujo técnico neutro (drawing.js) y sus formatos: DXF R12 y PDF a escala.
+├─ intent.js             Pedido en texto → configuración del formulario (reglas locales).
 ├─ ui/                   Interfaz: un módulo por responsabilidad.
 └─ app.js                Raíz: conecta módulos, sin lógica propia.
 ```

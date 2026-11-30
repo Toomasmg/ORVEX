@@ -7,6 +7,7 @@ import { initEditor } from './ui/editor.js';
 import { initProjects } from './ui/projects.js';
 import { initShare, configFromLocation } from './ui/share.js';
 import { initDownloads } from './ui/downloads.js';
+import { initAssistant } from './ui/assistant.js';
 
 initForm({
   initial: configFromLocation() || loadLast(),
@@ -18,4 +19,5 @@ initEditor();
 initProjects();
 initShare();
 initDownloads();
+initAssistant();
 submitForm();

@@ -37,6 +37,14 @@
         </div>
       </details>
 
+      <section class="ask" aria-labelledby="t-ask">
+        <h3 id="t-ask">Contanos qué querés</h3>
+        <label class="sr-only" for="ask-text">Describí tu ambiente con tus palabras</label>
+        <textarea id="ask-text" rows="2" maxlength="400" placeholder="Ej.: dormitorio de 3,5 x 3 con cama de 2 plazas, placard y cuna"></textarea>
+        <button type="button" class="btn ghost" id="ask-go">Completar el formulario</button>
+        <div class="ask-out" id="ask-out" role="status" hidden></div>
+      </section>
+
       <form id="form" autocomplete="off">
         <fieldset class="step">
           <legend><span class="n" aria-hidden="true">1</span> ¿Qué ambiente es?</legend>
@@ -163,6 +171,8 @@
           <button type="button" class="btn ghost" id="export-btn">Exportar proyecto</button>
           <button type="button" class="btn ghost" id="share-btn">Copiar enlace</button>
           <button type="button" class="btn primary" id="dl">Descargar plano (SVG)</button>
+          <button type="button" class="btn ghost" id="pdf">Plano a escala (PDF)</button>
+          <button type="button" class="btn ghost" id="dxf">Para CAD (DXF)</button>
           <button type="button" class="btn ghost" id="print">Imprimir o guardar PDF</button>
         </div>
 
