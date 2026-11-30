@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1b26"/>
+      <stop offset="1" stop-color="#0d0d12"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b084ff"/>
+      <stop offset="0.5" stop-color="#3b2a6e"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.62" cy="0.58" r="0.5">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arm" gradientUnits="userSpaceOnUse" x1="500" y1="220" x2="500" y2="470"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d8e6"/></linearGradient>
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="410" y1="407" x2="500" y2="968"><stop offset="0" stop-color="#f1f0f8"/><stop offset="0.55" stop-color="#c4c4d0"/><stop offset="1" stop-color="#9091a0"/></linearGradient>
+    <linearGradient id="blade" gradientUnits="userSpaceOnUse" x1="1065" y1="483" x2="725" y2="998"><stop offset="0" stop-color="#f4f3fa"/><stop offset="0.5" stop-color="#c8c9d3"/><stop offset="1" stop-color="#8a8c99"/></linearGradient>
+    <linearGradient id="top" gradientUnits="userSpaceOnUse" x1="640" y1="440" x2="880" y2="340"><stop offset="0" stop-color="#9568ff"/><stop offset="1" stop-color="#8a5cf7"/></linearGradient>
+    <linearGradient id="side" gradientUnits="userSpaceOnUse" x1="830" y1="440" x2="830" y2="702"><stop offset="0" stop-color="#2a1b7c"/><stop offset="0.55" stop-color="#4527b5"/><stop offset="1" stop-color="#8044f0"/></linearGradient>
+  </defs>
+
+  <rect x="24" y="24" width="976" height="976" rx="230" fill="url(#bg)" stroke="url(#rim)" stroke-width="14"/>
+  <rect x="24" y="24" width="976" height="976" rx="230" fill="url(#halo)"/>
+
+  <svg x="212" y="190" width="600" height="656" viewBox="345 205 735 805">
+    <g stroke="#ffffff" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="miter">
+      <polygon points="625,220 360,407 470,468 628,362" fill="url(#arm)"/>
+      <polygon points="625,220 738,305 628,362" fill="#dddbea"/>
+      <polygon points="360,407 470,468 470,717 360,777" fill="url(#body)"/>
+      <polygon points="360,777 470,717 628,827 628,968" fill="url(#body)"/>
+      <polygon points="725,848 1065,483 1065,668 725,998" fill="url(#blade)"/>
+    </g>
+    <polygon points="628,827 722,827 722,998 628,998" fill="#10101a" stroke="#1d1d2c" stroke-width="2"/>
+    <polygon points="775,467 886,405 886,598 775,702" fill="url(#side)" stroke="#a98bff" stroke-opacity="0.45" stroke-width="2"/>
+    <polygon points="628,362 738,305 886,405 775,467" fill="url(#top)" stroke="#d4c2ff" stroke-opacity="0.6" stroke-width="2"/>
+  </svg>
+</svg>

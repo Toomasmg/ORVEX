@@ -1,0 +1,55 @@
+# Arquitectura
+
+ORVEX es una **aplicación de escritorio** (Tauri). Un núcleo en Rust crea la ventana y da acceso al sistema (diálogo de guardado, archivos); la interfaz y el motor de distribución son JavaScript nativo (módulos ES), sin dependencias ni paso de build para el código de la app.
+
+```
+src-tauri/               Cáscara de escritorio (Rust). Casi sin lógica de negocio.
+├─ src/main.rs           Arranca la ventana y registra los plugins de diálogo y archivos.
+├─ tauri.conf.json       Ventana, seguridad (CSP), instalador.
+├─ capabilities/         Permisos mínimos: elegir dónde guardar y escribir ese archivo.
+└─ icons/                Íconos de la app (generados desde app-icon.svg).
+
+app/                     La aplicación (se empaqueta dentro del .exe).
+├─ catalog.js            Datos: muebles, ambientes (USES) y estilos. Sin lógica.
+├─ config.js             Validación de todo lo que viene de afuera.
+├─ storage.js            Persistencia local. Nunca lanza errores.
+├─ platform.js           Lo que cambia entre escritorio y navegador (guardar archivos).
+├─ state.js              Estado de la sesión + bus de eventos mínimo.
+├─ engine/               Motor puro: no toca el DOM, corre igual en Node.
+│  ├─ geometry.js        Rectángulos, paredes, ubicar un mueble.
+│  ├─ constraints.js     Reglas duras (descartan) y blandas (puntúan).
+│  ├─ solver.js          Estado de una corrida y operaciones de búsqueda.
+│  ├─ programs/          Un archivo por ambiente + registro (index.js).
+│  ├─ analysis.js        Ocupación y circulación desde la puerta.
+│  ├─ editing.js         Reposicionar, detectar problemas, buscar lugar.
+│  └─ index.js           API pública: generate, evaluateLayout, findSpot…
+├─ render/               Del layout a SVG autónomo (también se exporta).
+├─ ui/                   Interfaz: un módulo por responsabilidad.
+└─ app.js                Raíz: conecta módulos, sin lógica propia.
+```
+
+## Reglas
+- `engine/` y `render/` no conocen el DOM. `ui/` es la única capa que lo toca.
+- Dependencias: `ui → engine/render → catalog`. Nunca al revés.
+- Los módulos de `ui/` se avisan por eventos (`state.js`), no se importan en círculo.
+- Lo propio del escritorio vive solo en `platform.js`; el resto no pregunta dónde corre.
+- Todo dato externo pasa por `config.js` antes de usarse; el texto se inserta como texto, no como HTML.
+- Seguridad de la ventana: CSP estricta y permisos mínimos (solo guardar el archivo que la persona elige).
+
+## Por qué Tauri y qué pasa con Rust
+- **Un solo código:** la interfaz y el motor ya hechos se reutilizan sin migrar.
+- **Ejecutable liviano:** usa el WebView2 de Windows, sin empaquetar un navegador entero.
+- **Crecimiento sin reescribir:** si el motor se vuelve pesado (casas completas, 3D, exportar DXF/IFC), se mueve a un crate de Rust detrás de la misma API (`engine/index.js`) y la interfaz no cambia.
+
+## Cómo agregar un ambiente nuevo (ej. cocina)
+1. Muebles nuevos en `catalog.js` (`PIECES`) y la entrada en `USES` (opciones, extras, ocupación ideal).
+2. Un archivo `engine/programs/cocina.js` con `programCocina(cfg, S)`.
+3. Registrarlo en `engine/programs/index.js`.
+4. Un test en `test/` que verifique sus restricciones.
+
+## Tests
+`npm test` corre el motor sobre 300 ambientes aleatorios (nada superpuesto, nada fuera del ambiente, puertas libres) y las reglas de edición y validación.
+
+## Pendiente
+- Firmar el instalador (certificado de firma de código) antes de distribuirlo, para evitar el aviso de SmartScreen.
+- Actualizaciones automáticas (plugin updater) y mac/Linux si se decide ampliar.

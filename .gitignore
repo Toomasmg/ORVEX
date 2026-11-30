@@ -5,3 +5,7 @@ node_modules/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Escritorio (Tauri)
+src-tauri/target/
+src-tauri/gen/
