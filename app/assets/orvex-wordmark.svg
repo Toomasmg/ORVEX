@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 338 64" role="img" aria-label="ORVEX">
+  <defs>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="60">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#cfd0d8"/>
+      <stop offset="1" stop-color="#8c8f9c"/>
+    </linearGradient>
+    <linearGradient id="vio" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="22">
+      <stop offset="0" stop-color="#b084ff"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <clipPath id="cap"><rect x="-10" y="0" width="360" height="60"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#cap)" fill="none" stroke="url(#ink)" stroke-width="9" stroke-linejoin="miter" stroke-miterlimit="10">
+    <!-- O: hexágono achaflanado, eco del emblema -->
+    <path d="M16.5 4.5H35.5L47.5 16.5V43.5L35.5 55.5H16.5L4.5 43.5V16.5Z"/>
+
+    <!-- R -->
+    <g transform="translate(72 0)">
+      <path d="M4.5 70V4.5H34L44 14.5V25L34 35H4.5"/>
+      <path d="M22 30L50 68"/>
+    </g>
+
+    <!-- V -->
+    <g transform="translate(140 0)">
+      <path d="M1.5 -10L25.9 67L50.5 -10"/>
+    </g>
+
+    <!-- E -->
+    <g transform="translate(212 0)">
+      <path d="M47.5 4.5H4.5V55.5H47.5M4.5 30H40"/>
+    </g>
+
+    <!-- X -->
+    <g transform="translate(282 0)">
+      <path d="M-2.4 -10L54.4 70"/>
+      <path d="M54.4 -10L-2.4 70"/>
+    </g>
+  </g>
+
+  <!-- acento violeta: punta superior derecha de la X -->
+  <g clip-path="url(#cap)" transform="translate(282 0)">
+    <path d="M54.4 -10L38.8 12" fill="none" stroke="url(#vio)" stroke-width="9"/>
+  </g>
+</svg>

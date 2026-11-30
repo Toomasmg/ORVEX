@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0d0d12">
   <title>ORVEX — Distribución de ambientes</title>
   <meta name="description" content="Cargá las medidas de tu ambiente y obtené propuestas de distribución con plano acotado.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23c9cbd1' stroke-width='3'/%3E%3Cpath d='M3 20h9M20 3v9' stroke='%237c3aed' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="assets/orvex-mark.svg">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -16,18 +16,9 @@
 
   <header class="site-head">
     <div class="wrap head-row">
-      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="ox-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#c9cbd1"/><stop offset="1" stop-color="#7d818f"/></linearGradient>
-          <linearGradient id="ox-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b084ff"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
-        </defs>
-        <path d="M50 18 32 7.5 14 18v28l18 10.5" fill="none" stroke="url(#ox-s)" stroke-width="7.5" stroke-linejoin="miter"/>
-        <path d="M33 18.5 47 26.5v13L33 31.5z" fill="url(#ox-p)"/>
-        <path d="M47 26.5 33 18.5l7-3.9 14 8z" fill="#d9c7ff" opacity=".7"/>
-        <path d="M41 38.5 58 28v8L36 60l-6-3.5z" fill="url(#ox-s)"/>
-      </svg>
+      <img class="logo" src="assets/orvex-mark.svg" alt="" width="52" height="57">
       <div>
-        <h1>ORVEX</h1>
+        <h1><img src="assets/orvex-wordmark.svg" alt="ORVEX" width="150" height="28"></h1>
         <p class="tag">Diseña<i>.</i> Crea<i>.</i> Rediseña<i>.</i> Evoluciona<i>.</i></p>
       </div>
     </div>
@@ -36,6 +27,12 @@
   <main class="wrap layout">
     <section class="panel" aria-labelledby="t-form">
       <h2 id="t-form" class="sr-only">Datos del ambiente</h2>
+
+      <details class="projects" id="projects">
+        <summary>Mis proyectos <span class="badge" id="proj-count">0</span></summary>
+        <ul class="proj-list" id="proj-list"></ul>
+        <p class="help" id="proj-empty">Todavía no guardaste proyectos. Se guardan solo en este navegador.</p>
+      </details>
 
       <form id="form" autocomplete="off">
         <fieldset class="step">
@@ -89,6 +86,23 @@
         <div class="tabs" id="tabs" role="group" aria-label="Elegí una propuesta"></div>
         <p class="variant-title" id="vtitle"></p>
 
+        <div class="edit-bar" id="edit-bar" role="toolbar" aria-label="Herramientas de edición" hidden>
+          <button type="button" class="btn ghost small" id="e-rotate">Girar</button>
+          <button type="button" class="btn ghost small" id="e-delete">Eliminar</button>
+          <button type="button" class="btn ghost small" id="e-undo">Deshacer</button>
+          <button type="button" class="btn ghost small" id="e-redo">Rehacer</button>
+          <button type="button" class="btn ghost small" id="e-reset">Restaurar original</button>
+          <span class="add-group">
+            <label class="sr-only" for="add-piece">Mueble a agregar</label>
+            <select id="add-piece"></select>
+            <button type="button" class="btn ghost small" id="e-add">Agregar</button>
+          </span>
+        </div>
+        <p class="edit-hint" id="edit-hint" hidden>
+          Arrastrá un mueble para moverlo. Con un mueble elegido: flechas lo mueven 5 cm (con Mayús, 25 cm), R lo gira, Supr lo elimina. Ctrl+Z deshace. En rojo, lo que genera un problema.
+        </p>
+        <p class="edit-msg" id="edit-msg" role="status"></p>
+
         <figure class="sheet" id="sheet"></figure>
 
         <dl class="stats" id="stats"></dl>
@@ -115,6 +129,9 @@
         </div>
 
         <div class="actions">
+          <button type="button" class="btn ghost" id="edit-toggle" aria-pressed="false">Ajustar a mano</button>
+          <button type="button" class="btn ghost" id="save-btn">Guardar proyecto</button>
+          <button type="button" class="btn ghost" id="share-btn">Copiar enlace</button>
           <button type="button" class="btn primary" id="dl">Descargar plano (SVG)</button>
           <button type="button" class="btn ghost" id="print">Imprimir o guardar PDF</button>
         </div>
@@ -123,6 +140,21 @@
       </div>
     </section>
   </main>
+
+  <dialog id="save-dlg" aria-labelledby="save-t">
+    <form id="save-form" method="dialog">
+      <h2 id="save-t">Guardar proyecto</h2>
+      <p class="help">Se guarda en este navegador, con tus ajustes manuales.</p>
+      <div class="field">
+        <label for="proj-name">Nombre</label>
+        <input id="proj-name" name="name" type="text" maxlength="60" required autocomplete="off">
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn ghost" id="save-cancel">Cancelar</button>
+        <button type="submit" class="btn primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer class="site-foot">
     <div class="wrap"><b>ORVEX</b><span>Tu visión. Nuestra inteligencia. Diseños sin límites.</span></div>

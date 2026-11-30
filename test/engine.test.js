@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generate, overlap, inside, openingRect } from '../app/engine.js';
+import { generate, overlap, inside, openingRect } from '../app/engine/index.js';
 import { PIECES, USES } from '../app/catalog.js';
 
 function lcg(seed) {

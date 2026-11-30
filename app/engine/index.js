@@ -1,0 +1,86 @@
+// API pública del motor.
+import { USES } from '../catalog.js';
+import { wallLen } from './geometry.js';
+import { makeSolver } from './solver.js';
+import { analyze } from './analysis.js';
+import { PROGRAMS } from './programs/index.js';
+
+export { overlap, inside, openingRect, WALL_NAME } from './geometry.js';
+export {
+  newPiece, repose, centerOf, rotateFacing, conflictsFor, evaluateLayout, findSpot,
+} from './editing.js';
+
+const MAX_SEEDS = 60; // corridas con distinto ruido para obtener propuestas diferentes
+const KEEP = 3; // propuestas que se devuelven
+
+function solve(cfg, seedIdx) {
+  const S = makeSolver(cfg, seedIdx);
+  PROGRAMS[cfg.use](cfg, S);
+
+  const metrics = analyze(S);
+  if (metrics.reachablePct < 90) S.warnings.push('Hay zonas del ambiente que quedan aisladas desde la puerta.');
+  for (const n of metrics.unreachable) S.warnings.push(`El acceso a ${n.toLowerCase()} queda bloqueado.`);
+
+  const [lo, hi] = USES[cfg.use].occupancy;
+  const occ = metrics.occupiedPct;
+  if (occ > hi) S.warnings.push(`Ambiente muy cargado (${Math.round(occ)}% ocupado). Probá con menos muebles.`);
+  const penalty = Math.max(0, lo - occ, occ - hi) * 2;
+  const score = S.score - 200 * S.missing - 15 * S.warnings.length - penalty + 10 * S.placed.length;
+
+  const sig = S.placed
+    .map((p) => `${p.piece.id}:${Math.round(p.cx / 30)},${Math.round(p.cy / 30)}${p.facing}`)
+    .sort()
+    .join('|');
+
+  return {
+    title: S.title,
+    placed: S.placed.map((p) => ({
+      id: p.piece.id, name: p.piece.name, cat: p.piece.cat, w: p.piece.w, d: p.piece.d,
+      body: p.body, front: p.front, facing: p.facing, chairs: p.chairs || null,
+      chair: !!p.piece.chair, bed: !!p.piece.bed, front0: p.piece.front || 0,
+    })),
+    warnings: S.warnings,
+    metrics: { ...metrics, tvDist: S.extra.tvDist ?? null },
+    score,
+    missing: S.missing,
+    sig,
+  };
+}
+
+export function validateConfig(cfg) {
+  const errors = [];
+  const { room, openings } = cfg;
+  if (!(room.w >= 150 && room.w <= 1200)) errors.push('El ancho debe estar entre 1,50 y 12 m.');
+  if (!(room.l >= 150 && room.l <= 1200)) errors.push('El largo debe estar entre 1,50 y 12 m.');
+  if (!openings.some((o) => o.type === 'door')) errors.push('Agregá al menos una puerta.');
+  for (const o of openings) {
+    if (o.pos < 0 || o.pos + o.width > wallLen(o.wall, room) + 0.01) errors.push('Una abertura se sale de su pared.');
+  }
+  return errors;
+}
+
+export function generate(cfg) {
+  const errors = validateConfig(cfg);
+  if (errors.length) return { errors, variants: [] };
+  const seen = new Set();
+  const all = [];
+  for (let i = 0; i < MAX_SEEDS && all.length < 12; i++) {
+    const v = solve(cfg, i);
+    if (seen.has(v.sig)) continue;
+    seen.add(v.sig);
+    all.push(v);
+  }
+  all.sort((a, b) => b.score - a.score);
+  return { errors: [], variants: all.slice(0, KEEP).map((v, i) => ({ ...v, label: `Propuesta ${'ABC'[i]}` })) };
+}
+
+// Muebles agrupados por tipo, para la lista de la interfaz.
+export function summarize(variant) {
+  const map = new Map();
+  for (const p of variant.placed) {
+    const e = map.get(p.id) || { name: p.name, w: p.w, d: p.d, n: 0 };
+    e.n++;
+    map.set(p.id, e);
+  }
+  return [...map.values()];
+}

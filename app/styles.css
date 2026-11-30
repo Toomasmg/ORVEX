@@ -25,6 +25,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+/* El atributo hidden siempre gana, aunque un componente defina su propio display. */
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -54,14 +56,11 @@ p { margin: 0; }
 
 /* Cabecera */
 .site-head { border-block-end: 1px solid var(--line); background: rgba(13, 13, 18, 0.7); backdrop-filter: blur(8px); }
-.head-row { display: flex; align-items: center; gap: 0.75rem; padding-block: 1rem; }
-.head-row h1 {
-  font-size: 1.625rem; font-weight: 700; letter-spacing: 0.28em; margin-inline-end: -0.28em;
-  background: linear-gradient(180deg, #ffffff 10%, var(--silver) 60%, #8f93a0);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.logo { flex: none; width: 40px; height: 40px; }
-.tag { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; margin-block-start: 0.125rem; }
+.head-row { display: flex; align-items: center; gap: 1rem; padding-block: 0.875rem; }
+.head-row h1 { margin: 0; line-height: 0; }
+.head-row h1 img { display: block; height: 28px; width: auto; }
+.logo { flex: none; width: auto; height: 52px; filter: drop-shadow(0 0 14px rgba(124, 58, 237, 0.5)); }
+.tag { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; margin-block-start: 0.5rem; }
 .tag i { font-style: normal; color: var(--accent-ink); }
 
 /* Layout */
@@ -213,6 +212,49 @@ input:user-invalid { border-color: var(--danger); background: var(--danger-soft)
 .site-foot .wrap { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
 .site-foot b { color: var(--accent-ink); letter-spacing: 0.3em; }
 .site-foot span { letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* Proyectos guardados */
+.projects { border: 1px solid var(--line); border-radius: 8px; margin-block-end: 1.5rem; background: var(--surface-2); }
+.projects summary {
+  display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding-inline: 0.875rem;
+  font-weight: 650; cursor: pointer; list-style-position: inside;
+}
+.badge {
+  display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding-inline: 0.4rem;
+  border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.8125rem; font-weight: 700;
+}
+.projects[open] summary { border-block-end: 1px solid var(--line); }
+.projects .help { padding: 0.75rem 0.875rem 0; margin: 0; }
+.proj-list { list-style: none; margin: 0; padding: 0.5rem; display: grid; gap: 0.5rem; }
+.proj {
+  display: grid; gap: 0.5rem; padding: 0.625rem 0.75rem;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+}
+.proj small { display: block; color: var(--muted); font-size: 0.8125rem; }
+.proj-actions { display: flex; gap: 0.5rem; }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+
+/* Edición manual */
+.edit-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-block-end: 0.75rem; }
+.edit-bar .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.add-group { display: inline-flex; gap: 0.5rem; margin-inline-start: auto; }
+.add-group select { width: auto; min-height: 44px; }
+.edit-hint { color: var(--muted); font-size: 0.875rem; margin-block-end: 0.5rem; }
+.edit-msg { min-height: 1.25rem; font-size: 0.875rem; color: var(--accent-ink); margin-block-end: 0.5rem; }
+.sheet.editing { outline: 2px dashed var(--accent-ink); outline-offset: 3px; touch-action: none; }
+.sheet.editing .pc { cursor: grab; }
+.sheet.editing .pc:active { cursor: grabbing; }
+.sheet .pc:focus, .sheet .pc:focus-visible { outline: none; }
+
+/* Diálogo */
+dialog {
+  width: min(92vw, 26rem); padding: 1.25rem; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+dialog::backdrop { background: rgba(5, 5, 10, 0.7); }
+dialog h2 { margin-block-end: 0.5rem; }
+.dlg-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-block-start: 1.25rem; }
+.dlg-actions .btn.primary { width: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
