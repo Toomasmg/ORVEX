@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d0d12">
+  <title>ORVEX — Distribución de ambientes</title>
+  <meta name="description" content="Cargá las medidas de tu ambiente y obtené propuestas de distribución con plano acotado.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23c9cbd1' stroke-width='3'/%3E%3Cpath d='M3 20h9M20 3v9' stroke='%237c3aed' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#resultados">Ir a las propuestas</a>
+
+  <header class="site-head">
+    <div class="wrap head-row">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="ox-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#c9cbd1"/><stop offset="1" stop-color="#7d818f"/></linearGradient>
+          <linearGradient id="ox-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b084ff"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+        </defs>
+        <path d="M50 18 32 7.5 14 18v28l18 10.5" fill="none" stroke="url(#ox-s)" stroke-width="7.5" stroke-linejoin="miter"/>
+        <path d="M33 18.5 47 26.5v13L33 31.5z" fill="url(#ox-p)"/>
+        <path d="M47 26.5 33 18.5l7-3.9 14 8z" fill="#d9c7ff" opacity=".7"/>
+        <path d="M41 38.5 58 28v8L36 60l-6-3.5z" fill="url(#ox-s)"/>
+      </svg>
+      <div>
+        <h1>ORVEX</h1>
+        <p class="tag">Diseña<i>.</i> Crea<i>.</i> Rediseña<i>.</i> Evoluciona<i>.</i></p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <section class="panel" aria-labelledby="t-form">
+      <h2 id="t-form" class="sr-only">Datos del ambiente</h2>
+
+      <form id="form" autocomplete="off">
+        <fieldset class="step">
+          <legend><span class="n" aria-hidden="true">1</span> ¿Qué ambiente es?</legend>
+          <div class="cards" id="uses"></div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="n" aria-hidden="true">2</span> Medidas interiores</legend>
+          <p class="help" id="help-med">Medí de pared a pared, sin contar el grosor de los muros. Vista desde arriba.</p>
+          <div class="pair">
+            <div class="field">
+              <label for="w">Ancho (m)</label>
+              <input id="w" name="w" type="number" inputmode="decimal" step="0.05" min="1.5" max="12" value="4.2" required aria-describedby="help-med">
+            </div>
+            <div class="field">
+              <label for="l">Largo (m)</label>
+              <input id="l" name="l" type="number" inputmode="decimal" step="0.05" min="1.5" max="12" value="3.6" required aria-describedby="help-med">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="n" aria-hidden="true">3</span> Puertas y ventanas</legend>
+          <p class="help">Necesitamos saber dónde están para no tapar el paso ni la luz.</p>
+          <ul class="openings" id="openings"></ul>
+          <button type="button" class="btn ghost" id="add-opening">Agregar abertura</button>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="n" aria-hidden="true">4</span> Muebles</legend>
+          <div id="furniture"></div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="n" aria-hidden="true">5</span> Estilo</legend>
+          <div class="cards styles" id="styles"></div>
+        </fieldset>
+
+        <button type="submit" class="btn primary" id="go">Generar propuestas</button>
+      </form>
+    </section>
+
+    <section class="results" id="resultados" aria-labelledby="t-res" tabindex="-1">
+      <h2 id="t-res">Propuestas</h2>
+      <p id="live" class="sr-only" role="status"></p>
+
+      <div id="errors" class="alert" role="alert" tabindex="-1" hidden></div>
+
+      <div id="out" hidden>
+        <div class="tabs" id="tabs" role="group" aria-label="Elegí una propuesta"></div>
+        <p class="variant-title" id="vtitle"></p>
+
+        <figure class="sheet" id="sheet"></figure>
+
+        <dl class="stats" id="stats"></dl>
+
+        <div id="warn-wrap" hidden>
+          <h3>Para tener en cuenta</h3>
+          <ul class="warns" id="warns"></ul>
+        </div>
+
+        <div class="cols">
+          <div>
+            <h3>Muebles</h3>
+            <table class="list">
+              <thead><tr><th scope="col">Mueble</th><th scope="col">Medidas (cm)</th><th scope="col">Cant.</th></tr></thead>
+              <tbody id="list"></tbody>
+            </table>
+            <p class="legend"><span class="sw"></span> Zona de uso: dejala libre.</p>
+          </div>
+          <div>
+            <h3 id="style-h">Estilo</h3>
+            <div class="swatches" id="swatches" aria-hidden="true"></div>
+            <ul class="tips" id="tips"></ul>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn primary" id="dl">Descargar plano (SVG)</button>
+          <button type="button" class="btn ghost" id="print">Imprimir o guardar PDF</button>
+        </div>
+
+        <p class="disclaimer">Esquema orientativo. No apto para obra ni trámites; consultá a un profesional matriculado.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap"><b>ORVEX</b><span>Tu visión. Nuestra inteligencia. Diseños sin límites.</span></div>
+  </footer>
+</body>
+</html>
