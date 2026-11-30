@@ -14,6 +14,14 @@ function randomCase(r) {
   const use = pick(r, Object.keys(USES));
   const u = USES[use];
   const room = { w: 220 + Math.floor(r() * 50) * 10, l: 220 + Math.floor(r() * 40) * 10 };
+  if (r() < 0.35) { // ambiente en L: recorte de una esquina que deja al menos 1 m
+    const maxW = room.w - 100, maxL = room.l - 100;
+    room.notch = {
+      corner: pick(r, ['NW', 'NE', 'SW', 'SE']),
+      w: 60 + Math.floor((r() * (maxW - 60)) / 10) * 10,
+      l: 60 + Math.floor((r() * (maxL - 60)) / 10) * 10,
+    };
+  }
   const mk = (type) => {
     const wall = pick(r, ['N', 'E', 'S', 'W']);
     const width = type === 'door' ? 80 : 100 + Math.floor(r() * 8) * 10;
@@ -47,21 +55,35 @@ function checkVariant(cfg, v) {
       const allowA = PIECES[a.id].allow || [], allowB = PIECES[b.id].allow || [];
       if (a.front0 > 0 && !allowA.includes(b.id)) assert.ok(!overlap(a.front, b.body), `${b.name} invade la zona de uso de ${a.name}`);
       if (b.front0 > 0 && !allowB.includes(a.id)) assert.ok(!overlap(b.front, a.body), `${a.name} invade la zona de uso de ${b.name}`);
+      // espacio lateral reglamentario (inodoro, bidet)
+      for (const [x, y] of [[a, b], [b, a]]) {
+        const side = PIECES[x.id].side;
+        if (!side) continue;
+        const horizontal = x.facing === 'N' || x.facing === 'S';
+        const zone = horizontal
+          ? { x: x.body.x - side, y: x.body.y, w: x.body.w + 2 * side, h: x.body.h }
+          : { x: x.body.x, y: x.body.y - side, w: x.body.w, h: x.body.h + 2 * side };
+        assert.ok(!overlap(zone, y.body), `${y.name} invade el espacio lateral de ${x.name}`);
+      }
     }
   }
 }
 
-test('300 ambientes aleatorios respetan las restricciones duras', () => {
+test('400 ambientes aleatorios (incluidos en L, cocinas y baños) respetan las restricciones duras', () => {
   const r = lcg(2026);
-  let withVariants = 0;
-  for (let i = 0; i < 300; i++) {
+  let valid = 0, withVariants = 0, withNotch = 0;
+  for (let i = 0; i < 400; i++) {
     const cfg = randomCase(r);
     const res = generate(cfg);
     if (res.errors.length) continue;
+    valid++;
+    if (cfg.room.notch) withNotch++;
     for (const v of res.variants) checkVariant(cfg, v);
     if (res.variants.length) withVariants++;
   }
-  assert.ok(withVariants > 250, `solo ${withVariants} casos con propuestas`);
+  assert.ok(valid > 250, `solo ${valid} casos válidos`);
+  assert.ok(withNotch > 50, `solo ${withNotch} casos en L`);
+  assert.equal(withVariants, valid, 'todo caso válido devuelve propuestas');
 });
 
 test('un living amplio ubica TV, sofá y mesa ratona', () => {

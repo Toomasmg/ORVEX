@@ -1,12 +1,14 @@
 // API pública del motor.
 import { USES } from '../catalog.js';
-import { wallLen } from './geometry.js';
+import { wallLen, roomVoids, overlap, openingRect } from './geometry.js';
 import { makeSolver } from './solver.js';
-import { analyze } from './analysis.js';
+import { analyze, layoutMetrics } from './analysis.js';
 import { PROGRAMS } from './programs/index.js';
 import { centerOf } from './editing.js';
 
-export { overlap, inside, openingRect, WALL_NAME } from './geometry.js';
+export {
+  overlap, inside, openingRect, notchRect, roomVoids, areaOf, wallSegments, WALL_NAME,
+} from './geometry.js';
 export {
   newPiece, repose, centerOf, rotateFacing, conflictsFor, evaluateLayout, findSpot,
 } from './editing.js';
@@ -37,15 +39,17 @@ function solve(cfg, seedIdx) {
     .sort()
     .join('|');
 
+  const placed = S.placed.map((p) => ({
+    id: p.piece.id, name: p.piece.name, cat: p.piece.cat, w: p.piece.w, d: p.piece.d,
+    body: p.body, front: p.front, facing: p.facing, chairs: p.chairs || null,
+    chair: !!p.piece.chair, bed: !!p.piece.bed, front0: p.piece.front || 0,
+  }));
+
   return {
     title: S.title,
-    placed: S.placed.map((p) => ({
-      id: p.piece.id, name: p.piece.name, cat: p.piece.cat, w: p.piece.w, d: p.piece.d,
-      body: p.body, front: p.front, facing: p.facing, chairs: p.chairs || null,
-      chair: !!p.piece.chair, bed: !!p.piece.bed, front0: p.piece.front || 0,
-    })),
+    placed,
     warnings: S.warnings,
-    metrics: { ...metrics, tvDist: S.extra.tvDist ?? null },
+    metrics: { ...metrics, ...layoutMetrics(placed) },
     score,
     missing: S.missing,
     sig,
@@ -58,8 +62,16 @@ export function validateConfig(cfg) {
   if (!(room.w >= 150 && room.w <= 1200)) errors.push('El ancho debe estar entre 1,50 y 12 m.');
   if (!(room.l >= 150 && room.l <= 1200)) errors.push('El largo debe estar entre 1,50 y 12 m.');
   if (!openings.some((o) => o.type === 'door')) errors.push('Agregá al menos una puerta.');
+  if (room.notch) {
+    const { w, l } = room.notch;
+    if (!(w >= 50 && l >= 50 && w <= room.w - 100 && l <= room.l - 100)) {
+      errors.push('El recorte de la L es demasiado grande: tiene que dejar al menos 1 m de ambiente.');
+    }
+  }
+  const voids = roomVoids(room);
   for (const o of openings) {
     if (o.pos < 0 || o.pos + o.width > wallLen(o.wall, room) + 0.01) errors.push('Una abertura se sale de su pared.');
+    else if (voids.some((v) => overlap(openingRect(room, o, 10), v))) errors.push('Una abertura cae sobre el recorte de la esquina.');
   }
   return errors;
 }

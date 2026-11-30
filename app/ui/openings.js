@@ -1,8 +1,11 @@
 // Lista editable de puertas y ventanas del formulario.
+import { openingRect, notchRect, overlap } from '../engine/index.js';
 import { $, $$, nf } from './dom.js';
+import { readRoom } from './room.js';
 
 const WALL_OPTIONS = [['N', 'Arriba'], ['E', 'Derecha'], ['S', 'Abajo'], ['W', 'Izquierda']];
 const list = () => $('#openings');
+const cm = (v) => Math.round(Number(v) * 100);
 
 export function addOpening({ type = 'door', wall = 'S', pos = 0.3, width = 0.8 } = {}) {
   const li = document.createElement('li');
@@ -27,15 +30,9 @@ export function addOpening({ type = 'door', wall = 'S', pos = 0.3, width = 0.8 }
   renumber();
 }
 
-export function addDefaultOpenings() {
-  addOpening({ type: 'door', wall: 'S', pos: 0.3, width: 0.8 });
-  addOpening({ type: 'window', wall: 'N', pos: 1.3, width: 1.6 });
-}
-
 export const clearOpenings = () => list().replaceChildren();
 
 export function readOpenings() {
-  const cm = (v) => Math.round(Number(v) * 100);
   return $$('.opening').map((li) => ({
     type: $('[name=otype]', li).value,
     wall: $('[name=owall]', li).value,
@@ -44,19 +41,24 @@ export function readOpenings() {
   }));
 }
 
-// Marca como inválida toda abertura que se sale de su pared (mensaje nativo del navegador).
+// Marca como inválida toda abertura que se sale de su pared o cae sobre el recorte de una L
+// (mensaje nativo del navegador).
 export function validateOpenings() {
   const W = $('#w').valueAsNumber, L = $('#l').valueAsNumber;
+  const room = readRoom();
+  const notch = Number.isFinite(room.w) && Number.isFinite(room.l) ? notchRect(room) : null;
   $$('.opening').forEach((li) => {
     const posEl = $('[name=opos]', li);
     const wall = $('[name=owall]', li).value;
     const len = wall === 'N' || wall === 'S' ? W : L;
     const pos = posEl.valueAsNumber, width = $('[name=owidth]', li).valueAsNumber;
-    posEl.setCustomValidity(
-      Number.isFinite(len) && pos + width > len + 0.001
-        ? `La abertura se sale de la pared (mide ${nf.format(len)} m). Achicá el ancho o acercala al borde.`
-        : '',
-    );
+    let msg = '';
+    if (Number.isFinite(len) && pos + width > len + 0.001) {
+      msg = `La abertura se sale de la pared (mide ${nf.format(len)} m). Achicá el ancho o acercala al borde.`;
+    } else if (notch && Number.isFinite(pos + width) && overlap(openingRect(room, { wall, pos: cm(pos), width: cm(width) }, 10), notch)) {
+      msg = 'La abertura cae sobre el recorte de la L. Movela a un tramo de pared que exista.';
+    }
+    posEl.setCustomValidity(msg);
   });
 }
 
@@ -69,10 +71,12 @@ function refreshLabel(li) {
   $('[data-pos]', li).textContent = wall === 'N' || wall === 'S' ? 'Desde el borde izquierdo (m)' : 'Desde el borde de arriba (m)';
 }
 
-export function initOpenings() {
+// `onEdit` se llama cuando la persona agrega o quita una abertura.
+export function initOpenings({ onEdit }) {
   $('#add-opening').addEventListener('click', () => {
     addOpening({ type: 'window', wall: 'N', pos: 0.5, width: 1.2 });
     $('select', $$('.opening').at(-1)).focus();
+    onEdit();
   });
 
   list().addEventListener('click', (e) => {
@@ -82,6 +86,7 @@ export function initOpenings() {
     li.remove();
     renumber();
     (next ? $('select', next) : $('#add-opening')).focus();
+    onEdit();
   });
 
   const form = $('#form');

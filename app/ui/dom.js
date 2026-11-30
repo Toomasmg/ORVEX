@@ -17,6 +17,16 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+// Opción de radio/casilla con aspecto de tarjeta. El texto se inserta como texto.
+export function choice(type, name, value, title, sub, checked) {
+  const label = document.createElement('label');
+  label.className = 'card';
+  label.innerHTML = `<input type="${type}" name="${name}" value="${value}"${checked ? ' checked' : ''}><b></b>${sub ? '<small></small>' : ''}`;
+  $('b', label).textContent = title;
+  if (sub) $('small', label).textContent = sub;
+  return label;
+}
+
 // Anuncia un mensaje a lectores de pantalla (región aria-live del documento).
 export function say(msg) {
   const live = $('#live');

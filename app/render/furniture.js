@@ -17,6 +17,13 @@ function lrect(p, u, v, du, dv) {
 }
 
 const SHADE = 'fill="rgba(0,0,0,0.13)" rx="3"';
+const BASIN = 'fill="rgba(255,255,255,0.6)" stroke="#78716c" stroke-width="0.8"';
+
+// Círculo en coordenadas locales del mueble (centro u, v y radio r).
+function dot(p, u, v, r) {
+  const q = lrect(p, u - r, v - r, 2 * r, 2 * r);
+  return `<circle cx="${r1(q.x + q.w / 2)}" cy="${r1(q.y + q.h / 2)}" r="${r1(r)}" fill="none" stroke="#44403c" stroke-width="1"/>`;
+}
 const chairAttrs = (st, r) => `fill="${st.colors.tapizado}" stroke="#44403c" stroke-width="1" rx="${r}"`;
 
 // Cada detalle recibe el mueble y devuelve una lista de rectángulos SVG.
@@ -43,15 +50,48 @@ const DETAILS = {
   },
   tv: (p) => [rect(lrect(p, p.w * 0.12, 2, p.w * 0.76, 4), 'fill="#292524" rx="1"')],
   desk: (p, st) => [rect(lrect(p, p.w / 2 - 22, p.d + 12, 44, 44), chairAttrs(st, 9))],
+  // Hornallas en las esquinas, para no pisar la etiqueta del centro.
+  burners: (p) => [[0.24, 0.2], [0.76, 0.2], [0.24, 0.8], [0.76, 0.8]].map(([u, v]) => dot(p, p.w * u, p.d * v, 5.5)),
+  sink: (p) => [
+    rect(lrect(p, 8, 9, p.w * 0.55, p.d - 18), BASIN),
+    dot(p, p.w * 0.9, p.d * 0.8, 3.5), // grifo, fuera de la etiqueta
+  ],
+  fridge: (p) => [rect(lrect(p, p.w - 10, 6, 3, p.d * 0.5), 'fill="#44403c" rx="1"')],
+  toilet: (p) => [
+    rect(lrect(p, 4, 0, p.w - 8, 16), SHADE),
+    rect(lrect(p, 5, 18, p.w - 10, p.d - 22), `${BASIN} rx="14"`),
+  ],
+  bidet: (p) => [rect(lrect(p, 5, 8, p.w - 10, p.d - 14), `${BASIN} rx="12"`)],
+  basin: (p) => [rect(lrect(p, p.w * 0.2, 6, p.w * 0.6, p.d - 14), `${BASIN} rx="9"`)],
+  shower: (p) => [
+    rect(lrect(p, 6, 6, p.w - 12, p.d - 12), `${BASIN} rx="3"`),
+    dot(p, p.w * 0.8, p.d * 0.8, 4), // desagüe, lejos de la etiqueta
+  ],
+  tub: (p) => [rect(lrect(p, 8, 8, p.w - 16, p.d - 16), `${BASIN} rx="22"`)],
+  washer: (p) => [dot(p, p.w / 2, p.d / 2, p.w * 0.3)],
 };
 
+// Qué detalle lleva cada mueble.
+const DETAIL_OF = [
+  [(p) => p.id.startsWith('sofa'), 'sofa'],
+  [(p) => p.id === 'sillon', 'sillon'],
+  [(p) => p.bed, 'bed'],
+  [(p) => p.id === 'rackTv', 'tv'],
+  [(p) => p.id.startsWith('cocina'), 'burners'],
+  [(p) => p.id === 'pileta', 'sink'],
+  [(p) => p.id === 'heladera', 'fridge'],
+  [(p) => p.id === 'inodoro', 'toilet'],
+  [(p) => p.id === 'bidet', 'bidet'],
+  [(p) => p.id === 'lavatorio', 'basin'],
+  [(p) => p.id.startsWith('ducha'), 'shower'],
+  [(p) => p.id === 'banera', 'tub'],
+  [(p) => p.id === 'lavarropas', 'washer'],
+  [(p) => p.chair, 'desk'],
+];
+
 function detailsOf(p, st) {
-  let out = [];
-  if (p.id.startsWith('sofa')) out = DETAILS.sofa(p);
-  else if (p.id === 'sillon') out = DETAILS.sillon(p);
-  else if (p.bed) out = DETAILS.bed(p);
-  else if (p.id === 'rackTv') out = DETAILS.tv(p);
-  else if (p.chair) out = DETAILS.desk(p, st);
+  const hit = DETAIL_OF.find(([test]) => test(p));
+  let out = hit ? DETAILS[hit[1]](p, st) : [];
   if (p.chairs) out = out.concat(p.chairs.map((c) => rect(c, chairAttrs(st, 8))));
   return out.join('');
 }

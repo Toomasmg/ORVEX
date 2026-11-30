@@ -1,7 +1,7 @@
 // Edición manual: reposicionar muebles, detectar problemas y buscar lugar para agregar uno.
 import { PIECES, USES } from '../catalog.js';
-import { STEP, overlap, inside, openingRect, place, chairsFor } from './geometry.js';
-import { analyze } from './analysis.js';
+import { STEP, overlap, inside, openingRect, place, chairsFor, wallSegments, wallAnchor } from './geometry.js';
+import { analyze, layoutMetrics } from './analysis.js';
 
 const NEXT_FACING = { S: 'W', W: 'N', N: 'E', E: 'S' };
 export const rotateFacing = (f) => NEXT_FACING[f] || 'S';
@@ -73,7 +73,7 @@ export function evaluateLayout(cfg, placed) {
   for (const n of metrics.unreachable) warnings.push(`El acceso a ${n.toLowerCase()} queda bloqueado.`);
   const [, hi] = USES[cfg.use].occupancy;
   if (metrics.occupiedPct > hi) warnings.push(`Ambiente muy cargado (${Math.round(metrics.occupiedPct)}% ocupado).`);
-  return { conflicts, warnings, metrics: { ...metrics, tvDist: null } };
+  return { conflicts, warnings, metrics: { ...metrics, ...layoutMetrics(placed) } };
 }
 
 // Primer lugar donde entra el mueble sin generar ningún problema nuevo (paredes primero).
@@ -85,19 +85,14 @@ export function findSpot(cfg, placed, id) {
     const cand = repose(base, cx, cy, f);
     return conflictsFor(cfg, [...placed, cand]).flat().length === before ? cand : null;
   };
-  const span = (len) => {
-    const a = [];
-    for (let t = base.w / 2; t <= len - base.w / 2 + 0.01; t += STEP) a.push(t);
-    return a;
-  };
-  const d = base.d;
-  for (const t of span(room.w)) {
-    const hit = tryAt(t, d / 2, 'S') || tryAt(t, room.l - d / 2, 'N');
-    if (hit) return hit;
-  }
-  for (const t of span(room.l)) {
-    const hit = tryAt(d / 2, t, 'E') || tryAt(room.w - d / 2, t, 'W');
-    if (hit) return hit;
+  const def = { id, ...PIECES[id] };
+  // Primero contra cualquier tramo de pared (incluidos los del recorte de una L).
+  for (const seg of wallSegments(room)) {
+    for (let t = seg.from + def.w / 2; t <= seg.to - def.w / 2 + 0.01; t += STEP) {
+      const a = wallAnchor(def, seg, t);
+      const hit = tryAt(a.cx, a.cy, a.facing);
+      if (hit) return hit;
+    }
   }
   for (let cy = 0; cy <= room.l; cy += 20) {
     for (let cx = 0; cx <= room.w; cx += 20) {

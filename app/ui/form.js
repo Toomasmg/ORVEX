@@ -1,26 +1,20 @@
 // Formulario de datos del ambiente: construcción, lectura y carga de una configuración.
 import { USES, STYLES } from '../catalog.js';
-import { $, $$ } from './dom.js';
-import {
-  addOpening, addDefaultOpenings, clearOpenings, readOpenings, validateOpenings, initOpenings,
-} from './openings.js';
+import { $, $$, choice } from './dom.js';
+import { addOpening, clearOpenings, readOpenings, validateOpenings, initOpenings } from './openings.js';
+import { formState, readRoom, writeRoom, validateNotch, initRoom } from './room.js';
 
 const BUSY_PAINT_MS = 30;
 const form = () => $('#form');
-
-function choice(type, name, value, title, sub, checked) {
-  const label = document.createElement('label');
-  label.className = 'card';
-  label.innerHTML = `<input type="${type}" name="${name}" value="${value}"${checked ? ' checked' : ''}><b></b>${sub ? '<small></small>' : ''}`;
-  $('b', label).textContent = title;
-  if (sub) $('small', label).textContent = sub;
-  return label;
-}
+const currentUse = () => new FormData(form()).get('use');
 
 function buildUses() {
   const box = $('#uses');
   Object.entries(USES).forEach(([id, u], i) => box.append(choice('radio', 'use', id, u.label, u.hint, i === 0)));
-  box.addEventListener('change', buildFurniture);
+  box.addEventListener('change', () => {
+    buildFurniture();
+    if (!formState.dirty) applyUseDefaults(currentUse());
+  });
 }
 
 function buildStyles() {
@@ -37,7 +31,7 @@ function buildStyles() {
 }
 
 function buildFurniture() {
-  const use = USES[new FormData(form()).get('use')];
+  const use = USES[currentUse()];
   const mainTitle = Object.assign(document.createElement('p'), { className: 'sub', textContent: use.mainLabel });
   const cards = Object.assign(document.createElement('div'), { className: 'cards' });
   cards.style.gridTemplateColumns = '1fr';
@@ -56,15 +50,23 @@ function buildFurniture() {
   $('#furniture').replaceChildren(mainTitle, cards, extrasTitle, checks);
 }
 
+// Medidas y aberturas típicas del ambiente elegido (mientras la persona no haya tocado las suyas).
+function applyUseDefaults(useId) {
+  const { room, openings } = USES[useId].defaults;
+  writeRoom(room);
+  clearOpenings();
+  openings.forEach((o) => addOpening({ type: o.type, wall: o.wall, pos: o.pos / 100, width: o.width / 100 }));
+  validateOpenings();
+}
+
 export function readConfig() {
   const fd = new FormData(form());
-  const cm = (v) => Math.round(Number(v) * 100);
   return {
     use: fd.get('use'),
     main: fd.get('main'),
     extras: fd.getAll('extra'),
     style: fd.get('style'),
-    room: { w: cm(fd.get('w')), l: cm(fd.get('l')) },
+    room: readRoom(),
     openings: readOpenings(),
   };
 }
@@ -76,10 +78,11 @@ export function applyConfig(cfg) {
   $(`input[name=main][value="${cfg.main}"]`, form()).checked = true;
   $$('input[name=extra]', form()).forEach((c) => { c.checked = cfg.extras.includes(c.value); });
   $(`input[name=style][value="${cfg.style}"]`, form()).checked = true;
-  $('#w').value = cfg.room.w / 100;
-  $('#l').value = cfg.room.l / 100;
+  writeRoom(cfg.room);
   clearOpenings();
   cfg.openings.forEach((o) => addOpening({ type: o.type, wall: o.wall, pos: o.pos / 100, width: o.width / 100 }));
+  formState.dirty = true; // lo cargado no se pisa al cambiar de ambiente
+  validateNotch();
   validateOpenings();
 }
 
@@ -90,14 +93,27 @@ export function initForm({ onSubmit, initial }) {
   buildUses();
   buildStyles();
   buildFurniture();
-  initOpenings();
+  initRoom();
+  initOpenings({ onEdit: () => { formState.dirty = true; } });
   if (initial) applyConfig(initial);
-  else addDefaultOpenings();
+  else applyUseDefaults(currentUse());
 
-  form().addEventListener('submit', (e) => {
-    e.preventDefault();
+  const f = form();
+  f.addEventListener('input', (e) => {
+    if (e.target.matches('#w, #l, #nw, #nl, [name=opos], [name=owidth]')) formState.dirty = true;
+    validateNotch();
+  });
+  f.addEventListener('change', (e) => {
+    if (e.target.matches('#l-shape, [name=ncorner], [name=otype], [name=owall]')) formState.dirty = true;
+    validateNotch();
     validateOpenings();
-    if (!form().checkValidity()) { form().reportValidity(); return; }
+  });
+
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    validateNotch();
+    validateOpenings();
+    if (!f.checkValidity()) { f.reportValidity(); return; }
     const btn = $('#go');
     btn.setAttribute('aria-busy', 'true');
     // El cálculo es rápido, pero cedemos un instante para que el botón muestre el estado.

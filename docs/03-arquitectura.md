@@ -16,7 +16,7 @@ app/                     La aplicación (se empaqueta dentro del .exe).
 ├─ platform.js           Lo que cambia entre escritorio y navegador (guardar archivos).
 ├─ state.js              Estado de la sesión + bus de eventos mínimo.
 ├─ engine/               Motor puro: no toca el DOM, corre igual en Node.
-│  ├─ geometry.js        Rectángulos, paredes, ubicar un mueble.
+│  ├─ geometry.js        Rectángulos, forma del ambiente (vacíos), tramos de pared, ubicar un mueble.
 │  ├─ constraints.js     Reglas duras (descartan) y blandas (puntúan).
 │  ├─ solver.js          Estado de una corrida y operaciones de búsqueda.
 │  ├─ programs/          Un archivo por ambiente + registro (index.js).
@@ -41,11 +41,21 @@ app/                     La aplicación (se empaqueta dentro del .exe).
 - **Ejecutable liviano:** usa el WebView2 de Windows, sin empaquetar un navegador entero.
 - **Crecimiento sin reescribir:** si el motor se vuelve pesado (casas completas, 3D, exportar DXF/IFC), se mueve a un crate de Rust detrás de la misma API (`engine/index.js`) y la interfaz no cambia.
 
-## Cómo agregar un ambiente nuevo (ej. cocina)
-1. Muebles nuevos en `catalog.js` (`PIECES`) y la entrada en `USES` (opciones, extras, ocupación ideal).
-2. Un archivo `engine/programs/cocina.js` con `programCocina(cfg, S)`.
+## Forma del ambiente
+Un ambiente es un rectángulo (`room.w × room.l`) menos **vacíos**. Hoy el único vacío es el recorte de esquina de una L
+(`room.notch = { corner, w, l }`); columnas o nichos se suman con `roomVoids()` sin tocar el resto.
+
+- `wallSegments(room)` devuelve todos los tramos rectos del borde, incluidos los del recorte: contra cualquiera de ellos se apoya un mueble.
+- `inside()`, `analyze()` y el dibujo del plano ya descuentan los vacíos.
+- Las puertas y ventanas van solo sobre las 4 paredes exteriores y no pueden caer sobre un vacío (lo valida el motor y el formulario).
+- Cada ambiente trae en `catalog.js` sus medidas y aberturas típicas (`defaults`).
+
+## Cómo agregar un ambiente nuevo (ej. lavadero)
+1. Muebles nuevos en `catalog.js` (`PIECES`) y la entrada en `USES` (opciones, extras, ocupación ideal, `defaults`).
+2. Un archivo `engine/programs/lavadero.js` con `programLavadero(cfg, S)`: ubica los muebles con `S.put` y `S.wallCands`.
 3. Registrarlo en `engine/programs/index.js`.
-4. Un test en `test/` que verifique sus restricciones.
+4. Si tiene una medida propia (como el triángulo de la cocina), sumarla en `layoutMetrics` (`engine/analysis.js`).
+5. Un test en `test/` que verifique sus restricciones. Los tests aleatorios ya lo incluyen solos.
 
 ## Tests
 `npm test` corre el motor sobre 300 ambientes aleatorios (nada superpuesto, nada fuera del ambiente, puertas libres) y las reglas de edición y validación.

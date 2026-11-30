@@ -1,6 +1,6 @@
 // Validación de datos que vienen de afuera (localStorage, hash de la URL).
 // Regla: nada externo se usa sin pasar por acá.
-import { USES, STYLES, PIECES } from './catalog.js';
+import { USES, STYLES, PIECES, CORNERS } from './catalog.js';
 
 const FACINGS = ['N', 'E', 'S', 'W'];
 const MAX_OPENINGS = 12;
@@ -21,6 +21,19 @@ function sanitizeOpening(o) {
   return type && wall && pos != null && width != null ? { type, wall, pos, width } : null;
 }
 
+const MIN_NOTCH_CM = 50;
+const MIN_LEFT_CM = 100; // el recorte tiene que dejar al menos 1 m de ambiente
+
+// Recorte de esquina de una L; null si no sirve (el ambiente queda rectangular).
+function sanitizeNotch(n, w, l) {
+  if (!n || !Object.hasOwn(CORNERS, n.corner)) return null;
+  const nw = int(n.w, [MIN_NOTCH_CM, ROOM_CM[1]]);
+  const nl = int(n.l, [MIN_NOTCH_CM, ROOM_CM[1]]);
+  return nw != null && nl != null && nw <= w - MIN_LEFT_CM && nl <= l - MIN_LEFT_CM
+    ? { corner: n.corner, w: nw, l: nl }
+    : null;
+}
+
 export function sanitizeConfig(raw) {
   try {
     const use = USES[raw?.use];
@@ -28,13 +41,14 @@ export function sanitizeConfig(raw) {
     const w = int(raw.room?.w, ROOM_CM);
     const l = int(raw.room?.l, ROOM_CM);
     if (w == null || l == null) return null;
+    const notch = sanitizeNotch(raw.room?.notch, w, l);
     const extraIds = new Set(use.extras.map((e) => e.id));
     return {
       use: raw.use,
       main: use.main.some((m) => m.id === raw.main) ? raw.main : (use.defMain || use.main[0].id),
       extras: [...new Set(Array.isArray(raw.extras) ? raw.extras : [])].filter((id) => extraIds.has(id)),
       style: STYLES[raw.style] ? raw.style : 'nordico',
-      room: { w, l },
+      room: notch ? { w, l, notch } : { w, l },
       openings: (Array.isArray(raw.openings) ? raw.openings : []).slice(0, MAX_OPENINGS).map(sanitizeOpening).filter(Boolean),
     };
   } catch {

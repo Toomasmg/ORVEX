@@ -1,7 +1,7 @@
 // Reglas de ubicación. `hardOk` son restricciones duras (un candidato que las rompe se descarta);
 // `baseWallScore` son preferencias blandas que ordenan los candidatos válidos.
 import { PIECES } from '../catalog.js';
-import { overlap, inside, wallLen } from './geometry.js';
+import { overlap, inside, segMid } from './geometry.js';
 
 export function hardOk(c, S) {
   const { room, doorZones, winStrips } = S;
@@ -29,13 +29,13 @@ export function hardOk(c, S) {
 
 export function baseWallScore(c, S) {
   const piece = c.piece;
-  const len = wallLen(c.wall, S.room);
   const pref = piece.pref || {};
   let s = 0;
-  const gap = Math.min(c.t - piece.w / 2, len - c.t - piece.w / 2);
+  const half = piece.w / 2;
+  const gap = Math.min(c.t - half - c.seg.from, c.seg.to - c.t - half);
   if (gap <= 5) s += pref.corner || 0;
   else if (gap < 30) s -= 14; // rinconcito inútil
   if (S.winStrips.some((z) => overlap(c.body, z))) s += (pref.win || 0) * 25;
-  if (pref.center) s -= Math.abs(c.t - len / 2) / 6;
+  if (pref.center) s -= Math.abs(c.t - segMid(c.seg)) / 6;
   return s;
 }

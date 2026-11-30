@@ -1,6 +1,6 @@
 // Modo "Ajustar a mano": arrastrar, girar, eliminar y agregar muebles, con deshacer/rehacer.
 import { PIECES } from '../catalog.js';
-import { repose, rotateFacing, centerOf, findSpot } from '../engine/index.js';
+import { repose, rotateFacing, centerOf, findSpot, roomVoids } from '../engine/index.js';
 import { state, cur, on } from '../state.js';
 import { $, clone } from './dom.js';
 import { recompute, drawSheet } from './results.js';
@@ -110,7 +110,25 @@ function snapMove(p, cx, cy) {
     if (len - (c + size) < SNAP_WALL) return len - size;
     return Math.round(c / GRID) * GRID;
   };
-  return repose(p, fit(x0, w, room.w) + w / 2, fit(y0, h, room.l) + h / 2, p.facing);
+  const [x, y] = stickToVoids(fit(x0, w, room.w), fit(y0, h, room.l), w, h, room);
+  return repose(p, x + w / 2, y + h / 2, p.facing);
+}
+
+// Si el mueble queda a menos de SNAP_WALL del borde de un vacío (recorte de una L), se pega a él.
+function stickToVoids(x, y, w, h, room) {
+  for (const v of roomVoids(room)) {
+    const sameCols = x < v.x + v.w && x + w > v.x;
+    const sameRows = y < v.y + v.h && y + h > v.y;
+    if (sameCols) {
+      if (Math.abs(y + h - v.y) < SNAP_WALL) y = v.y - h;
+      else if (Math.abs(y - (v.y + v.h)) < SNAP_WALL) y = v.y + v.h;
+    }
+    if (sameRows) {
+      if (Math.abs(x + w - v.x) < SNAP_WALL) x = v.x - w;
+      else if (Math.abs(x - (v.x + v.w)) < SNAP_WALL) x = v.x + v.w;
+    }
+  }
+  return [x, y];
 }
 
 function nudge(i, dx, dy) {

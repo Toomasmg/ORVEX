@@ -43,6 +43,7 @@ function drawInfo() {
     ['Libre y alcanzable', `${Math.round(m.reachablePct)}%`],
   ];
   if (m.tvDist != null) stats.push(['Sofá a TV', fmtM(m.tvDist)]);
+  if (m.triangle != null) stats.push(['Triángulo de trabajo', fmtM(m.triangle)]);
   $('#stats').replaceChildren(...stats.map(([k, val]) => el('div', { className: 'stat' }, el('dt', { text: k }), el('dd', { text: val }))));
 
   $('#warns').replaceChildren(...v.warnings.map((text) => el('li', { text })));

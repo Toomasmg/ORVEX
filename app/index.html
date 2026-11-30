@@ -56,6 +56,25 @@
               <input id="l" name="l" type="number" inputmode="decimal" step="0.05" min="1.5" max="12" value="3.6" required aria-describedby="help-med">
             </div>
           </div>
+
+          <label class="check l-toggle">
+            <input type="checkbox" id="l-shape" aria-controls="l-fields" aria-expanded="false">
+            <span>El ambiente tiene forma de L</span>
+          </label>
+          <div class="l-fields" id="l-fields" hidden>
+            <p class="sub">Esquina que falta</p>
+            <div class="cards" id="corners"></div>
+            <div class="pair">
+              <div class="field">
+                <label for="nw">Ancho del recorte (m)</label>
+                <input id="nw" type="number" inputmode="decimal" step="0.05" min="0.5" max="11" value="1.5" required disabled>
+              </div>
+              <div class="field">
+                <label for="nl">Largo del recorte (m)</label>
+                <input id="nl" type="number" inputmode="decimal" step="0.05" min="0.5" max="11" value="1.2" required disabled>
+              </div>
+            </div>
+          </div>
         </fieldset>
 
         <fieldset class="step">
