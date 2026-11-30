@@ -233,6 +233,7 @@ input:user-invalid { border-color: var(--danger); background: var(--danger-soft)
 .proj small { display: block; color: var(--muted); font-size: 0.8125rem; }
 .proj-actions { display: flex; gap: 0.5rem; }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
+.proj-tools { padding: 0.5rem; border-block-start: 1px solid var(--line); }
 
 /* Edición manual */
 .edit-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-block-end: 0.75rem; }

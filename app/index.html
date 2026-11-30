@@ -31,7 +31,10 @@
       <details class="projects" id="projects">
         <summary>Mis proyectos <span class="badge" id="proj-count">0</span></summary>
         <ul class="proj-list" id="proj-list"></ul>
-        <p class="help" id="proj-empty">Todavía no guardaste proyectos. Se guardan solo en este navegador.</p>
+        <p class="help" id="proj-empty">Todavía no guardaste proyectos. Se guardan solo en esta computadora.</p>
+        <div class="proj-tools">
+          <button type="button" class="btn ghost small" id="import-btn">Importar proyecto (.orvex)</button>
+        </div>
       </details>
 
       <form id="form" autocomplete="off">
@@ -131,6 +134,7 @@
         <div class="actions">
           <button type="button" class="btn ghost" id="edit-toggle" aria-pressed="false">Ajustar a mano</button>
           <button type="button" class="btn ghost" id="save-btn">Guardar proyecto</button>
+          <button type="button" class="btn ghost" id="export-btn">Exportar proyecto</button>
           <button type="button" class="btn ghost" id="share-btn">Copiar enlace</button>
           <button type="button" class="btn primary" id="dl">Descargar plano (SVG)</button>
           <button type="button" class="btn ghost" id="print">Imprimir o guardar PDF</button>
@@ -144,7 +148,7 @@
   <dialog id="save-dlg" aria-labelledby="save-t">
     <form id="save-form" method="dialog">
       <h2 id="save-t">Guardar proyecto</h2>
-      <p class="help">Se guarda en este navegador, con tus ajustes manuales.</p>
+      <p class="help">Se guarda en esta computadora, con tus ajustes manuales.</p>
       <div class="field">
         <label for="proj-name">Nombre</label>
         <input id="proj-name" name="name" type="text" maxlength="60" required autocomplete="off">

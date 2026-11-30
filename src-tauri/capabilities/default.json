@@ -1,11 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permisos mínimos de la ventana principal: elegir dónde guardar y escribir ese archivo.",
+  "description": "Permisos mínimos de la ventana principal: elegir un archivo para guardar o abrir, y leer o escribir solo ese archivo.",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "dialog:allow-save",
-    "fs:allow-write-text-file"
+    "dialog:allow-open",
+    "fs:allow-write-text-file",
+    "fs:allow-read-text-file"
   ]
 }

@@ -52,6 +52,42 @@ export function sanitizePieces(list) {
   }).filter(Boolean);
 }
 
+/* ---------- Archivo de proyecto (.orvex) ---------- */
+
+const PROJECT_FORMAT = 'orvex-project';
+const PROJECT_VERSION = 1;
+const MAX_VARIANTS = 3;
+const clip = (v, max) => String(v ?? '').slice(0, max);
+
+// Deja un proyecto (de localStorage o de un archivo) en forma segura, o null si no sirve.
+export function sanitizeProject(raw) {
+  const cfg = sanitizeConfig(raw?.cfg);
+  if (!cfg) return null;
+  const variants = (Array.isArray(raw.variants) ? raw.variants : []).slice(0, MAX_VARIANTS).map((v) => ({
+    label: clip(v?.label || 'Propuesta', 30),
+    title: clip(v?.title, 80),
+    edited: !!v?.edited,
+    pieces: sanitizePieces(v?.pieces),
+    orig: sanitizePieces(v?.orig),
+  })).filter((v) => v.pieces.length || v.orig.length);
+  const current = Math.min(Math.max(Math.trunc(Number(raw.current)) || 0, 0), Math.max(variants.length - 1, 0));
+  const savedAt = Number.isFinite(Number(raw.savedAt)) ? Number(raw.savedAt) : Date.now();
+  return { name: clip(raw.name || 'Sin nombre', 60), savedAt, cfg, current, variants };
+}
+
+export const projectToFileText = (project) => JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, project }, null, 2);
+
+export function projectFromFileText(text) {
+  try {
+    const data = JSON.parse(text);
+    return data?.format === PROJECT_FORMAT && data?.version === PROJECT_VERSION ? sanitizeProject(data.project) : null;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------- Enlace compartible ---------- */
+
 export function encodeCfg(cfg) {
   let bin = '';
   new TextEncoder().encode(JSON.stringify(cfg)).forEach((b) => { bin += String.fromCharCode(b); });

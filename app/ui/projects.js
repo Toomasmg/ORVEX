@@ -1,8 +1,9 @@
 // Proyectos guardados en este navegador (con sus ediciones manuales).
 import { USES } from '../catalog.js';
 import { evaluateLayout, repose, newPiece, centerOf } from '../engine/index.js';
-import { sanitizeConfig, sanitizePieces } from '../config.js';
+import { sanitizePieces, sanitizeProject, projectToFileText, projectFromFileText } from '../config.js';
 import { listProjects, saveProject, deleteProject, saveLast } from '../storage.js';
+import { saveTextFile, openTextFile } from '../platform.js';
 import { state } from '../state.js';
 import { $, nf, clone, say, el, scrollToResults } from './dom.js';
 import { applyConfig } from './form.js';
@@ -27,31 +28,72 @@ function serialize(name) {
   };
 }
 
+// `saved` ya viene sanitizado (sanitizeProject).
 function rebuildVariant(saved, cfg) {
-  const placed = expand(saved?.pieces);
-  const orig = expand(saved?.orig);
-  if (!placed.length && !orig.length) return null;
+  const placed = expand(saved.pieces);
+  const orig = expand(saved.orig);
   const ev = evaluateLayout(cfg, placed);
   return {
-    label: String(saved.label || 'Propuesta').slice(0, 30),
-    title: String(saved.title || '').slice(0, 80),
-    placed, orig: orig.length ? orig : clone(placed), edited: !!saved.edited,
+    label: saved.label,
+    title: saved.title,
+    placed, orig: orig.length ? orig : clone(placed), edited: saved.edited,
     metrics: ev.metrics, warnings: ev.warnings, conflicts: ev.conflicts, hist: [], fut: [],
   };
 }
 
-function open(project) {
-  const cfg = sanitizeConfig(project.cfg);
-  if (!cfg) { say('No se pudo abrir el proyecto: los datos están dañados.'); return; }
-  applyConfig(cfg);
-  state.cfg = cfg;
+function open(raw) {
+  const project = sanitizeProject(raw);
+  if (!project) { say('No se pudo abrir el proyecto: los datos están dañados.'); return; }
+  applyConfig(project.cfg);
+  state.cfg = project.cfg;
   state.edit = { on: false, sel: null };
-  const variants = (Array.isArray(project.variants) ? project.variants : []).map((v) => rebuildVariant(v, cfg)).filter(Boolean);
+  const variants = project.variants.map((v) => rebuildVariant(v, project.cfg));
   if (variants.length) {
-    saveLast(cfg);
-    showResults(variants, Number(project.current) || 0);
-  } else if (!generateAndShow(cfg)) return;
+    saveLast(project.cfg);
+    showResults(variants, project.current);
+  } else if (!generateAndShow(project.cfg)) return;
   scrollToResults();
+}
+
+/* ---------- Archivo .orvex ---------- */
+
+const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'proyecto';
+
+async function exportProject() {
+  const name = suggestedName();
+  try {
+    const res = await saveTextFile({
+      defaultName: `${slug(name)}.orvex`,
+      text: projectToFileText(serialize(name)),
+      mime: 'application/json',
+      filterName: 'Proyecto ORVEX',
+      ext: 'orvex',
+    });
+    if (res.saved) say(res.path ? `Proyecto exportado a ${res.path}.` : 'Proyecto exportado.');
+  } catch {
+    say('No se pudo exportar el proyecto. Probá con otra carpeta.');
+  }
+}
+
+async function importProject() {
+  try {
+    const text = await openTextFile({ filterName: 'Proyecto ORVEX', ext: 'orvex' });
+    if (text == null) return;
+    const project = projectFromFileText(text);
+    if (!project) { say('Ese archivo no es un proyecto de ORVEX válido.'); return; }
+    const saved = { ...project, id: crypto.randomUUID() };
+    saveProject(saved);
+    render();
+    open(saved);
+    say(`Proyecto «${saved.name}» importado y guardado.`);
+  } catch (e) {
+    say(e.message === 'too-big' ? 'El archivo es demasiado grande para ser un proyecto.' : 'No se pudo leer el archivo.');
+  }
+}
+
+function suggestedName() {
+  const { use, room } = state.cfg;
+  return `${USES[use].label} ${nf.format(room.w / 100)}×${nf.format(room.l / 100)} m`;
 }
 
 function projectRow(project) {
@@ -89,8 +131,7 @@ function initSaveDialog() {
   const dlg = $('#save-dlg');
   const input = $('#proj-name');
   $('#save-btn').addEventListener('click', () => {
-    const { use, room } = state.cfg;
-    input.value = `${USES[use].label} ${nf.format(room.w / 100)}×${nf.format(room.l / 100)} m`;
+    input.value = suggestedName();
     dlg.showModal();
     input.select();
   });
@@ -109,4 +150,6 @@ function initSaveDialog() {
 export function initProjects() {
   render();
   initSaveDialog();
+  $('#export-btn').addEventListener('click', exportProject);
+  $('#import-btn').addEventListener('click', importProject);
 }

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {
   generate, repose, newPiece, centerOf, rotateFacing, evaluateLayout, conflictsFor, findSpot, inside,
 } from '../app/engine/index.js';
-import { sanitizeConfig, sanitizePieces, encodeCfg, decodeCfg } from '../app/config.js';
+import { spread } from '../app/engine/index.js';
+import {
+  sanitizeConfig, sanitizePieces, encodeCfg, decodeCfg, sanitizeProject, projectToFileText, projectFromFileText,
+} from '../app/config.js';
 
 const cfg = {
   use: 'living', main: 'sofa3', extras: [], style: 'nordico',
@@ -91,4 +94,49 @@ test('sanitizePieces ignora muebles desconocidos y coordenadas absurdas', () => 
   ]);
   assert.deepEqual(out.map((p) => p.id), ['sofa3', 'sillon']);
   assert.equal(out[1].facing, 'S');
+});
+
+const compactPieces = (placed) => placed.map((p) => ({ id: p.id, ...centerOf(p), facing: p.facing }));
+const sampleProject = () => {
+  const v = best();
+  return {
+    name: 'Mi living', savedAt: 1700000000000, cfg, current: 0,
+    variants: [{ label: 'Propuesta A', title: v.title, edited: false, pieces: compactPieces(v.placed), orig: compactPieces(v.placed) }],
+  };
+};
+
+test('un proyecto exportado e importado queda igual', () => {
+  const project = sampleProject();
+  const back = projectFromFileText(projectToFileText(project));
+  assert.equal(back.name, 'Mi living');
+  assert.deepEqual(back.cfg, sanitizeConfig(cfg));
+  assert.equal(back.variants.length, 1);
+  assert.equal(back.variants[0].pieces.length, project.variants[0].pieces.length);
+});
+
+test('un archivo de proyecto dañado o ajeno se rechaza sin romper', () => {
+  assert.equal(projectFromFileText('no es json'), null);
+  assert.equal(projectFromFileText('{"format":"otra-cosa","version":1}'), null);
+  assert.equal(projectFromFileText(JSON.stringify({ format: 'orvex-project', version: 99, project: {} })), null);
+  assert.equal(projectFromFileText(JSON.stringify({ format: 'orvex-project', version: 1, project: { cfg: { use: 'nada' } } })), null);
+});
+
+test('sanitizeProject recorta nombres, variantes y muebles inválidos', () => {
+  const dirty = sanitizeProject({
+    ...sampleProject(),
+    name: 'x'.repeat(500),
+    current: 99,
+    variants: [...Array(10).fill(sampleProject().variants[0]), { label: 'vacía', pieces: [{ id: 'inexistente', cx: 1, cy: 1 }] }],
+  });
+  assert.equal(dirty.name.length, 60);
+  assert.ok(dirty.variants.length <= 3);
+  assert.equal(dirty.current, dirty.variants.length - 1);
+});
+
+test('las 3 propuestas de un living amplio se diferencian entre sí', () => {
+  const vs = generate(cfg).variants;
+  assert.equal(vs.length, 3);
+  for (let i = 0; i < vs.length; i++) {
+    for (let j = i + 1; j < vs.length; j++) assert.ok(spread(vs[i], vs[j]) >= 150, `propuestas ${i} y ${j} muy parecidas`);
+  }
 });
