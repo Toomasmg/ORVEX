@@ -2,7 +2,7 @@
 import { USES, STYLES } from '../catalog.js';
 import { $, $$, choice } from './dom.js';
 import { addOpening, clearOpenings, readOpenings, validateOpenings, initOpenings } from './openings.js';
-import { formState, readRoom, writeRoom, validateNotch, initRoom } from './room.js';
+import { formState, readRoom, writeRoom, validateNotch, validateColumns, initRoom } from './room.js';
 
 const BUSY_PAINT_MS = 30;
 const form = () => $('#form');
@@ -83,6 +83,7 @@ export function applyConfig(cfg) {
   cfg.openings.forEach((o) => addOpening({ type: o.type, wall: o.wall, pos: o.pos / 100, width: o.width / 100 }));
   formState.dirty = true; // lo cargado no se pisa al cambiar de ambiente
   validateNotch();
+  validateColumns();
   validateOpenings();
 }
 
@@ -100,18 +101,21 @@ export function initForm({ onSubmit, initial }) {
 
   const f = form();
   f.addEventListener('input', (e) => {
-    if (e.target.matches('#w, #l, #nw, #nl, [name=opos], [name=owidth]')) formState.dirty = true;
+    if (e.target.matches('#w, #l, #nw, #nl, [name=opos], [name=owidth], .column input')) formState.dirty = true;
     validateNotch();
+    validateColumns();
   });
   f.addEventListener('change', (e) => {
     if (e.target.matches('#l-shape, [name=ncorner], [name=otype], [name=owall]')) formState.dirty = true;
     validateNotch();
+    validateColumns();
     validateOpenings();
   });
 
   f.addEventListener('submit', (e) => {
     e.preventDefault();
     validateNotch();
+    validateColumns();
     validateOpenings();
     if (!f.checkValidity()) { f.reportValidity(); return; }
     const btn = $('#go');

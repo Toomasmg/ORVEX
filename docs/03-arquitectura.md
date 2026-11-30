@@ -42,15 +42,15 @@ app/                     La aplicación (se empaqueta dentro del .exe).
 - **Crecimiento sin reescribir:** si el motor se vuelve pesado (casas completas, 3D, exportar DXF/IFC), se mueve a un crate de Rust detrás de la misma API (`engine/index.js`) y la interfaz no cambia.
 
 ## Forma del ambiente
-Un ambiente es un rectángulo (`room.w × room.l`) menos **vacíos**. Hoy el único vacío es el recorte de esquina de una L
-(`room.notch = { corner, w, l }`); columnas o nichos se suman con `roomVoids()` sin tocar el resto.
+Un ambiente es un rectángulo (`room.w × room.l`) menos **vacíos**. Hay dos tipos: el recorte de esquina de una L
+(`room.notch = { corner, w, l }`) y las columnas o partes salientes (`room.columns = [{ x, y, w, l }]`, hasta 6, en cm desde la esquina de arriba a la izquierda). Ambos salen de `roomVoids()`.
 
 - `wallSegments(room)` devuelve todos los tramos rectos del borde, incluidos los del recorte: contra cualquiera de ellos se apoya un mueble.
 - `inside()`, `analyze()` y el dibujo del plano ya descuentan los vacíos.
 - Las puertas y ventanas van solo sobre las 4 paredes exteriores y no pueden caer sobre un vacío (lo valida el motor y el formulario).
 - Cada ambiente trae en `catalog.js` sus medidas y aberturas típicas (`defaults`).
 
-## Cómo agregar un ambiente nuevo (ej. lavadero)
+## Cómo agregar un ambiente nuevo (ej. el lavadero se hizo así)
 1. Muebles nuevos en `catalog.js` (`PIECES`) y la entrada en `USES` (opciones, extras, ocupación ideal, `defaults`).
 2. Un archivo `engine/programs/lavadero.js` con `programLavadero(cfg, S)`: ubica los muebles con `S.put` y `S.wallCands`.
 3. Registrarlo en `engine/programs/index.js`.

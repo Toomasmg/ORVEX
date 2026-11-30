@@ -34,6 +34,30 @@ function sanitizeNotch(n, w, l) {
     : null;
 }
 
+const MAX_COLUMNS = 6;
+const COLUMN_CM = [10, 300];
+
+const touches = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+// Columnas o partes salientes { x, y, w, l } (cm, desde la esquina de arriba a la izquierda).
+// Se descartan las que se salen del ambiente o se pisan con el recorte o con otra columna.
+function sanitizeColumns(list, w, l, notch) {
+  const kept = [];
+  const taken = notch
+    ? [{ x: notch.corner.endsWith('E') ? w - notch.w : 0, y: notch.corner.startsWith('S') ? l - notch.l : 0, w: notch.w, h: notch.l }]
+    : [];
+  for (const c of (Array.isArray(list) ? list : []).slice(0, MAX_COLUMNS)) {
+    const cw = int(c?.w, COLUMN_CM), cl = int(c?.l, COLUMN_CM);
+    const x = int(c?.x, [0, ROOM_CM[1]]), y = int(c?.y, [0, ROOM_CM[1]]);
+    if ([cw, cl, x, y].some((v) => v == null) || x + cw > w || y + cl > l) continue;
+    const box = { x, y, w: cw, h: cl };
+    if (taken.some((t) => touches(box, t))) continue;
+    taken.push(box);
+    kept.push({ x, y, w: cw, l: cl });
+  }
+  return kept;
+}
+
 export function sanitizeConfig(raw) {
   try {
     const use = USES[raw?.use];
@@ -42,13 +66,17 @@ export function sanitizeConfig(raw) {
     const l = int(raw.room?.l, ROOM_CM);
     if (w == null || l == null) return null;
     const notch = sanitizeNotch(raw.room?.notch, w, l);
+    const columns = sanitizeColumns(raw.room?.columns, w, l, notch);
+    const room = { w, l };
+    if (notch) room.notch = notch;
+    if (columns.length) room.columns = columns;
     const extraIds = new Set(use.extras.map((e) => e.id));
     return {
       use: raw.use,
       main: use.main.some((m) => m.id === raw.main) ? raw.main : (use.defMain || use.main[0].id),
       extras: [...new Set(Array.isArray(raw.extras) ? raw.extras : [])].filter((id) => extraIds.has(id)),
       style: STYLES[raw.style] ? raw.style : 'nordico',
-      room: notch ? { w, l, notch } : { w, l },
+      room,
       openings: (Array.isArray(raw.openings) ? raw.openings : []).slice(0, MAX_OPENINGS).map(sanitizeOpening).filter(Boolean),
     };
   } catch {

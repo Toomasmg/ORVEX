@@ -20,7 +20,7 @@ No es plano de obra, de permiso ni estructural. Todo plano lleva el aviso: *«Es
 | IA en fases siguientes: interpretar texto, estilo, renders | Es donde aporta sin arriesgar la precisión |
 
 ## Alcance v0.1 (construido)
-- 4 tipos de ambiente: living, dormitorio, oficina, comedor.
+- 7 tipos de ambiente: living, dormitorio, oficina, comedor, cocina, baño, lavadero.
 - Medidas del ambiente + aberturas (puertas/ventanas) en cualquier pared.
 - Mueble principal elegible (tamaño de sofá, cama, escritorio, mesa) y extras.
 - 4 estilos (paleta de colores del plano + sugerencias de materiales).
@@ -32,7 +32,7 @@ No es plano de obra, de permiso ni estructural. Todo plano lleva el aviso: *«Es
 | Fase | Qué | Se valida con |
 |---|---|---|
 | **0.1** (hecha) | Prototipo web, motor de reglas | Que 5 personas armen su ambiente y digan si el plano les sirve |
-| **0.2** (hecha en parte) | ✅ Guardar proyectos, ✅ editar a mano (arrastrar/girar/agregar/deshacer), ✅ enlace compartible, ✅ exportar/importar proyecto (.orvex), ✅ app de escritorio, ✅ compilación automática. ✅ ambientes en L, ✅ cocina y baño. Pendiente: columnas y nichos, lavadero, más muebles (sofá en L, cunas) | Uso repetido |
+| **0.2** (hecha en parte) | ✅ Guardar proyectos, ✅ editar a mano (arrastrar/girar/agregar/deshacer), ✅ enlace compartible, ✅ exportar/importar proyecto (.orvex), ✅ app de escritorio, ✅ compilación automática. ✅ ambientes en L, ✅ cocina y baño, ✅ columnas y partes salientes, ✅ lavadero, ✅ sofá en L, cuna y placard corredizo. Pendiente: nichos hacia afuera de la pared | Uso repetido |
 | **0.3** | Pedir en texto («quiero un living para 4 con TV») → IA lo convierte en datos del formulario | Menos fricción |
 | **0.4** | Foto del ambiente → IA sugiere medidas aproximadas y aberturas (a confirmar por el usuario) | Precisión aceptable |
 | **1.0** | Catálogo local con precios en pesos, lista de compras, render con IA del estilo elegido | Disposición a pagar |

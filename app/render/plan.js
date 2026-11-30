@@ -31,7 +31,7 @@ function dimensionsSvg(W, L, fs) {
 // Lo que no es ambiente (recorte de una L, columnas) se dibuja como masa de muro.
 function voidsSvg(room) {
   return roomVoids(room)
-    .map((v) => `<g><title>Recorte de ${fmtM(v.w)} × ${fmtM(v.h)}</title>${rect(v, `fill="${WALL}" stroke="${WALL}" stroke-width="1"`)}</g>`)
+    .map((v) => `<g><title>${v.kind === 'columna' ? 'Columna' : 'Recorte'} de ${fmtM(v.w)} × ${fmtM(v.h)}</title>${rect(v, `fill="${WALL}" stroke="${WALL}" stroke-width="1"`)}</g>`)
     .join('');
 }
 

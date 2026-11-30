@@ -32,8 +32,9 @@ El ejecutable queda en `src-tauri/target/release/orvex.exe` y el instalador en
   publica una versión en *Releases* con `ORVEX.exe` y el instalador.
 
 ## Funciones
-- 6 ambientes (living, dormitorio, oficina, comedor, cocina y baño) con 3 propuestas distintas cada uno.
+- 7 ambientes (living, dormitorio, oficina, comedor, cocina, baño y lavadero) con 3 propuestas distintas cada uno.
 - **Ambientes en L:** se recorta una esquina; las paredes del recorte también sirven para apoyar muebles.
+- **Columnas y partes salientes** (hasta 6): se descuentan de la superficie y sus caras también sirven para apoyar muebles.
 - Cocina con **triángulo de trabajo** (pileta–cocina–heladera) y baño con los espacios reglamentarios alrededor del inodoro y el bidet.
 - Al elegir un ambiente se cargan sus medidas típicas, mientras no hayas tocado las tuyas.
 - Plano acotado en SVG, métricas y avisos de circulación.

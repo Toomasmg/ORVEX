@@ -1,4 +1,4 @@
-import { OPP, WALL_NAME, segLen, wallAnchor, sideZone, overlap } from '../geometry.js';
+import { OPP, WALL_NAME, segLen, wallAnchor, sideZone, overlap, rectGap } from '../geometry.js';
 import { hardOk } from '../constraints.js';
 import { hasExtra, pieceOf } from '../solver.js';
 import { sidesFree } from './helpers.js';
@@ -32,6 +32,18 @@ export function programDormitorio(cfg, S) {
   }
   if (hasExtra(cfg, 'placard')) {
     S.put('placard', S.wallCands('placard', (c) => segLen(c.seg) / 20 - S.doorsOn(c.seg) * 6));
+  }
+  if (hasExtra(cfg, 'placardCorredizo')) {
+    S.put('placardCorredizo', S.wallCands('placardCorredizo', (c) => segLen(c.seg) / 20 - S.doorsOn(c.seg) * 6));
+  }
+  if (hasExtra(cfg, 'cuna')) {
+    // La cuna va cerca de la cama (alcance de los padres), no bajo la ventana ni frente a la puerta.
+    S.put('cuna', S.wallCands('cuna', (c) => {
+      let s = bed ? -rectGap(c.body, bed.body) / 10 : 0;
+      if (S.winStrips.some((z) => overlap(c.body, z))) s -= 25;
+      if (c.seg.side === 'bbox' && doorWalls.has(OPP[c.wall])) s -= 10;
+      return s;
+    }));
   }
   if (hasExtra(cfg, 'escritorio')) S.put('escritorio', S.wallCands('escritorio'));
   if (hasExtra(cfg, 'comoda')) S.put('comoda', S.wallCands('comoda'));

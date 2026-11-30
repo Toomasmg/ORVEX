@@ -33,6 +33,17 @@ const DETAILS = {
     rect(lrect(p, 0, 0, 16, p.d), SHADE),
     rect(lrect(p, p.w - 16, 0, 16, p.d), SHADE),
   ],
+  // Sofá en L: la chaise ocupa el último tramo del ancho y todo el fondo; el resto del cuadro queda libre.
+  sofaL: (p) => {
+    const seat = 92;
+    const chaise = 90;
+    return [
+      rect(lrect(p, 0, seat, p.w - chaise, p.d - seat), 'fill="rgba(255,255,255,0.55)" stroke="#a8a29e" stroke-width="0.8" stroke-dasharray="4 3"'),
+      rect(lrect(p, 0, 0, p.w, 18), SHADE),
+      rect(lrect(p, 0, 0, 16, seat), SHADE),
+      rect(lrect(p, p.w - 16, 0, 16, p.d), SHADE),
+    ];
+  },
   sillon: (p) => [
     rect(lrect(p, 0, 0, p.w, 16), SHADE),
     rect(lrect(p, 0, 0, 14, p.d), SHADE),
@@ -73,19 +84,20 @@ const DETAILS = {
 
 // Qué detalle lleva cada mueble.
 const DETAIL_OF = [
+  [(p) => p.id === 'sofaL', 'sofaL'],
   [(p) => p.id.startsWith('sofa'), 'sofa'],
   [(p) => p.id === 'sillon', 'sillon'],
   [(p) => p.bed, 'bed'],
   [(p) => p.id === 'rackTv', 'tv'],
   [(p) => p.id.startsWith('cocina'), 'burners'],
-  [(p) => p.id === 'pileta', 'sink'],
+  [(p) => p.id === 'pileta' || p.id.startsWith('piletaLavar'), 'sink'],
   [(p) => p.id === 'heladera', 'fridge'],
   [(p) => p.id === 'inodoro', 'toilet'],
   [(p) => p.id === 'bidet', 'bidet'],
   [(p) => p.id === 'lavatorio', 'basin'],
   [(p) => p.id.startsWith('ducha'), 'shower'],
   [(p) => p.id === 'banera', 'tub'],
-  [(p) => p.id === 'lavarropas', 'washer'],
+  [(p) => p.id === 'lavarropas' || p.id === 'secarropas', 'washer'],
   [(p) => p.chair, 'desk'],
 ];
 

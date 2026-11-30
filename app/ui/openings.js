@@ -1,5 +1,5 @@
 // Lista editable de puertas y ventanas del formulario.
-import { openingRect, notchRect, overlap } from '../engine/index.js';
+import { openingRect, roomVoids, overlap } from '../engine/index.js';
 import { $, $$, nf } from './dom.js';
 import { readRoom } from './room.js';
 
@@ -41,12 +41,12 @@ export function readOpenings() {
   }));
 }
 
-// Marca como inválida toda abertura que se sale de su pared o cae sobre el recorte de una L
+// Marca como inválida toda abertura que se sale de su pared o cae sobre un recorte o una columna
 // (mensaje nativo del navegador).
 export function validateOpenings() {
   const W = $('#w').valueAsNumber, L = $('#l').valueAsNumber;
   const room = readRoom();
-  const notch = Number.isFinite(room.w) && Number.isFinite(room.l) ? notchRect(room) : null;
+  const voids = Number.isFinite(room.w) && Number.isFinite(room.l) ? roomVoids(room) : [];
   $$('.opening').forEach((li) => {
     const posEl = $('[name=opos]', li);
     const wall = $('[name=owall]', li).value;
@@ -55,8 +55,8 @@ export function validateOpenings() {
     let msg = '';
     if (Number.isFinite(len) && pos + width > len + 0.001) {
       msg = `La abertura se sale de la pared (mide ${nf.format(len)} m). Achicá el ancho o acercala al borde.`;
-    } else if (notch && Number.isFinite(pos + width) && overlap(openingRect(room, { wall, pos: cm(pos), width: cm(width) }, 10), notch)) {
-      msg = 'La abertura cae sobre el recorte de la L. Movela a un tramo de pared que exista.';
+    } else if (Number.isFinite(pos + width) && voids.some((v) => overlap(openingRect(room, { wall, pos: cm(pos), width: cm(width) }, 10), v))) {
+      msg = 'La abertura cae sobre el recorte de la L o una columna. Movela a un tramo de pared libre.';
     }
     posEl.setCustomValidity(msg);
   });

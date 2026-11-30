@@ -8,6 +8,7 @@ export const PIECES = {
   // Estar
   sofa3: { name: 'Sofá 3 cuerpos', w: 210, d: 92, front: 70, cat: 'tapizado', allow: ['mesaRatona'] },
   sofa2: { name: 'Sofá 2 cuerpos', w: 160, d: 90, front: 70, cat: 'tapizado', allow: ['mesaRatona'] },
+  sofaL: { name: 'Sofá en L', w: 260, d: 160, front: 70, cat: 'tapizado', allow: ['mesaRatona'] },
   rackTv: { name: 'Rack de TV', w: 160, d: 40, front: 0, cat: 'madera' },
   mesaRatona: { name: 'Mesa ratona', w: 100, d: 55, front: 0, cat: 'madera' },
   sillon: { name: 'Sillón', w: 85, d: 85, front: 55, cat: 'tapizado', allow: ['mesaRatona'], pref: { corner: 20 } },
@@ -19,6 +20,8 @@ export const PIECES = {
   cama3: { name: 'Cama Queen', w: 160, d: 200, front: 70, cat: 'cama', bed: true, pref: { center: true } },
   mesaLuz: { name: 'Mesa de luz', w: 45, d: 40, front: 35, cat: 'madera' },
   placard: { name: 'Placard', w: 180, d: 60, front: 80, tall: true, cat: 'guardado', pref: { win: -1, corner: 25 } },
+  placardCorredizo: { name: 'Placard corredizo', w: 180, d: 60, front: 50, tall: true, cat: 'guardado', pref: { win: -1, corner: 25 } },
+  cuna: { name: 'Cuna', w: 65, d: 125, front: 60, cat: 'madera', pref: { corner: 15 } },
   comoda: { name: 'Cómoda', w: 120, d: 45, front: 70, cat: 'guardado', pref: { corner: 10 } },
   // Oficina
   escritorio: { name: 'Escritorio', w: 140, d: 60, front: 90, cat: 'madera', chair: true, pref: { win: 1 } },
@@ -42,6 +45,11 @@ export const PIECES = {
   ducha90: { name: 'Ducha 90×90', w: 90, d: 90, front: 60, cat: 'sanitario', pref: { corner: 30 } },
   banera: { name: 'Bañera 170×70', w: 170, d: 70, front: 60, cat: 'sanitario', pref: { corner: 20 } },
   lavarropas: { name: 'Lavarropas', w: 60, d: 60, front: 70, cat: 'electro', pref: { corner: 15 } },
+  // Lavadero
+  piletaLavar: { name: 'Pileta de lavar', w: 60, d: 50, front: 70, cat: 'sanitario' },
+  piletaLavarG: { name: 'Pileta de lavar doble', w: 100, d: 55, front: 70, cat: 'sanitario' },
+  secarropas: { name: 'Secarropas', w: 60, d: 60, front: 70, cat: 'electro', pref: { corner: 15 } },
+  estante: { name: 'Estantería', w: 90, d: 35, front: 60, tall: true, cat: 'guardado', pref: { win: -1, corner: 15 } },
 };
 
 // Esquinas posibles para el recorte de un ambiente en L.
@@ -64,6 +72,7 @@ export const USES = {
     main: [
       { id: 'sofa3', label: '3 cuerpos (2,10 m)' },
       { id: 'sofa2', label: '2 cuerpos (1,60 m)' },
+      { id: 'sofaL', label: 'En L con chaise (2,60 × 1,60 m)' },
     ],
     extras: [
       { id: 'sillon', label: 'Sillón', def: true },
@@ -85,6 +94,8 @@ export const USES = {
     extras: [
       { id: 'mesaLuz', label: 'Dos mesas de luz', def: true },
       { id: 'placard', label: 'Placard', def: true },
+      { id: 'placardCorredizo', label: 'Placard corredizo (puertas que no abren)', def: false },
+      { id: 'cuna', label: 'Cuna', def: false },
       { id: 'comoda', label: 'Cómoda', def: false },
       { id: 'escritorio', label: 'Escritorio', def: false },
     ],
@@ -156,6 +167,23 @@ export const USES = {
     ],
     occupancy: [30, 65],
     defaults: { room: { w: 220, l: 240 }, openings: [door(20, 70), windowN(70, 50)] },
+  },
+  lavadero: {
+    label: 'Lavadero',
+    hint: 'Pileta, lavarropas y estante',
+    mainLabel: 'Pileta de lavar',
+    main: [
+      { id: 'piletaLavar', label: 'Simple (0,60 m)' },
+      { id: 'piletaLavarG', label: 'Doble (1,00 m)' },
+    ],
+    defMain: 'piletaLavar',
+    extras: [
+      { id: 'lavarropas', label: 'Lavarropas', def: true },
+      { id: 'secarropas', label: 'Secarropas', def: false },
+      { id: 'estante', label: 'Estantería', def: true },
+    ],
+    occupancy: [25, 55],
+    defaults: { room: { w: 200, l: 240 }, openings: [door(20, 70), windowN(60, 90)] },
   },
 };
 

@@ -69,9 +69,12 @@ export function validateConfig(cfg) {
     }
   }
   const voids = roomVoids(room);
+  const cols = voids.filter((v) => v.kind === 'columna');
+  if (cols.some((c) => c.x < 0 || c.y < 0 || c.x + c.w > room.w || c.y + c.h > room.l)) errors.push('Una columna se sale del ambiente.');
+  if (voids.some((a, i) => voids.slice(i + 1).some((b) => overlap(a, b)))) errors.push('Hay columnas que se pisan entre sí o con el recorte.');
   for (const o of openings) {
     if (o.pos < 0 || o.pos + o.width > wallLen(o.wall, room) + 0.01) errors.push('Una abertura se sale de su pared.');
-    else if (voids.some((v) => overlap(openingRect(room, o, 10), v))) errors.push('Una abertura cae sobre el recorte de la esquina.');
+    else if (voids.some((v) => overlap(openingRect(room, o, 10), v))) errors.push('Una abertura cae sobre el recorte o sobre una columna.');
   }
   return errors;
 }

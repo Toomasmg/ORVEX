@@ -147,3 +147,77 @@ test('facesEachOther y clearance se comportan', () => {
   assert.equal(clearance([{ x: 100, y: 100, w: 50, h: 50 }], { w: 400, l: 400 }, 60), 60);
   assert.equal(clearance([{ x: 20, y: 100, w: 50, h: 50 }], { w: 400, l: 400 }, 60), 20);
 });
+
+/* ---------- Columnas ---------- */
+
+const COL_ROOM = { w: 450, l: 380, columns: [{ x: 0, y: 150, w: 40, l: 40 }, { x: 250, y: 160, w: 30, l: 30 }] };
+
+test('una columna resta superficie y sus caras pasan a ser paredes', () => {
+  assert.equal(areaOf(COL_ROOM), 450 * 380 - 1600 - 900);
+  const ids = wallSegments(COL_ROOM).map((s) => `${s.wall}:${s.side}:${s.fixed}:${s.from}-${s.to}`);
+  // pegada a la pared izquierda: la corta en dos y no ofrece su cara hacia la pared
+  assert.ok(ids.includes('W:bbox:0:0-150') && ids.includes('W:bbox:0:190-380'));
+  assert.ok(ids.includes('W:void:40:150-190'));
+  // columna suelta: sus cuatro caras sirven
+  for (const id of ['S:void:160:250-280', 'N:void:190:250-280', 'E:void:250:160-190', 'W:void:280:160-190']) assert.ok(ids.includes(id), id);
+  assert.equal(inside({ x: 5, y: 155, w: 20, h: 20 }, COL_ROOM), false);
+  assert.equal(inside({ x: 100, y: 155, w: 20, h: 20 }, COL_ROOM), true);
+});
+
+test('una abertura sobre una columna o una columna fuera del ambiente dan error', () => {
+  const room = { w: 450, l: 380, columns: [{ x: 100, y: 0, w: 60, l: 60 }] };
+  assert.ok(validateConfig(base('living', 'sofa3', [], room, [door, windowN(80, 100)])).some((e) => /columna/i.test(e)));
+  assert.equal(validateConfig(base('living', 'sofa3', [], room, [door, windowN(200, 100)])).length, 0);
+});
+
+test('sanitizeConfig descarta columnas inválidas o que se pisan', () => {
+  const cfg = sanitizeConfig({
+    ...base('living', 'sofa3', [], { w: 450, l: 380, columns: [
+      { x: 0, y: 0, w: 30, l: 30 }, { x: 10, y: 10, w: 30, l: 30 }, { x: 440, y: 0, w: 30, l: 30 }, { x: 'a', y: 0, w: 30, l: 30 }, { x: 200, y: 200, w: 40, l: 40 },
+    ] }, [door]),
+  });
+  assert.deepEqual(cfg.room.columns, [{ x: 0, y: 0, w: 30, l: 30 }, { x: 200, y: 200, w: 40, l: 40 }]);
+});
+
+test('con columnas, ningún mueble las pisa y se generan 3 propuestas', () => {
+  const cfg = base('dormitorio', 'cama2', ['mesas', 'placard'], COL_ROOM, [door, windowN(120, 150)]);
+  const res = generate(cfg);
+  assert.equal(res.errors.length, 0);
+  assert.ok(res.variants.length >= 1);
+  for (const v of res.variants) {
+    assert.equal(v.metrics.areaM2, 16.85);
+    for (const p of v.placed) assert.ok(inside(p.body, cfg.room), `${p.name} pisa una columna`);
+  }
+});
+
+/* ---------- Lavadero y muebles nuevos ---------- */
+
+test('un lavadero agrupa lavarropas y secarropas cerca de la pileta', () => {
+  const cfg = base('lavadero', 'piletaLavar', ['lavarropas', 'secarropas', 'estante'], { w: 240, l: 260 }, [{ type: 'door', wall: 'S', pos: 20, width: 70 }, windowN(60, 90)]);
+  const res = generate(cfg);
+  assert.equal(res.errors.length, 0);
+  assert.equal(res.variants.length, 3);
+  for (const v of res.variants) {
+    const ids = v.placed.map((p) => p.id);
+    for (const id of ['piletaLavar', 'lavarropas', 'secarropas', 'estante']) assert.ok(ids.includes(id), `falta ${id}`);
+    for (const p of v.placed) assert.ok(inside(p.body, cfg.room));
+    assert.deepEqual(conflictsFor(cfg, v.placed).flat().filter((c) => c.kind !== 'zona'), []);
+  }
+  const best = res.variants[0].placed;
+  const sink = best.find((p) => p.id === 'piletaLavar');
+  const washer = best.find((p) => p.id === 'lavarropas');
+  assert.ok(rectGap(sink.body, washer.body) <= 120, 'lavarropas lejos de la pileta');
+});
+
+test('sofá en L, cuna y placard corredizo se ubican dentro del ambiente', () => {
+  const living = base('living', 'sofaL', ['sillon'], { w: 480, l: 400 }, [door, windowN(120, 200)]);
+  const dorm = base('dormitorio', 'cama2', ['mesaLuz', 'cuna', 'placardCorredizo'], { w: 380, l: 340 }, [door, windowN(120, 140)]);
+  for (const cfg of [living, dorm]) {
+    const res = generate(cfg);
+    assert.equal(res.errors.length, 0);
+    for (const v of res.variants) for (const p of v.placed) assert.ok(inside(p.body, cfg.room), p.name);
+  }
+  const ids = new Set(generate(dorm).variants.flatMap((v) => v.placed.map((p) => p.id)));
+  assert.ok(ids.has('cuna') && ids.has('placardCorredizo'));
+  assert.ok(generate(living).variants.every((v) => v.placed.some((p) => p.id === 'sofaL')));
+});

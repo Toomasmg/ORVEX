@@ -1,7 +1,7 @@
 // Geometría pura. Todo en cm; origen arriba a la izquierda, x → derecha, y → abajo.
 //
 // Forma del ambiente: un rectángulo (room.w × room.l) del que se pueden restar "vacíos":
-// hoy el recorte de esquina de una L (room.notch); mañana columnas o nichos con la misma lógica.
+// el recorte de esquina de una L (room.notch) y las columnas o partes salientes (room.columns).
 // Paredes: cada tramo recto del borde, con la dirección en que mira el RESPALDO de un mueble
 // apoyado en él (N = respaldo al norte, mira al sur). Ver wallSegments.
 
@@ -37,7 +37,8 @@ export function roomVoids(room) {
   let v = voidsCache.get(room);
   if (!v) {
     const n = notchRect(room);
-    v = n ? [n] : [];
+    const cols = (room.columns || []).map((c) => ({ x: c.x, y: c.y, w: c.w, h: c.l, kind: 'columna' }));
+    v = n ? [{ ...n, kind: 'recorte' }, ...cols] : cols;
     voidsCache.set(room, v);
   }
   return v;

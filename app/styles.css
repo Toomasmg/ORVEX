@@ -275,3 +275,12 @@ dialog h2 { margin-block-end: 0.5rem; }
   .sheet { border: 0; }
   .sheet svg { max-height: none; }
 }
+
+.columns-box { display: grid; gap: 0.5rem; margin-block-start: 1rem; }
+.columns-box .sub, .columns-box .help { margin: 0; }
+.columns { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.column {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; padding: 0.75rem;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2);
+}
+.column .remove { grid-column: 1 / -1; justify-self: start; }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generate, overlap, inside, openingRect } from '../app/engine/index.js';
+import { generate, overlap, inside, openingRect, notchRect } from '../app/engine/index.js';
 import { PIECES, USES } from '../app/catalog.js';
 
 function lcg(seed) {
@@ -21,6 +21,19 @@ function randomCase(r) {
       w: 60 + Math.floor((r() * (maxW - 60)) / 10) * 10,
       l: 60 + Math.floor((r() * (maxL - 60)) / 10) * 10,
     };
+  }
+  if (r() < 0.35) { // 1 o 2 columnas (o salientes) que no se pisan con el recorte ni entre sí
+    const taken = room.notch ? [{ ...notchRect(room) }] : [];
+    room.columns = [];
+    for (let k = 0, n = 1 + Math.floor(r() * 2); k < n; k++) {
+      const w = 30 + Math.floor(r() * 4) * 10, l = 30 + Math.floor(r() * 4) * 10;
+      const c = { x: Math.floor((r() * (room.w - w)) / 5) * 5, y: Math.floor((r() * (room.l - l)) / 5) * 5, w, l };
+      const box = { x: c.x, y: c.y, w, h: l };
+      if (taken.some((t) => overlap(box, t))) continue;
+      taken.push(box);
+      room.columns.push(c);
+    }
+    if (!room.columns.length) delete room.columns;
   }
   const mk = (type) => {
     const wall = pick(r, ['N', 'E', 'S', 'W']);
@@ -71,18 +84,20 @@ function checkVariant(cfg, v) {
 
 test('400 ambientes aleatorios (incluidos en L, cocinas y baños) respetan las restricciones duras', () => {
   const r = lcg(2026);
-  let valid = 0, withVariants = 0, withNotch = 0;
+  let valid = 0, withVariants = 0, withNotch = 0, withColumns = 0;
   for (let i = 0; i < 400; i++) {
     const cfg = randomCase(r);
     const res = generate(cfg);
     if (res.errors.length) continue;
     valid++;
     if (cfg.room.notch) withNotch++;
+    if (cfg.room.columns) withColumns++;
     for (const v of res.variants) checkVariant(cfg, v);
     if (res.variants.length) withVariants++;
   }
   assert.ok(valid > 250, `solo ${valid} casos válidos`);
   assert.ok(withNotch > 50, `solo ${withNotch} casos en L`);
+  assert.ok(withColumns > 40, `solo ${withColumns} casos con columnas`);
   assert.equal(withVariants, valid, 'todo caso válido devuelve propuestas');
 });
 

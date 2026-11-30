@@ -5,6 +5,7 @@ import { programOficina } from './oficina.js';
 import { programComedor } from './comedor.js';
 import { programCocina } from './cocina.js';
 import { programBano } from './bano.js';
+import { programLavadero } from './lavadero.js';
 
 export const PROGRAMS = {
   living: programLiving,
@@ -13,4 +14,5 @@ export const PROGRAMS = {
   comedor: programComedor,
   cocina: programCocina,
   bano: programBano,
+  lavadero: programLavadero,
 };
