@@ -21,6 +21,10 @@
         <h1><img src="assets/orvex-wordmark.svg" alt="ORVEX" width="150" height="28"></h1>
         <p class="tag">Diseña<i>.</i> Crea<i>.</i> Rediseña<i>.</i> Evoluciona<i>.</i></p>
       </div>
+      <nav class="modes" aria-label="Qué querés diseñar">
+        <button type="button" class="mode" id="mode-room" aria-pressed="true">Ambiente</button>
+        <button type="button" class="mode" id="mode-house" aria-pressed="false">Casa</button>
+      </nav>
     </div>
   </header>
 
@@ -193,6 +197,69 @@
 
         <p class="disclaimer">Esquema orientativo. No apto para obra ni trámites; consultá a un profesional matriculado.</p>
       </div>
+    </section>
+  </main>
+
+  <main class="wrap house" id="house" hidden>
+    <section class="h-side" aria-label="Herramientas de la casa">
+      <div class="h-tools" id="h-tools" role="group" aria-label="Herramienta">
+        <button type="button" class="tool" data-tool="select" aria-pressed="true" title="Seleccionar y mover (V)">Seleccionar</button>
+        <button type="button" class="tool" data-tool="wall" aria-pressed="false" title="Dibujar muros (M)">Muro</button>
+        <button type="button" class="tool" data-tool="door" aria-pressed="false" title="Poner una puerta (P)">Puerta</button>
+        <button type="button" class="tool" data-tool="window" aria-pressed="false" title="Poner una ventana (W)">Ventana</button>
+        <button type="button" class="tool" data-tool="label" aria-pressed="false" title="Nombrar un ambiente (N)">Nombre</button>
+      </div>
+      <div class="field">
+        <label for="h-thick">Muro nuevo</label>
+        <select id="h-thick">
+          <option value="30">Exterior (30 cm)</option>
+          <option value="15" selected>Interior (15 cm)</option>
+          <option value="20">Medio (20 cm)</option>
+        </select>
+      </div>
+
+      <h3>Niveles</h3>
+      <div class="h-levels" id="h-levels" role="group" aria-label="Nivel"></div>
+      <div class="pair">
+        <div class="field"><label for="h-lname">Nombre del nivel</label><input id="h-lname" type="text" maxlength="30" autocomplete="off"></div>
+        <div class="field"><label for="h-lheight">Altura (m)</label><input id="h-lheight" type="number" step="0.05" min="2" max="5"></div>
+      </div>
+      <div class="h-row">
+        <button type="button" class="btn ghost small" id="h-addlevel">Agregar nivel</button>
+        <button type="button" class="btn ghost small" id="h-dellevel">Quitar este nivel</button>
+      </div>
+
+      <div id="h-sel" class="h-sel" aria-live="polite"></div>
+
+      <h3>Ambientes</h3>
+      <ul class="h-rooms" id="h-rooms"></ul>
+      <p class="help" id="h-totals"></p>
+
+      <div class="h-row">
+        <button type="button" class="btn ghost small" id="h-undo">Deshacer</button>
+        <button type="button" class="btn ghost small" id="h-redo">Rehacer</button>
+        <button type="button" class="btn ghost small" id="h-fit">Encuadrar</button>
+      </div>
+      <div class="h-row">
+        <button type="button" class="btn ghost small" id="h-3d" aria-pressed="false">Ver en 3D</button>
+        <button type="button" class="btn ghost small" id="h-rot" hidden>Girar la vista</button>
+      </div>
+      <div class="h-row">
+        <button type="button" class="btn ghost small" id="h-pdf">Plano a escala (PDF)</button>
+        <button type="button" class="btn ghost small" id="h-dxf">Para CAD (DXF)</button>
+      </div>
+      <div class="h-row">
+        <button type="button" class="btn ghost small" id="h-export">Guardar casa</button>
+        <button type="button" class="btn ghost small" id="h-import">Abrir casa</button>
+        <button type="button" class="btn ghost small" id="h-new">Casa nueva</button>
+      </div>
+      <p class="disclaimer">Anteproyecto orientativo. Los planos de obra deben ser revisados y firmados por un profesional matriculado.</p>
+    </section>
+
+    <section class="h-stage" aria-label="Plano de la casa">
+      <p class="h-hint" id="h-hint" role="status"></p>
+      <svg id="h-svg" class="h-svg" role="img" aria-label="Plano de la casa" tabindex="0"></svg>
+      <figure class="h-iso" id="h-iso" hidden></figure>
     </section>
   </main>
 

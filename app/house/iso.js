@@ -1,0 +1,64 @@
+// Vista 3D (axonométrica) de la casa: losas, muros con sus huecos de puertas y ventanas, todos los niveles apilados.
+import { box, isoSvg, VIEWS } from '../render/boxes.js';
+import { analyzeLevel, wallRect } from './rooms.js';
+import { elevationOf, isHoriz } from './model.js';
+
+export { VIEWS };
+
+const SLAB = 20;
+const WALL_COLOR = '#e7e4de';
+const SLAB_COLOR = '#f1ebdd';
+const CUT_HEIGHT = 110; // altura a la que se cortan los muros del lado del que se mira, para ver el interior
+
+// Tramos de un muro entre aberturas: [desde, hasta, z0, z1] relativos al piso del nivel.
+function wallParts(wall, openings, top) {
+  const start = isHoriz(wall) ? wall.x1 : wall.y1;
+  const end = isHoriz(wall) ? wall.x2 : wall.y2;
+  const cuts = openings.filter((o) => o.wall === wall.id).sort((a, b) => a.pos - b.pos);
+  const parts = [];
+  let at = start - wall.thick / 2;
+  for (const o of cuts) {
+    const a = start + o.pos, b = a + o.width;
+    if (a > at) parts.push([at, a, 0, top]);
+    if (o.sill > 0) parts.push([a, b, 0, Math.min(o.sill, top)]); // antepecho
+    if (o.sill + o.h < top) parts.push([a, b, o.sill + o.h, top]); // dintel
+    at = b;
+  }
+  if (at < end + wall.thick / 2) parts.push([at, end + wall.thick / 2, 0, top]);
+  return parts;
+}
+
+export function renderHouseIso({ house, rot = 0, cut = true, analyses = null }) {
+  const boxes = [];
+  const per = house.levels.map((l, i) => analyses?.[i] ?? analyzeLevel(l));
+  const all = house.levels.flatMap((l) => l.walls.map(wallRect));
+  if (!all.length) return '';
+  const maxX = Math.max(...all.map((r) => r.x + r.w)), maxY = Math.max(...all.map((r) => r.y + r.h));
+  const minX = Math.min(...all.map((r) => r.x)), minY = Math.min(...all.map((r) => r.y));
+  const W = maxX + minX, L = maxY + minY; // el centro de giro es el centro de la casa
+  const rotate = (x, y) => [[x, y], [L - y, x], [W - x, L - y], [y, W - x]][rot % 4];
+  const center = rotate(W / 2, L / 2).reduce((a, b) => a + b, 0);
+
+  house.levels.forEach((level, i) => {
+    const z = elevationOf(house, i);
+    for (const r of per[i].footprint) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z - SLAB, z, SLAB_COLOR));
+    const top = level.height - SLAB;
+    for (const w of level.walls) {
+      const r = wallRect(w);
+      const front = cut && rotate(r.x + r.w / 2, r.y + r.h / 2).reduce((a, b) => a + b, 0) > center + 1;
+      for (const [a, b, z0, z1] of wallParts(w, level.openings, top)) {
+        const cutTop = front ? Math.min(z1, CUT_HEIGHT) : z1;
+        if (cutTop <= z0) continue;
+        const [x0, x1] = isHoriz(w) ? [a, b] : [r.x, r.x + r.w];
+        const [y0, y1] = isHoriz(w) ? [r.y, r.y + r.h] : [a, b];
+        boxes.push(box(x0, y0, x1, y1, z + z0, z + cutTop, WALL_COLOR));
+      }
+    }
+  });
+  const levels = house.levels.length;
+  return isoSvg({
+    boxes, size: { W, L }, rot: rot % 4, ground: [],
+    aria: `Vista 3D de la casa con ${levels} ${levels === 1 ? 'nivel' : 'niveles'}.`,
+    title: 'Casa · vista 3D',
+  });
+}

@@ -52,7 +52,7 @@ export function toPdf({ entities, bounds, lines }) {
     const L = LAYERS[e.layer];
     if (e.kind === 'poly') {
       c += `${rgb(L.rgb)} RG ${f(L.width)} w ${L.dash ? '[3 2] 0 d' : '[] 0 d'} `;
-      if (e.fill) c += '0.95 0.94 0.92 rg ';
+      if (e.fill) c += `${rgb(e.fillColor || [0.95, 0.94, 0.92])} rg `;
       c += e.pts.map(([x, y], i) => `${f(X(x))} ${f(Y(y))} ${i ? 'l' : 'm'}`).join(' ');
       c += e.closed ? (e.fill ? ' h B\n' : ' h S\n') : ' S\n';
     } else {

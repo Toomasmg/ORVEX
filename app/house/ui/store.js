@@ -1,0 +1,153 @@
+// Estado del editor de casas: la casa, el nivel, la herramienta, la selección, la vista y el historial.
+// Es el único lugar donde viven; el resto se entera por eventos (house:changed, house:selection, house:view).
+import { newHouse, newLevel, sanitizeHouse } from '../model.js';
+import { analyzeLevel } from '../rooms.js';
+import { emit } from '../../state.js';
+import { loadHouse, saveHouse } from '../../storage.js';
+
+const MAX_HISTORY = 100;
+const SAVE_DELAY_MS = 400;
+
+export const hs = {
+  house: null,
+  level: 0,
+  tool: 'select',
+  sel: null, // { type: 'wall'|'opening'|'label', id }
+  view: { x: -200, y: -200, w: 1400, h: 900 },
+  hist: [],
+  fut: [],
+  analysis: null,
+  is3d: false,
+  rot: 0,
+  thick: 15,
+};
+
+export const level = () => hs.house.levels[hs.level];
+const snapshot = () => JSON.stringify(hs.house);
+
+function reanalyze() {
+  hs.analysis = analyzeLevel(level());
+}
+
+let saveTimer = 0;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveHouse(hs.house), SAVE_DELAY_MS);
+}
+
+function changed() {
+  reanalyze();
+  scheduleSave();
+  emit('house:changed');
+}
+
+// Reemplaza toda la casa (al abrir un archivo o empezar de cero).
+export function setHouse(house) {
+  hs.house = house;
+  hs.level = 0;
+  hs.sel = null;
+  hs.hist = [];
+  hs.fut = [];
+  changed();
+}
+
+export function initStore() {
+  setHouse(loadHouse() || newHouse());
+}
+
+// Aplica un cambio. `fn` devuelve false si no se pudo (entonces la casa queda como estaba).
+export function edit(fn) {
+  const before = snapshot();
+  const ok = fn(hs.house, level());
+  if (ok === false) { hs.house = JSON.parse(before); return false; }
+  hs.hist.push(before);
+  if (hs.hist.length > MAX_HISTORY) hs.hist.shift();
+  hs.fut = [];
+  changed();
+  return true;
+}
+
+// Arrastres: se parte siempre de la casa original y se aplica el desplazamiento total, sin llenar el historial.
+export function beginDrag() {
+  const before = snapshot();
+  return {
+    before,
+    apply(fn) {
+      hs.house = JSON.parse(before);
+      const ok = fn(hs.house, level());
+      if (ok === false) hs.house = JSON.parse(before);
+      reanalyze();
+      return ok !== false;
+    },
+    end() {
+      if (snapshot() === before) return;
+      hs.hist.push(before);
+      if (hs.hist.length > MAX_HISTORY) hs.hist.shift();
+      hs.fut = [];
+      changed();
+    },
+  };
+}
+
+export function undo() {
+  if (!hs.hist.length) return;
+  hs.fut.push(snapshot());
+  hs.house = JSON.parse(hs.hist.pop());
+  hs.level = Math.min(hs.level, hs.house.levels.length - 1);
+  hs.sel = null;
+  changed();
+  emit('house:selection');
+}
+
+export function redo() {
+  if (!hs.fut.length) return;
+  hs.hist.push(snapshot());
+  hs.house = JSON.parse(hs.fut.pop());
+  hs.sel = null;
+  changed();
+  emit('house:selection');
+}
+
+export function select(sel) {
+  hs.sel = sel;
+  emit('house:selection');
+}
+
+export function setTool(tool) {
+  hs.tool = tool;
+  hs.sel = null;
+  emit('house:tool');
+  emit('house:selection');
+}
+
+export function setLevel(index) {
+  hs.level = Math.max(0, Math.min(hs.house.levels.length - 1, index));
+  hs.sel = null;
+  reanalyze();
+  emit('house:level');
+  emit('house:selection');
+  emit('house:changed');
+}
+
+export const sanitize = sanitizeHouse;
+
+const LEVEL_NAMES = ['Planta baja', 'Planta alta'];
+const MAX_LEVELS = 6;
+
+export function nextLevel() {
+  if (hs.house.levels.length >= MAX_LEVELS) return;
+  edit((h) => { h.levels.push(newLevel(h, LEVEL_NAMES[h.levels.length] ?? `Nivel ${h.levels.length + 1}`)); });
+  setLevel(hs.house.levels.length - 1);
+}
+
+export function removeLevel() {
+  if (hs.house.levels.length < 2) return;
+  const idx = hs.level;
+  edit((h) => { h.levels.splice(idx, 1); hs.level = Math.min(idx, h.levels.length - 1); });
+  setLevel(hs.level);
+}
+
+// Cambia el nombre o la altura del nivel actual.
+export function renameLevel(patch) {
+  edit((h, l) => { Object.assign(l, patch); });
+}

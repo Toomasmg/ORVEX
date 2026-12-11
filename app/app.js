@@ -10,6 +10,8 @@ import { initDownloads } from './ui/downloads.js';
 import { initAssistant } from './ui/assistant.js';
 import { initView3d } from './ui/view3d.js';
 import { initBudget } from './ui/budget.js';
+import { initModes } from './ui/modes.js';
+import { initHouseUi } from './house/ui/index.js';
 
 initForm({
   initial: configFromLocation() || loadLast(),
@@ -24,4 +26,6 @@ initDownloads();
 initAssistant();
 initView3d();
 initBudget();
+initModes();
+initHouseUi();
 submitForm();

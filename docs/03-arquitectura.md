@@ -66,3 +66,13 @@ Un ambiente es un rectángulo (`room.w × room.l`) menos **vacíos**. Hay dos ti
 ## Pendiente
 - Firmar el instalador (certificado de firma de código) antes de distribuirlo, para evitar el aviso de SmartScreen.
 - Actualizaciones automáticas (plugin updater) y mac/Linux si se decide ampliar.
+
+## Dominios y crecimiento
+
+Cada dominio vive en su propia carpeta y se comunica por datos puros (entra un objeto, sale otro), sin tocar el DOM:
+
+- `app/house/` — plano de casa: `model.js` (muros, aberturas, niveles; formato `orvex-house` v1), `rooms.js` (detección de ambientes), `render.js` (plano 2D en SVG), `iso.js` (3D), `export.js` (dibujo para PDF/DXF) y `ui/` (estado, lienzo, panel).
+- `app/render/boxes.js` — núcleo 3D compartido entre ambiente y casa.
+- Próximos dominios (instalaciones eléctricas/sanitarias) irán en `app/installations/`, como capas sobre el plano de la casa.
+
+Reglas: los formatos de archivo llevan versión y se sanean al leerlos; la UI no calcula geometría; los datos externos pasan siempre por `sanitize*`.
