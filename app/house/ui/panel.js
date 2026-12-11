@@ -2,8 +2,12 @@
 import { $, $$, el } from '../../ui/dom.js';
 import { on, emit } from '../../state.js';
 import { fmtM } from '../../render/format.js';
-import { wallLength, setWallLength } from '../model.js';
-import { hs, level, edit, select, setTool, setLevel, undo, redo, nextLevel, removeLevel, renameLevel } from './store.js';
+import { wallLength, setWallLength, rotateStair } from '../model.js';
+import { analyzeLevel } from '../rooms.js';
+import { POINT_TYPES, CIRCUIT_KINDS, assignCircuit } from '../../installations/electric/model.js';
+import { checkElectric } from '../../installations/electric/check.js';
+import { computeElectric } from '../../installations/electric/compute.js';
+import { hs, level, edit, select, setTool, setLevel, setLayer, undo, redo, nextLevel, removeLevel, renameLevel } from './store.js';
 import { removeSelected, fitView } from './canvas.js';
 
 const m2 = (v) => `${v.toFixed(1).replace('.', ',')} m²`;
@@ -31,14 +35,43 @@ function selectedThings() {
     const opening = l.openings.find((o) => o.id === sel.id);
     return { opening, wall: opening && l.walls.find((w) => w.id === opening.wall) };
   }
+  if (sel.type === 'stair') return { stair: l.stairs.find((t) => t.id === sel.id) };
+  if (sel.type === 'point') return { point: l.electric.points.find((t) => t.id === sel.id) };
   return { label: l.labels.find((t) => t.id === sel.id) };
 }
 
 function drawSelection() {
   const box = $('#h-sel');
-  const { wall, opening, label } = selectedThings();
-  if (!wall && !opening && !label) { box.replaceChildren(); return; }
+  const { wall, opening, label, stair, point } = selectedThings();
+  if (!wall && !opening && !label && !stair && !point) { box.replaceChildren(); return; }
   const nodes = [];
+  if (stair) {
+    nodes.push(el('h3', { text: 'Escalera' }));
+    const w = numberInput((stair.w / 100).toFixed(2), { step: 0.05, min: 0.4, max: 4 });
+    const h = numberInput((stair.h / 100).toFixed(2), { step: 0.05, min: 0.4, max: 6 });
+    w.addEventListener('change', () => edit((hh, l) => { l.stairs.find((x) => x.id === stair.id).w = metersToCm(w.value); }));
+    h.addEventListener('change', () => edit((hh, l) => { l.stairs.find((x) => x.id === stair.id).h = metersToCm(h.value); }));
+    nodes.push(el('div', { className: 'pair' }, field('Ancho (m)', w), field('Largo (m)', h)));
+    nodes.push(el('div', { className: 'h-row' }, small('Girar (R)', () => edit((hh, l) => rotateStair(l, stair.id))), small('Eliminar', removeSelected)));
+    box.replaceChildren(...nodes);
+    return;
+  }
+  if (point) {
+    const def = POINT_TYPES[point.type];
+    nodes.push(el('h3', { text: def.label }));
+    if (point.type !== 'tablero') {
+      const circuits = level().electric.circuits.filter((c) => c.kind === def.kind);
+      const sel = Object.assign(document.createElement('select'), {
+        innerHTML: circuits.map((c) => `<option value="${c.id}">${c.name}</option>`).join('') + '<option value="">Circuito nuevo</option>',
+      });
+      sel.value = point.circuit;
+      sel.addEventListener('change', () => edit((h, l) => assignCircuit(h, l, point.id, sel.value || null)));
+      nodes.push(field('Circuito', sel));
+    }
+    nodes.push(small('Eliminar', removeSelected));
+    box.replaceChildren(...nodes);
+    return;
+  }
   if (opening) {
     const title = opening.type === 'door' ? 'Puerta' : 'Ventana';
     nodes.push(el('h3', { text: title }));
@@ -112,12 +145,38 @@ function drawRooms() {
 }
 
 function drawTools() {
-  $$('#h-tools .tool').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === hs.tool)));
+  $$('#h-tools .tool').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.tool === hs.tool));
+    b.hidden = !(b.dataset.tool === 'select' || (b.dataset.layer ?? 'arq') === hs.layer);
+  });
+  $$('#h-layers [data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layer === hs.layer)));
+  $('#h-thickfield').hidden = hs.layer !== 'arq';
+  $('#h-elec').hidden = hs.layer !== 'electric';
   $('#h-undo').disabled = !hs.hist.length;
   $('#h-redo').disabled = !hs.fut.length;
 }
 
+const kg = (n) => String(n).replace('.', ',');
+
+function drawElec() {
+  if (hs.layer !== 'electric') return;
+  const analyses = hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
+  $('#h-checks').replaceChildren(...checkElectric(hs.house, analyses).map((c) => el('li', { className: c.severity },
+    el('span', { text: c.text }), el('span', { className: 'src', text: c.source === 'AEA' ? ' (AEA 90364)' : '' }))));
+  const comp = computeElectric(hs.house);
+  const rows = Object.entries(comp.counts).map(([t, n]) => `${n} × ${POINT_TYPES[t].label.replace(/^./, (c) => c.toLowerCase())}`);
+  const lines = [
+    ...comp.circuits.map((c) => `${c.name}${hs.house.levels.length > 1 ? ` (${c.level})` : ''}: ${c.points} ${c.points === 1 ? 'punto' : 'puntos'}${c.routed ? ` · ~${Math.ceil(c.conduitM)} m` : ''} · cable ${kg(c.section)} mm²`),
+    ...(rows.length ? [`Puntos: ${rows.join(', ')}`] : []),
+    ...(comp.conduitM ? [`Canalización: ~${comp.conduitM} m`] : []),
+    ...comp.cable.map((c) => `Cable de ${kg(c.section)} mm²: ~${c.m} m`),
+  ];
+  $('#h-compute').replaceChildren(...lines.map((t) => el('div', { text: t })));
+  void CIRCUIT_KINDS;
+}
+
 export function initPanel() {
+  $('#h-layers').addEventListener('click', (e) => { const b = e.target.closest('[data-layer]'); if (b) setLayer(b.dataset.layer); });
   $('#h-tools').addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
   $('#h-thick').addEventListener('change', (e) => { hs.thick = Number(e.target.value); });
   $('#h-undo').addEventListener('click', undo);
@@ -131,8 +190,9 @@ export function initPanel() {
     if (cm >= 200 && cm <= 500) renameLevel({ height: cm });
     else drawLevels();
   });
-  const refresh = () => { drawTools(); drawSelection(); drawLevels(); drawRooms(); };
-  on('house:changed', () => { drawTools(); drawLevels(); drawRooms(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
+  const refresh = () => { drawTools(); drawSelection(); drawLevels(); drawRooms(); drawElec(); };
+  on('house:layer', refresh);
+  on('house:changed', () => { drawTools(); drawLevels(); drawRooms(); drawElec(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
   on('house:selection', () => { drawTools(); drawSelection(); });
   on('house:tool', drawTools);
   on('house:level', refresh);

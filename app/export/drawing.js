@@ -10,6 +10,9 @@ export const LAYERS = {
   ABERTURAS: { dxf: 5, rgb: [0.02, 0.41, 0.63], width: 0.8 },
   MUEBLES: { dxf: 3, rgb: [0.27, 0.25, 0.22], width: 0.8 },
   ZONAS_USO: { dxf: 8, rgb: [0.55, 0.36, 0.96], width: 0.5, dash: true },
+  ESCALERAS: { dxf: 6, rgb: [0.35, 0.3, 0.25], width: 0.8 },
+  ELEC_PUNTOS: { dxf: 1, rgb: [0.8, 0.1, 0.1], width: 0.9 },
+  ELEC_CANALIZACION: { dxf: 1, rgb: [0.8, 0.1, 0.1], width: 0.6, dash: true },
   COTAS: { dxf: 1, rgb: [0.4, 0.4, 0.4], width: 0.5 },
   TEXTOS: { dxf: 2, rgb: [0.1, 0.1, 0.12], width: 0.5 },
 };

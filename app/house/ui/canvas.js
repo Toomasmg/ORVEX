@@ -2,10 +2,14 @@
 import { $ } from '../../ui/dom.js';
 import { on } from '../../state.js';
 import {
-  GRID, addWall, removeWall, moveWall, resizeWall, placeOpening, slideOpening, nextId, isHoriz,
+  GRID, addWall, removeWall, moveWall, resizeWall, placeOpening, slideOpening, nextId, isHoriz, addStair, rotateStair, STAIR_DEFAULT,
 } from '../model.js';
+import { addPoint, removePoint, movePoint, snapToWall, POINT_TYPES } from '../../installations/electric/model.js';
+import { electricSvg } from '../../installations/electric/render.js';
 import { renderHouse } from '../render.js';
 import { hs, level, edit, beginDrag, select, setTool, undo, redo } from './store.js';
+
+const isPointTool = (t) => t in POINT_TYPES;
 
 const svg = () => $('#h-svg');
 const SNAP_PX = 10;
@@ -13,6 +17,8 @@ const MIN_VIEW = 200, MAX_VIEW = 20000;
 
 let draft = null; // muro que se está dibujando
 let ghost = null; // abertura de vista previa
+let ghostStair = null;
+let ghostPoint = null;
 let cursor = null;
 let drag = null;
 let pan = null;
@@ -72,7 +78,11 @@ export function draw() {
   const below = hs.level > 0 ? hs.house.levels[hs.level - 1] : null;
   el.innerHTML = renderHouse({
     level: level(), below, analysis: hs.analysis, view: v, px: pxSize(),
-    ui: { sel: hs.sel, draft, ghostOpening: ghost, cursor: ['wall', 'door', 'window'].includes(hs.tool) ? cursor : null },
+    ui: {
+      sel: hs.sel, draft, ghostOpening: ghost, ghostStair,
+      cursor: ['wall', 'door', 'window'].includes(hs.tool) ? cursor : null,
+      overlay: hs.layer === 'electric' ? electricSvg({ level: level(), px: pxSize(), sel: hs.sel?.type === 'point' ? hs.sel.id : null, ghost: ghostPoint }) : '',
+    },
   });
 }
 
@@ -97,6 +107,12 @@ const HINTS = {
   door: 'Pasá por encima de un muro y hacé clic para poner la puerta.',
   window: 'Pasá por encima de un muro y hacé clic para poner la ventana.',
   label: 'Hacé clic dentro de un ambiente para ponerle nombre (Cocina, Dormitorio…).',
+  stair: 'Hacé clic donde va la escalera. Después podés girarla con la tecla R o con el botón del panel.',
+  luz: 'Hacé clic en el techo del ambiente donde va la boca de luz.',
+  llave: 'Hacé clic cerca de un muro (junto a la puerta) para poner la llave de luz.',
+  toma: 'Hacé clic cerca de un muro para poner un tomacorriente.',
+  toma20: 'Hacé clic cerca de un muro para poner un toma de 20 A (aire acondicionado, horno).',
+  tablero: 'Hacé clic en el muro donde va el tablero. Es uno por planta: si ya hay, se mueve.',
 };
 const setHint = (msg) => { $('#h-hint').textContent = msg ?? HINTS[hs.tool]; };
 
@@ -114,7 +130,10 @@ function onDown(e) {
     case 'door':
     case 'window': clickOpening(p); break;
     case 'label': clickLabel(p); break;
-    default: downSelect(e, t, p, s);
+    case 'stair': clickStair(s); break;
+    default:
+      if (isPointTool(hs.tool)) clickPoint(p);
+      else downSelect(e, t, p, s);
   }
   draw();
 }
@@ -141,6 +160,21 @@ function clickOpening(p) {
   if (id) select({ type: 'opening', id });
 }
 
+function clickStair(s) {
+  let id = null;
+  edit((house, lvl) => {
+    id = addStair(house, lvl, { x: s.x - STAIR_DEFAULT.w / 2, y: s.y - STAIR_DEFAULT.h / 2 })?.id;
+    return !!id;
+  });
+  if (id) { select({ type: 'stair', id }); setTool('select'); select({ type: 'stair', id }); }
+}
+
+function clickPoint(p) {
+  let id = null;
+  edit((house, lvl) => { id = addPoint(house, lvl, { type: hs.tool, x: p.x, y: p.y })?.id; return !!id; });
+  if (id) select({ type: 'point', id });
+}
+
 function clickLabel(p) {
   let id = null;
   edit((house, lvl) => {
@@ -156,6 +190,8 @@ function downSelect(e, target, p, s) {
   const op = target.closest?.('[data-o]');
   const wl = target.closest?.('[data-w]');
   const lb = target.closest?.('[data-t]');
+  const stairEl = target.closest?.('[data-s]');
+  const pointEl = hs.layer === 'electric' ? target.closest?.('[data-e]') : null;
   if (handle && hs.sel?.type === 'wall') {
     const w = level().walls.find((x) => x.id === hs.sel.id);
     const end = Number(handle.dataset.h);
@@ -168,6 +204,18 @@ function downSelect(e, target, p, s) {
     const o = level().openings.find((x) => x.id === id);
     const w = level().walls.find((x) => x.id === o.wall);
     drag = { move: (q) => d.apply((h, l) => slideOpening(l, id, isHoriz(w) ? q.x : q.y)), end: () => d.end() };
+  } else if (pointEl) {
+    const id = pointEl.dataset.e;
+    select({ type: 'point', id });
+    const d = beginDrag();
+    drag = { move: (q) => d.apply((h, l) => movePoint(l, id, q.x, q.y)), end: () => d.end() };
+  } else if (stairEl && hs.layer === 'arq') {
+    const id = stairEl.dataset.s;
+    select({ type: 'stair', id });
+    const st = level().stairs.find((x) => x.id === id);
+    const d = beginDrag();
+    const off = { x: p.x - st.x, y: p.y - st.y };
+    drag = { move: (q) => d.apply((h, l) => { const t = l.stairs.find((x) => x.id === id); t.x = Math.round((q.x - off.x) / GRID) * GRID; t.y = Math.round((q.y - off.y) / GRID) * GRID; }), end: () => d.end() };
   } else if (lb) {
     select({ type: 'label', id: lb.dataset.t });
     const id = lb.dataset.t;
@@ -209,7 +257,12 @@ function onMove(e) {
     if (Math.abs(dx) >= Math.abs(dy)) { draft.x2 = s.x; draft.y2 = draft.y1; } else { draft.x2 = draft.x1; draft.y2 = s.y; }
     draft.thick = hs.thick;
   }
-  ghost = null;
+  ghost = null; ghostStair = null; ghostPoint = null;
+  if (hs.tool === 'stair') ghostStair = { id: 'g', x: s.x - STAIR_DEFAULT.w / 2, y: s.y - STAIR_DEFAULT.h / 2, ...STAIR_DEFAULT, dir: 'N' };
+  if (isPointTool(hs.tool)) {
+    const def = POINT_TYPES[hs.tool];
+    ghostPoint = { type: hs.tool, ...(def.height == null ? s : snapPointToWall(p)) };
+  }
   if (hs.tool === 'door' || hs.tool === 'window') {
     const hit = wallAt(p);
     ghost = hit ? previewOpening(hit, hs.tool) : null;
@@ -236,7 +289,10 @@ function onWheel(e) {
 
 /* ---------- Teclado ---------- */
 
-const TOOL_KEYS = { v: 'select', m: 'wall', p: 'door', w: 'window', n: 'label' };
+const TOOL_KEYS = {
+  arq: { v: 'select', m: 'wall', p: 'door', w: 'window', n: 'label', e: 'stair' },
+  electric: { v: 'select', l: 'luz', k: 'llave', t: 'toma', u: 'toma20', b: 'tablero' },
+};
 
 function onKey(e) {
   if ($('#house').hidden || e.target.matches?.('input, select, textarea')) return;
@@ -247,8 +303,11 @@ function onKey(e) {
   else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (e.key === 'Escape') { if (draft) endChain(); else select(null); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && hs.sel) removeSelected();
-  else if (!mod && TOOL_KEYS[e.key.toLowerCase()]) setTool(TOOL_KEYS[e.key.toLowerCase()]);
+  else if (!mod && e.key.toLowerCase() === 'r' && hs.sel?.type === 'stair') edit((h, l) => rotateStair(l, hs.sel.id));
+  else if (!mod && TOOL_KEYS[hs.layer][e.key.toLowerCase()]) setTool(TOOL_KEYS[hs.layer][e.key.toLowerCase()]);
 }
+
+const snapPointToWall = (p) => snapToWall(level(), p.x, p.y);
 
 export function removeSelected() {
   const sel = hs.sel;
@@ -256,6 +315,8 @@ export function removeSelected() {
   edit((h, l) => {
     if (sel.type === 'wall') removeWall(l, sel.id);
     else if (sel.type === 'opening') l.openings = l.openings.filter((o) => o.id !== sel.id);
+    else if (sel.type === 'stair') l.stairs = l.stairs.filter((o) => o.id !== sel.id);
+    else if (sel.type === 'point') removePoint(l, sel.id);
     else l.labels = l.labels.filter((t) => t.id !== sel.id);
   });
   select(null);
@@ -270,13 +331,14 @@ export function initCanvas() {
   el.addEventListener('dblclick', endChain);
   el.addEventListener('contextmenu', (e) => { e.preventDefault(); endChain(); });
   el.addEventListener('wheel', onWheel, { passive: false });
-  el.addEventListener('pointerleave', () => { cursor = null; ghost = null; draw(); });
+  el.addEventListener('pointerleave', () => { cursor = null; ghost = null; ghostStair = null; ghostPoint = null; draw(); });
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', onKey);
   new ResizeObserver(() => draw()).observe(el);
   on('house:changed', draw);
   on('house:selection', draw);
-  on('house:tool', () => { draft = null; ghost = null; setHint(); draw(); });
+  on('house:tool', () => { draft = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
+  on('house:layer', draw);
   on('house:level', () => fitView());
   setHint();
 }

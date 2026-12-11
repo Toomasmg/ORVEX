@@ -2,6 +2,8 @@
 import { ascii } from '../export/drawing.js';
 import { wallRect } from './rooms.js';
 import { openingGeometry } from './model.js';
+import { electricEntities, ELECTRIC_LEGEND } from '../installations/electric/export.js';
+import { computeElectric } from '../installations/electric/compute.js';
 
 const WALL_FILL = [0.16, 0.16, 0.19];
 const fmt = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
@@ -35,7 +37,43 @@ function openingEntities(wall, o) {
   return [poly('ABERTURAS', [side(a, -1), side(b, -1), side(b, 1), side(a, 1)], true), poly('ABERTURAS', [hinge, open]), poly('ABERTURAS', arc)];
 }
 
-export function buildHouseDrawing({ level, analysis }) {
+// Cotas en cadena: una por tramo entre muros, a lo largo de un lado de la planta.
+function chainDims(level, b, off) {
+  const merge = (list) => [...new Set(list)].sort((p, q) => p - q).filter((v, i, a) => i === 0 || v - a[i - 1] > 5);
+  const xs = merge([b.x, b.x + b.w, ...level.walls.filter((w) => w.x1 === w.x2).map((w) => w.x1)]);
+  const ys = merge([b.y, b.y + b.h, ...level.walls.filter((w) => w.y1 === w.y2).map((w) => w.y1)]);
+  const out = [];
+  const tick = 5;
+  xs.forEach((x, i) => {
+    out.push(poly('COTAS', [[x, b.y - off - tick], [x, b.y - off + tick]]));
+    if (i && x - xs[i - 1] >= 30) out.push(poly('COTAS', [[xs[i - 1], b.y - off], [x, b.y - off]]), text('COTAS', (x + xs[i - 1]) / 2, b.y - off - 7, fmt(x - xs[i - 1]), { size: 6, align: 'c', fit: x - xs[i - 1] - 4 }));
+  });
+  ys.forEach((y, i) => {
+    out.push(poly('COTAS', [[b.x - off - tick, y], [b.x - off + tick, y]]));
+    if (i && y - ys[i - 1] >= 30) out.push(poly('COTAS', [[b.x - off, ys[i - 1]], [b.x - off, y]]), text('COTAS', b.x - off - 7, (y + ys[i - 1]) / 2, fmt(y - ys[i - 1]), { size: 6, align: 'c', vertical: true, fit: y - ys[i - 1] - 4 }));
+  });
+  return out;
+}
+
+function stairEntities(st) {
+  const vertical = st.dir === 'N' || st.dir === 'S';
+  const len = vertical ? st.h : st.w;
+  const n = Math.max(2, Math.round(len / 28));
+  const out = [poly('ESCALERAS', rectPts({ x: st.x, y: st.y, w: st.w, h: st.h }), true)];
+  for (let i = 1; i < n; i++) {
+    const t = (len * i) / n;
+    out.push(poly('ESCALERAS', vertical ? [[st.x, st.y + t], [st.x + st.w, st.y + t]] : [[st.x + t, st.y], [st.x + t, st.y + st.h]]));
+  }
+  const cx = st.x + st.w / 2, cy = st.y + st.h / 2, half = len * 0.35;
+  const [dx, dy] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[st.dir];
+  const tip = [cx + dx * half, cy + dy * half];
+  out.push(poly('ESCALERAS', [[cx - dx * half, cy - dy * half], tip]),
+    poly('ESCALERAS', [[tip[0] - dx * 10 - dy * 6, tip[1] - dy * 10 + dx * 6], tip, [tip[0] - dx * 10 + dy * 6, tip[1] - dy * 10 - dx * 6]]));
+  return out;
+}
+
+/** @param mode 'plano' (arquitectura completa) | 'electrico' (muros + capa eléctrica, sin superficies) */
+export function buildHouseDrawing({ level, analysis, mode = 'plano', house = null }) {
   const entities = [];
   for (const w of level.walls) entities.push(poly('PAREDES', rectPts(wallRect(w)), true, { fill: true, fillColor: WALL_FILL }));
   const byId = new Map(level.walls.map((w) => [w.id, w]));
@@ -43,12 +81,15 @@ export function buildHouseDrawing({ level, analysis }) {
     const w = byId.get(o.wall);
     if (w) entities.push(...openingEntities(w, o));
   }
+  for (const st of level.stairs) entities.push(...stairEntities(st));
+  if (mode === 'electrico') entities.push(...electricEntities(level));
   for (const r of analysis.rooms) {
-    const lines = [r.name || 'Ambiente', m2(r.area), ...(r.rect ? [`${fmt(r.bbox.w)} x ${fmt(r.bbox.h)}`] : [])];
+    const lines = mode === 'electrico' ? [r.name || 'Ambiente'] : [r.name || 'Ambiente', m2(r.area), ...(r.rect ? [`${fmt(r.bbox.w)} x ${fmt(r.bbox.h)}`] : [])];
     lines.forEach((l, i) => entities.push(text('TEXTOS', r.cx, r.cy + (i - (lines.length - 1) / 2) * 16, l, { size: i ? 7 : 9, align: 'c', fit: Math.max(60, r.bbox.w - 20) })));
   }
   const b = analysis.bounds || { x: 0, y: 0, w: 100, h: 100 };
-  const off = 60, tick = 7;
+  const off = 75, tick = 7;
+  if (mode === 'plano') entities.push(...chainDims(level, b, 40));
   entities.push(
     poly('COTAS', [[b.x, b.y - off], [b.x + b.w, b.y - off]]),
     poly('COTAS', [[b.x, b.y - off - tick], [b.x, b.y - off + tick]]),
@@ -60,9 +101,12 @@ export function buildHouseDrawing({ level, analysis }) {
     text('COTAS', b.x - off - 14, b.y + b.h / 2, fmt(b.h), { size: 9, align: 'c', vertical: true }),
   );
   const useful = analysis.rooms.reduce((s, r) => s + r.area, 0);
-  const bounds = { minX: b.x - 130, minY: b.y - 130, maxX: b.x + b.w + 40, maxY: b.y + b.h + 40 };
+  const bounds = { minX: b.x - 150, minY: b.y - 150, maxX: b.x + b.w + 40, maxY: b.y + b.h + 40 };
+  const comp = mode === 'electrico' && house ? computeElectric(house) : null;
   const lines = [
-    `ORVEX - Casa - ${ascii(level.name)}`,
+    `ORVEX - ${mode === 'electrico' ? 'Plano electrico' : 'Casa'} - ${ascii(level.name)}`,
+    ...(mode === 'electrico' ? ELECTRIC_LEGEND : []),
+    ...(comp ? [`Canalizacion aprox. ${comp.conduitM} m - ${comp.cable.map((c) => `cable ${c.section} mm2: ${c.m} m`).join(' - ')}`] : []),
     `Superficie util ${m2(useful)} - Cubierta total con muros ${m2(analysis.coveredM2)} - Altura ${fmt(level.height)}`,
     'Anteproyecto orientativo. Debe ser revisado y firmado por un profesional matriculado antes de usarse en obra.',
   ];

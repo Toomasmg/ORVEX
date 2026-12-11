@@ -38,7 +38,7 @@ async function exportFile({ ext, filterName, mime, make, name }) {
   }
 }
 
-const drawing = () => buildHouseDrawing({ level: level(), analysis: hs.analysis });
+const drawing = (mode = 'plano') => buildHouseDrawing({ level: level(), analysis: hs.analysis, mode, house: hs.house });
 
 function replaceHouse(next) {
   edit(() => { hs.house = next; hs.level = 0; hs.sel = null; });
@@ -66,6 +66,9 @@ export function initHouseUi() {
   $('#h-rot').addEventListener('click', () => { hs.rot = (hs.rot + 1) % VIEWS; draw3d(); });
   $('#h-pdf').addEventListener('click', () => exportFile({
     ext: 'pdf', filterName: 'Plano a escala (PDF)', mime: 'application/pdf', name: `orvex-casa-${stamp()}`, make: () => toPdf(drawing()),
+  }));
+  $('#h-epdf').addEventListener('click', () => exportFile({
+    ext: 'pdf', filterName: 'Plano electrico (PDF)', mime: 'application/pdf', name: `orvex-electrico-${stamp()}`, make: () => toPdf(drawing('electrico')),
   }));
   $('#h-dxf').addEventListener('click', () => exportFile({
     ext: 'dxf', filterName: 'Dibujo CAD (DXF)', mime: 'application/dxf', name: `orvex-casa-${stamp()}`, make: () => toDxf(drawing()),

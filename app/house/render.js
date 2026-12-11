@@ -43,10 +43,37 @@ function openingSvg(wall, o, px, selected) {
     + `<path d="M${closed[0]} ${closed[1]}A${o.width} ${o.width} 0 0 ${cross > 0 ? 1 : 0} ${r1(open[0])} ${r1(open[1])}" fill="none" stroke="${SOFT}" stroke-width="${r1(px)}" stroke-dasharray="${r1(px * 4)} ${r1(px * 3)}"/>${hl}</g>`;
 }
 
+// Escalón de la escalera: una línea cada ~28 cm, perpendicular a la subida, y una flecha con "sube".
+export const STAIR_TREAD = 28;
+function stairSvg(st, px, selected) {
+  const vertical = st.dir === 'N' || st.dir === 'S';
+  const len = vertical ? st.h : st.w;
+  const n = Math.max(2, Math.round(len / STAIR_TREAD));
+  const lines = [];
+  for (let i = 1; i < n; i++) {
+    const t = (len * i) / n;
+    lines.push(vertical ? `M${st.x} ${r1(st.y + t)}h${st.w}` : `M${r1(st.x + t)} ${st.y}v${st.h}`);
+  }
+  const cx = st.x + st.w / 2, cy = st.y + st.h / 2;
+  const half = (len / 2) * 0.7;
+  const [dx, dy] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[st.dir];
+  const tip = [cx + dx * half, cy + dy * half], tail = [cx - dx * half, cy - dy * half];
+  const head = px * 8;
+  const wing = (s2) => [tip[0] - dx * head - dy * head * s2 * 0.6, tip[1] - dy * head + dx * head * s2 * 0.6];
+  const sel = selected ? `<rect ${rectAttrs({ x: st.x - 3, y: st.y - 3, w: st.w + 6, h: st.h + 6 })} fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 2)}" pointer-events="none"/>` : '';
+  return `<g data-s="${st.id}"><rect ${rectAttrs(st)} fill="#faf7f0" stroke="${INK}" stroke-width="${r1(px * 1.4)}"/>`
+    + `<path d="${lines.join('')}" stroke="${SOFT}" stroke-width="${r1(px)}" fill="none"/>`
+    + `<path d="M${r1(tail[0])} ${r1(tail[1])}L${r1(tip[0])} ${r1(tip[1])}M${r1(wing(1)[0])} ${r1(wing(1)[1])}L${r1(tip[0])} ${r1(tip[1])}L${r1(wing(-1)[0])} ${r1(wing(-1)[1])}" stroke="${INK}" stroke-width="${r1(px * 1.4)}" fill="none"/>`
+    + `<text x="${r1(tail[0])}" y="${r1(tail[1] + px * 12)}" text-anchor="middle" font-size="${r1(px * 10)}" fill="${SOFT}" pointer-events="none">sube</text>${sel}</g>`;
+}
+
+// Los textos de un ambiente se achican o se descartan si no entran: un cuarto chico no se llena de letras.
 function roomLabel(room, px) {
   const fs = px * 13;
   const dims = room.rect ? `${fmtM(room.bbox.w)} × ${fmtM(room.bbox.h)}` : '';
-  const lines = [room.name || 'Ambiente', m2(room.area), dims].filter(Boolean);
+  const all = [room.name || 'Ambiente', m2(room.area), dims].filter(Boolean);
+  const fits = (list) => Math.max(...list.map((t) => t.length)) * fs * 0.55 <= room.bbox.w - px * 6;
+  const lines = [all, all.slice(0, 2), all.slice(1, 2)].find(fits) ?? all.slice(1, 2);
   const y0 = room.cy - ((lines.length - 1) * fs * 1.2) / 2;
   return `<g text-anchor="middle" pointer-events="none">${lines.map((t, i) => `<text x="${r1(room.cx)}" y="${r1(y0 + i * fs * 1.2 + fs * 0.35)}" font-size="${r1(i ? fs * 0.85 : fs)}" fill="${i === 0 ? INK : SOFT}"${i === 0 ? ' font-weight="600"' : ''} paint-order="stroke" stroke="${FLOOR}" stroke-width="${r1(px * 3)}">${esc(t)}</text>`).join('')}</g>`;
 }
@@ -90,6 +117,7 @@ export function renderHouse({ level, below, analysis, view, px, ui = {} }) {
     const { wall, opening } = ui.ghostOpening;
     out.push(`<g opacity="0.55" pointer-events="none">${openingSvg(wall, opening, px, false)}</g>`);
   }
+  for (const st of level.stairs) out.push(stairSvg(st, px, ui.sel?.type === 'stair' && ui.sel.id === st.id));
   out.push(...analysis.rooms.map((r) => roomLabel(r, px)));
   for (const l of level.labels) {
     const sel = ui.sel?.type === 'label' && ui.sel.id === l.id;
@@ -113,6 +141,8 @@ export function renderHouse({ level, below, analysis, view, px, ui = {} }) {
     out.push(`<rect ${rectAttrs(r)} fill="${ACCENT}" opacity="0.45" pointer-events="none"/>`
       + `<text x="${r1((d.x1 + d.x2) / 2)}" y="${r1((d.y1 + d.y2) / 2 - t / 2 - px * 8)}" text-anchor="middle" font-size="${r1(px * 13)}" fill="${ACCENT}" font-weight="700" paint-order="stroke" stroke="${PAPER}" stroke-width="${r1(px * 3)}" pointer-events="none">${fmtM(len)}</text>`);
   }
+  if (ui.overlay) out.push(ui.overlay);
+  if (ui.ghostStair) out.push(`<g opacity="0.5" pointer-events="none">${stairSvg(ui.ghostStair, px, false)}</g>`);
   if (ui.cursor) out.push(`<circle cx="${ui.cursor.x}" cy="${ui.cursor.y}" r="${r1(px * 4)}" fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 1.5)}" pointer-events="none"/>`);
   return out.join('');
 }

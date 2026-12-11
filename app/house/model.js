@@ -2,8 +2,9 @@
 // Todo en cm, origen arriba a la izquierda. Sin DOM: lo usan el editor, el 3D, la exportación y los tests.
 //
 //   house  = { seq, levels: [level] }
-//   level  = { id, name, height, walls: [wall], openings: [opening], labels: [{ id, x, y, text }] }
+//   level  = { id, name, height, walls: [wall], openings: [opening], labels: [{ id, x, y, text }], stairs: [stair], ...capas }
 //   wall   = { id, x1, y1, x2, y2, thick }          (x1 <= x2, y1 <= y2: siempre normalizado)
+//   stair  = { id, x, y, w, h, dir }                (rectángulo en planta; dir = hacia dónde se sube: N|S|E|W)
 //   opening= { id, wall, pos, width, type, sill, h, flip, side }
 //            pos = cm desde el extremo (x1 o y1) del muro; side = +1 / -1 hacia qué lado abre la puerta.
 
@@ -16,7 +17,16 @@ export const OPENING_DEFAULTS = {
   window: { width: 120, sill: 90, h: 110 },
 };
 
-const LIMITS = { coord: 6000, walls: 600, openings: 600, levels: 6, labels: 100 };
+const LIMITS = { coord: 6000, walls: 600, openings: 600, levels: 6, labels: 100, stairs: 20 };
+export const STAIR_DEFAULT = { w: 90, h: 270 };
+export const STAIR_DIRS = ['N', 'S', 'E', 'W'];
+
+// Capas que otros dominios (instalaciones) agregan a cada nivel: { key, empty(), sanitize(raw, level, ctx) }.
+// Así el núcleo no conoce la electricidad ni la sanitaria, y los archivos las guardan dentro de cada nivel.
+const EXTENSIONS = [];
+export function registerLevelExtension(ext) {
+  if (!EXTENSIONS.some((e) => e.key === ext.key)) EXTENSIONS.push(ext);
+}
 const SNAP_OPENING = 5;
 
 const num = (v, lo, hi) => {
@@ -29,7 +39,9 @@ export const wallLength = (w) => (isHoriz(w) ? w.x2 - w.x1 : w.y2 - w.y1);
 export const nextId = (house, prefix) => `${prefix}${++house.seq}`;
 
 export function newLevel(house, name = 'Planta baja') {
-  return { id: nextId(house, 'n'), name, height: LEVEL_HEIGHT, walls: [], openings: [], labels: [] };
+  const level = { id: nextId(house, 'n'), name, height: LEVEL_HEIGHT, walls: [], openings: [], labels: [], stairs: [] };
+  for (const ext of EXTENSIONS) level[ext.key] = ext.empty();
+  return level;
 }
 
 export function newHouse() {
@@ -119,6 +131,26 @@ export function setWallLength(level, id, length) {
   return resizeWall(level, id, 1, (isHoriz(w) ? w.x1 : w.y1) + length);
 }
 
+/* ---------- Escaleras ---------- */
+
+export function addStair(house, level, { x, y, w = STAIR_DEFAULT.w, h = STAIR_DEFAULT.h, dir = 'N' }) {
+  if (level.stairs.length >= LIMITS.stairs) return null;
+  const stair = { id: nextId(house, 's'), x: Math.round(x), y: Math.round(y), w, h, dir };
+  level.stairs.push(stair);
+  return stair;
+}
+
+// Gira 90°: intercambia ancho y largo y reorienta la subida.
+export function rotateStair(level, id) {
+  const s = level.stairs.find((x) => x.id === id);
+  if (!s) return false;
+  const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+  [s.w, s.h] = [s.h, s.w];
+  s.x = Math.round(cx - s.w / 2); s.y = Math.round(cy - s.h / 2);
+  s.dir = { N: 'E', E: 'S', S: 'W', W: 'N' }[s.dir];
+  return true;
+}
+
 /* ---------- Aberturas ---------- */
 
 // Ubica una abertura con su centro cerca de `along` (cm sobre el eje del muro). null si no entra o pisa otra.
@@ -169,7 +201,7 @@ function sanitizeLevel(raw, house) {
     id: typeof raw?.id === 'string' && /^n\d+$/.test(raw.id) ? raw.id : nextId(house, 'n'),
     name: String(raw?.name ?? 'Planta').slice(0, 30) || 'Planta',
     height: num(raw?.height, 200, 500) ?? LEVEL_HEIGHT,
-    walls: [], openings: [], labels: [],
+    walls: [], openings: [], labels: [], stairs: [],
   };
   const ids = new Set();
   const fresh = (prefix, id) => {
@@ -203,6 +235,14 @@ function sanitizeLevel(raw, house) {
     const text = String(l?.text ?? '').slice(0, 40);
     if (x != null && y != null && text) level.labels.push({ id: fresh('t', l?.id), x, y, text });
   }
+  for (const st of (Array.isArray(raw?.stairs) ? raw.stairs : []).slice(0, LIMITS.stairs)) {
+    const x = num(st?.x, -LIMITS.coord, LIMITS.coord), y = num(st?.y, -LIMITS.coord, LIMITS.coord);
+    const w = num(st?.w, 40, 400), h = num(st?.h, 40, 600);
+    if (x != null && y != null && w != null && h != null) {
+      level.stairs.push({ id: fresh('s', st?.id), x, y, w, h, dir: STAIR_DIRS.includes(st?.dir) ? st.dir : 'N' });
+    }
+  }
+  for (const ext of EXTENSIONS) level[ext.key] = ext.sanitize(raw?.[ext.key], { level, house, fresh, num });
   return level;
 }
 

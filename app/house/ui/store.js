@@ -1,6 +1,7 @@
 // Estado del editor de casas: la casa, el nivel, la herramienta, la selección, la vista y el historial.
 // Es el único lugar donde viven; el resto se entera por eventos (house:changed, house:selection, house:view).
 import { newHouse, newLevel, sanitizeHouse } from '../model.js';
+import '../../installations/electric/model.js'; // registra la capa eléctrica antes de leer ninguna casa
 import { analyzeLevel } from '../rooms.js';
 import { emit } from '../../state.js';
 import { loadHouse, saveHouse } from '../../storage.js';
@@ -11,6 +12,7 @@ const SAVE_DELAY_MS = 400;
 export const hs = {
   house: null,
   level: 0,
+  layer: 'arq', // capa que se edita: 'arq' (arquitectura) | 'electric'
   tool: 'select',
   sel: null, // { type: 'wall'|'opening'|'label', id }
   view: { x: -200, y: -200, w: 1400, h: 900 },
@@ -110,6 +112,15 @@ export function redo() {
 
 export function select(sel) {
   hs.sel = sel;
+  emit('house:selection');
+}
+
+export function setLayer(layer) {
+  hs.layer = layer;
+  hs.tool = 'select';
+  hs.sel = null;
+  emit('house:layer');
+  emit('house:tool');
   emit('house:selection');
 }
 

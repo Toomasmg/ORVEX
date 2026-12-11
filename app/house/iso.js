@@ -8,6 +8,7 @@ export { VIEWS };
 const SLAB = 20;
 const WALL_COLOR = '#e7e4de';
 const SLAB_COLOR = '#f1ebdd';
+const STAIR_COLOR = '#d6c7a8';
 const CUT_HEIGHT = 110; // altura a la que se cortan los muros del lado del que se mira, para ver el interior
 
 // Tramos de un muro entre aberturas: [desde, hasta, z0, z1] relativos al piso del nivel.
@@ -42,6 +43,18 @@ export function renderHouseIso({ house, rot = 0, cut = true, analyses = null }) 
   house.levels.forEach((level, i) => {
     const z = elevationOf(house, i);
     for (const r of per[i].footprint) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z - SLAB, z, SLAB_COLOR));
+    for (const st of level.stairs) {
+      const vertical = st.dir === 'N' || st.dir === 'S';
+      const len = vertical ? st.h : st.w;
+      const n = Math.max(2, Math.round(len / 28));
+      const forward = st.dir === 'S' || st.dir === 'E'; // la subida avanza hacia coordenadas mayores
+      for (let k = 0; k < n; k++) {
+        const a = (len * k) / n, b = (len * (k + 1)) / n;
+        const [s0, s1] = forward ? [a, b] : [len - b, len - a];
+        const z1 = z + (level.height * (k + 1)) / n;
+        boxes.push(vertical ? box(st.x, st.y + s0, st.x + st.w, st.y + s1, z, z1, STAIR_COLOR) : box(st.x + s0, st.y, st.x + s1, st.y + st.h, z, z1, STAIR_COLOR));
+      }
+    }
     const top = level.height - SLAB;
     for (const w of level.walls) {
       const r = wallRect(w);

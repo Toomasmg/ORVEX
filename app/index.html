@@ -202,14 +202,24 @@
 
   <main class="wrap house" id="house" hidden>
     <section class="h-side" aria-label="Herramientas de la casa">
+      <div class="h-layers" id="h-layers" role="group" aria-label="Qué estás dibujando">
+        <button type="button" class="tab" data-layer="arq" aria-pressed="true">Plano</button>
+        <button type="button" class="tab" data-layer="electric" aria-pressed="false">Electricidad</button>
+      </div>
       <div class="h-tools" id="h-tools" role="group" aria-label="Herramienta">
         <button type="button" class="tool" data-tool="select" aria-pressed="true" title="Seleccionar y mover (V)">Seleccionar</button>
         <button type="button" class="tool" data-tool="wall" aria-pressed="false" title="Dibujar muros (M)">Muro</button>
         <button type="button" class="tool" data-tool="door" aria-pressed="false" title="Poner una puerta (P)">Puerta</button>
         <button type="button" class="tool" data-tool="window" aria-pressed="false" title="Poner una ventana (W)">Ventana</button>
         <button type="button" class="tool" data-tool="label" aria-pressed="false" title="Nombrar un ambiente (N)">Nombre</button>
+        <button type="button" class="tool" data-tool="stair" aria-pressed="false" title="Poner una escalera (E)">Escalera</button>
+        <button type="button" class="tool" data-tool="luz" data-layer="electric" aria-pressed="false" title="Boca de luz (L)" hidden>Luz</button>
+        <button type="button" class="tool" data-tool="llave" data-layer="electric" aria-pressed="false" title="Llave de luz (K)" hidden>Llave</button>
+        <button type="button" class="tool" data-tool="toma" data-layer="electric" aria-pressed="false" title="Tomacorriente (T)" hidden>Toma</button>
+        <button type="button" class="tool" data-tool="toma20" data-layer="electric" aria-pressed="false" title="Toma de 20 A (U)" hidden>Toma 20 A</button>
+        <button type="button" class="tool" data-tool="tablero" data-layer="electric" aria-pressed="false" title="Tablero (B)" hidden>Tablero</button>
       </div>
-      <div class="field">
+      <div class="field" id="h-thickfield">
         <label for="h-thick">Muro nuevo</label>
         <select id="h-thick">
           <option value="30">Exterior (30 cm)</option>
@@ -230,6 +240,15 @@
       </div>
 
       <div id="h-sel" class="h-sel" aria-live="polite"></div>
+
+      <section id="h-elec" class="h-elec" hidden aria-label="Instalación eléctrica">
+        <h3>Revisión</h3>
+        <ul class="h-checks" id="h-checks"></ul>
+        <h3>Circuitos y materiales</h3>
+        <div id="h-compute" class="h-compute"></div>
+        <button type="button" class="btn ghost small" id="h-epdf">Plano eléctrico (PDF)</button>
+        <p class="help">El recorrido es un esquema en tramos rectos; la instalación real la define y firma un electricista matriculado (AEA 90364).</p>
+      </section>
 
       <h3>Ambientes</h3>
       <ul class="h-rooms" id="h-rooms"></ul>

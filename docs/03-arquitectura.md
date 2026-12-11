@@ -76,3 +76,9 @@ Cada dominio vive en su propia carpeta y se comunica por datos puros (entra un o
 - Próximos dominios (instalaciones eléctricas/sanitarias) irán en `app/installations/`, como capas sobre el plano de la casa.
 
 Reglas: los formatos de archivo llevan versión y se sanean al leerlos; la UI no calcula geometría; los datos externos pasan siempre por `sanitize*`.
+
+### Instalaciones (capas sobre la casa)
+
+`app/installations/electric/` agrega la capa eléctrica a cada nivel (`level.electric`) registrándose con `registerLevelExtension`, así el núcleo de la casa no la conoce. Contiene: `model.js` (puntos y circuitos automáticos), `route.js` (recorrido sugerido de la canalización, en tramos rectos), `compute.js` (cómputo de puntos, canalización y cable), `check.js` (revisión: grado de electrificación por superficie y circuitos mínimos según AEA 90364-7-771/770, una boca de luz cada 18 m² en estar/comedor; el resto son criterios de ORVEX), `render.js` y `export.js` (capas ELEC_PUNTOS y ELEC_CANALIZACION del PDF/DXF).
+
+Las cifras de la reglamentación hay que confirmarlas contra el texto oficial vigente de la AEA antes de venderlas como norma. Lo sanitario seguirá el mismo molde en `app/installations/sanitary/`.

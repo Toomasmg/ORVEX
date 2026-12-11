@@ -22,7 +22,7 @@ export function levelBounds(level) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
-const EMPTY = { rooms: [], coveredM2: 0, footprint: [], bounds: null };
+const EMPTY = { rooms: [], coveredM2: 0, footprint: [], bounds: null, roomAt: () => null };
 
 // Rectángulos disjuntos que cubren las celdas marcadas en `mask` (por filas, uniendo filas iguales).
 function rectsFromMask(mask, cols, rows, ox, oy) {
@@ -135,7 +135,7 @@ export function analyzeLevel(level) {
     if (!exterior.has(grid[i])) { mask[i] = 1; covered++; }
   }
   return {
-    rooms, bounds, coveredM2: Math.round(m2(covered) * 100) / 100,
+    rooms, bounds, roomAt: (x, y) => rooms.find((q) => q.zone === zoneAt(x, y)) ?? null, coveredM2: Math.round(m2(covered) * 100) / 100,
     footprint: rectsFromMask(mask, cols, rows, ox, oy),
   };
 }
