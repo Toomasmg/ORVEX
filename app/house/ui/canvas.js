@@ -5,7 +5,12 @@ import { fmtM } from '../../units.js';
 import { $, say } from '../../ui/dom.js';
 import { siteDistances } from '../../site/check.js';
 import { floorColors } from '../../finishes/model.js';
-import { on } from '../../state.js';
+import { ELEMENTS } from '../elements.js';
+import { addFurniture } from '../../furniture/model.js';
+import { addDim, DEFAULT_OFF, MIN_DIM } from '../../dims/model.js';
+import { underlaySvg, patchUnderlay, KEY as UNDERLAY } from '../../underlay/model.js';
+import { getAsset } from '../../underlay/assets.js';
+import { on, emit } from '../../state.js';
 import {
   GRID, addWall, resizeWall, placeOpening, nextId, isHoriz, addStair, STAIR_DEFAULT,
 } from '../model.js';
@@ -34,6 +39,8 @@ let draft = null; // muro que se está dibujando
 let ghost = null; // abertura de vista previa
 let ghostStair = null;
 let ghostPoint = null;
+let ghostElement = null; // mueble de vista previa
+let dimDraft = null; // cota que se está midiendo (dos clics)
 let cursor = null;
 let drag = null; // movimiento o estiramiento en curso
 let pan = null;
@@ -107,11 +114,13 @@ export function draw() {
   const box = hs.sel.length > 1 ? unionBounds(level(), hs.sel, active) : null;
   el.innerHTML = renderHouse({
     level: level(), below, analysis: hs.analysis, view: v, px,
+    underlay: underlaySvg(level()[UNDERLAY], level()[UNDERLAY] && getAsset(level()[UNDERLAY].assetId), px),
     lot: hs.house.lot ?? null, lotDist: siteDistances(hs.house), floors: floorColors(level(), hs.analysis),
     ui: {
       sel: active ? [] : hs.sel, draft, ghostOpening: ghost, ghostStair,
-      cursor: ['wall', 'door', 'window'].includes(hs.tool) ? cursor : null,
-      overlay: overlay + cutsSvg,
+      ghostElement: dimDraft ? { type: 'dim', item: { id: 'g', ...dimDraft } } : ghostElement,
+      cursor: ['wall', 'door', 'window', 'dim'].includes(hs.tool) ? cursor : null,
+      overlay: overlay + cutsSvg + calibSvg(px),
       selBox: box && { x: box.x - 6, y: box.y - 6, w: box.w + 12, h: box.h + 12 },
       marquee,
     },
@@ -153,7 +162,12 @@ const HINTS = {
   window: 'Pasá por encima de un muro y hacé clic para poner la ventana.',
   label: 'Hacé clic dentro de un ambiente para ponerle nombre (Cocina, Dormitorio…).',
   stair: 'Hacé clic donde va la escalera. Con R la girás.',
+  furn: 'Elegí un mueble en el panel y hacé clic donde va. Con R lo girás. Después podés moverlo, girarlo o borrarlo como cualquier elemento.',
+  calco: 'Arrastrá para mover el plano de fondo. Esc o Elegir cuando termines.',
+  calib: 'Hacé clic en dos puntos del dibujo de fondo cuya distancia real conozcas; después escribila en el panel Capas.',
+  dim: 'Hacé clic en el primer punto y en el segundo: la cota mide la distancia en línea recta. Esc cancela. Para pasarla al otro lado, elegila y apretá R.',
 };
+const calibSvg = (px) => (hs.calib?.length ? `<g pointer-events="none" stroke="#dc2626" fill="#dc2626" stroke-width="${Math.round(px * 15) / 10}">${hs.calib.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${Math.round(px * 50) / 10}"/>`).join('')}${hs.calib.length === 2 ? `<line x1="${hs.calib[0].x}" y1="${hs.calib[0].y}" x2="${hs.calib[1].x}" y2="${hs.calib[1].y}"/>` : ''}</g>` : '');
 const setHint = (msg) => { $('#h-hint').textContent = msg ?? HINTS[hs.tool] ?? inst()?.hints[hs.tool] ?? ''; };
 
 /* ---------- Elementos ---------- */
@@ -165,6 +179,8 @@ function hitTest(target) {
     const el = target.closest?.('[data-e]');
     return el ? { type: 'point', id: el.dataset.e } : null;
   }
+  const generic = target.closest?.('[data-k]');
+  if (generic && ELEMENTS[generic.dataset.k]) return { type: generic.dataset.k, id: generic.dataset.i };
   for (const [attr, type] of [['o', 'opening'], ['t', 'label'], ['s', 'stair'], ['w', 'wall']]) {
     const el = target.closest?.(`[data-${attr}]`);
     if (el) return { type, id: el.dataset[attr] };
@@ -210,7 +226,8 @@ export function pasteClipboard() {
 
 export function rotateSelected() {
   const items = [...hs.sel];
-  if (items.some((i) => i.type === 'stair')) edit((h, l) => rotateStairs(l, items) > 0);
+  if (!items.length && hs.tool === 'furn') { hs.furnRot = (hs.furnRot + 90) % 360; draw(); return; }
+  if (items.some((i) => i.type === 'stair' || ELEMENTS[i.type]?.rotate)) edit((h, l) => rotateStairs(l, items) > 0);
 }
 
 function nudge(dx, dy) {
@@ -266,6 +283,35 @@ function clickLabel(p) {
   });
   select({ type: 'label', id });
   $('#h-sel input')?.select();
+}
+
+function clickFurniture(p) {
+  let id = null;
+  edit((house, lvl) => { id = addFurniture(house, lvl, { type: hs.furnType, x: p.x, y: p.y, rot: hs.furnRot })?.id; return !!id; });
+  if (id) say('Mueble colocado. Seguí haciendo clic para poner más, o elegí otra herramienta.');
+}
+
+function clickDim(s) {
+  if (!dimDraft) { dimDraft = { x1: s.x, y1: s.y, x2: s.x, y2: s.y, off: DEFAULT_OFF }; return; }
+  if (Math.hypot(s.x - dimDraft.x1, s.y - dimDraft.y1) < MIN_DIM) return;
+  const d = { ...dimDraft, x2: s.x, y2: s.y };
+  let id = null;
+  edit((house, lvl) => { id = addDim(house, lvl, d)?.id; return !!id; });
+  dimDraft = null;
+  if (id) { setTool('select'); select({ type: 'dim', id }); }
+}
+
+function startUnderlayMove(e, s) {
+  const u = level()[UNDERLAY];
+  if (!u || u.locked) { setHint('No hay un fondo para mover, o está bloqueado.'); return; }
+  const d = beginDrag(), x0 = u.x, y0 = u.y;
+  drag = { active: false, x0: e.clientX, y0: e.clientY, move: (q) => d.apply((h, l) => patchUnderlay(l, { x: Math.round(x0 + q.x - s.x), y: Math.round(y0 + q.y - s.y) })), end: () => d.end() };
+}
+
+function clickCalib(s) {
+  hs.calib = [...(hs.calib ?? []).slice(0, 1), { x: s.x, y: s.y }].slice(-2);
+  if (hs.calib.length === 2 && Math.hypot(hs.calib[1].x - hs.calib[0].x, hs.calib[1].y - hs.calib[0].y) < 10) hs.calib = [hs.calib[0]]; // puntos casi iguales: no sirven
+  emit('house:calib');
 }
 
 function startPan(e) {
@@ -339,6 +385,10 @@ function onDown(e) {
   else if (hs.tool === 'door' || hs.tool === 'window') clickOpening(p);
   else if (hs.tool === 'label') clickLabel(p);
   else if (hs.tool === 'stair') clickStair(s);
+  else if (hs.tool === 'furn') clickFurniture(snap(p, e));
+  else if (hs.tool === 'dim') clickDim(s);
+  else if (hs.tool === 'calco') startUnderlayMove(e, s);
+  else if (hs.tool === 'calib') clickCalib(s);
   else if (isPointTool(hs.tool)) clickPoint(p);
   draw();
 }
@@ -375,8 +425,10 @@ function onMove(e) {
     if (Math.abs(dx) >= Math.abs(dy)) { draft.x2 = s.x; draft.y2 = draft.y1; } else { draft.x2 = draft.x1; draft.y2 = s.y; }
     draft.thick = hs.thick;
   }
-  ghost = null; ghostStair = null; ghostPoint = null;
+  ghost = null; ghostStair = null; ghostPoint = null; ghostElement = null;
+  if (dimDraft) { dimDraft.x2 = s.x; dimDraft.y2 = s.y; }
   if (!hs.locked[hs.layer]) {
+    if (hs.tool === 'furn') ghostElement = { type: 'furn', item: { id: 'g', type: hs.furnType, x: s.x, y: s.y, rot: hs.furnRot } };
     if (hs.tool === 'stair') ghostStair = { id: 'g', x: s.x - STAIR_DEFAULT.w / 2, y: s.y - STAIR_DEFAULT.h / 2, ...STAIR_DEFAULT, dir: 'N' };
     if (isPointTool(hs.tool)) ghostPoint = { type: hs.tool, ...inst().snap(level(), hs.tool, p.x, p.y) };
     if (hs.tool === 'door' || hs.tool === 'window') {
@@ -401,11 +453,12 @@ function onWheel(e) {
 function onContext(e) {
   e.preventDefault();
   if (draft) { endChain(); return; }
+  if (dimDraft) { dimDraft = null; draw(); return; }
   const hit = hitTest(e.target);
   if (hit && !includes(hs.sel, hit)) select(hit);
   showContextMenu(e.clientX, e.clientY, {
     count: hs.sel.length,
-    hasStair: hs.sel.some((i) => i.type === 'stair'),
+    hasStair: hs.sel.some((i) => i.type === 'stair' || ELEMENTS[i.type]?.rotate),
     canPaste: !!hs.clip && hs.clip.layer === hs.layer,
     actions: { duplicateSelected, copySelected, pasteClipboard, rotateSelected, removeSelected, selectAll, fitView },
   });
@@ -413,7 +466,7 @@ function onContext(e) {
 
 /* ---------- Teclado ---------- */
 
-const ARQ_KEYS = { v: 'select', h: 'hand', m: 'wall', p: 'door', w: 'window', n: 'label', e: 'stair' };
+const ARQ_KEYS = { v: 'select', h: 'hand', m: 'wall', p: 'door', w: 'window', n: 'label', e: 'stair', f: 'furn', c: 'dim' };
 const toolKey = (k) => (hs.layer === 'arq' ? ARQ_KEYS[k] : k === 'v' ? 'select' : k === 'h' ? 'hand' : inst().toolKeys[k]);
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
@@ -435,7 +488,7 @@ function onKey(e) {
   else if (mod && k === 'c') { e.preventDefault(); copySelected(); }
   else if (mod && k === 'v') { e.preventDefault(); pasteClipboard(); }
   else if (mod && k === 'd') { e.preventDefault(); duplicateSelected(); }
-  else if (e.key === 'Escape') { hideContextMenu(); if (draft) endChain(); else select(null); }
+  else if (e.key === 'Escape') { hideContextMenu(); if (dimDraft) { dimDraft = null; draw(); } else if (draft) endChain(); else select(null); }
   else if (e.key === 'Delete' || e.key === 'Backspace') removeSelected();
   else if (ARROWS[e.key] && hs.sel.length) {
     e.preventDefault();
@@ -458,7 +511,7 @@ export function initCanvas() {
   el.addEventListener('dblclick', () => { if (hs.tool === 'wall') endChain(); });
   el.addEventListener('contextmenu', onContext);
   el.addEventListener('wheel', onWheel, { passive: false });
-  el.addEventListener('pointerleave', () => { cursor = null; ghost = null; ghostStair = null; ghostPoint = null; draw(); });
+  el.addEventListener('pointerleave', () => { cursor = null; ghost = null; ghostStair = null; ghostPoint = null; ghostElement = null; draw(); });
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', onKey);
   new ResizeObserver(() => draw()).observe(el);
@@ -468,8 +521,8 @@ export function initCanvas() {
   on('house:changed', draw);
   on('house:selection', draw);
   on('house:view', draw);
-  on('house:tool', () => { draft = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
-  on('house:layer', () => { draft = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
+  on('house:tool', () => { draft = null; dimDraft = null; ghost = null; ghostStair = null; ghostPoint = null; ghostElement = null; setHint(); draw(); });
+  on('house:layer', () => { draft = null; dimDraft = null; ghostElement = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
   on('house:level', () => fitView());
   setHint();
 }

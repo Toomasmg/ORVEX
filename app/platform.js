@@ -7,7 +7,7 @@ export const isDesktop = () => Boolean(tauri()?.dialog && tauri()?.fs);
 
 const REVOKE_DELAY_MS = 1000;
 
-const MAX_FILE_BYTES = 2_000_000;
+const MAX_FILE_BYTES = 8_000_000; // una casa con un plano de fondo embebido puede pasar de 2 MB
 
 function pickBrowserFile(accept) {
   return new Promise((resolve) => {
@@ -17,6 +17,9 @@ function pickBrowserFile(accept) {
     input.click();
   });
 }
+
+/** Deja elegir un archivo (cualquier tipo) y devuelve el File, o null si se cancela. Para imágenes y DXF a calcar. */
+export const pickFile = (accept) => pickBrowserFile(accept);
 
 // Lee un archivo de texto que la persona elige. Devuelve null si cancela; lanza Error('too-big') si pesa de más.
 export async function openTextFile({ filterName, ext }) {

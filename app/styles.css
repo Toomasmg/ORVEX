@@ -413,6 +413,12 @@ body:has(.studio:not([hidden])) .site-head h1 img { height: 20px; width: auto; }
 .st-snap { padding: 0.1rem 0.5rem; font: inherit; font-size: 0.78rem; color: var(--muted); background: transparent; border: 1px solid var(--st-line); border-radius: 999px; cursor: pointer; }
 .st-snap[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
 
+.h-furn h4 { margin-block: 0.7rem 0.2rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.h-furnlist { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+.h-furnbtn { display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.5rem; font: inherit; font-size: 0.8rem; text-align: start; color: var(--ink); background: transparent; border: 1px solid var(--field-line, #2c2c3a); border-radius: 6px; cursor: pointer; }
+.h-furnbtn:hover { background: rgba(255, 255, 255, 0.05); }
+.h-furnbtn[aria-pressed="true"] { border-color: var(--accent); background: rgba(124, 58, 237, 0.15); }
+.h-furnbtn .sw { inline-size: 0.8rem; block-size: 0.8rem; border-radius: 3px; flex: none; border: 1px solid rgba(0, 0, 0, 0.3); }
 .h-docs h3 { margin-block: 1rem 0.4rem; font-size: 0.95rem; }
 .h-docs h4 { margin-block: 0.7rem 0.2rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .h-sheetrow { display: flex; align-items: center; gap: 0.5rem; }

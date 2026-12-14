@@ -149,6 +149,72 @@
   const b = q('[data-panel="budget"]'); const rb = b.getBoundingClientRect();
   ok('panel de presupuesto visible', rb.width > 50 && rb.height > 50);
 
+  // ---- MUEBLES ----
+  await tool('furn');
+  ok('panel de muebles visible con el catálogo', !q('#h-furn').hidden && all('#h-furn [data-furn]').length >= 15, String(all('#h-furn [data-furn]').length));
+  q('#h-furn [data-furn="mesa4"]').click(); await wait(20);
+  await click(550, 400);
+  ok('mueble colocado con el mouse en su lugar', L0().furniture?.length === 1 && L0().furniture[0].type === 'mesa4' && L0().furniture[0].x === 550 && L0().furniture[0].y === 400, JSON.stringify(L0().furniture));
+  ok('el mueble se dibuja en el plano', !!q('#h-svg [data-k="furn"]'));
+  await tool('select'); await click(550, 400);
+  ok('se elige el mueble con un clic', hs.sel.length === 1 && hs.sel[0].type === 'furn');
+  key('r'); await wait(30);
+  ok('R gira el mueble 90°', L0().furniture[0].rot === 90, String(L0().furniture[0].rot));
+  key('d', { ctrlKey: true }); await wait(40);
+  ok('Ctrl+D duplica el mueble', L0().furniture.length === 2, String(L0().furniture.length));
+  key('Delete'); await wait(40);
+  ok('Supr borra el copiado y deja el original', L0().furniture.length === 1 && L0().furniture[0].x === 550, JSON.stringify(L0().furniture));
+
+  // ---- COTAS MANUALES ----
+  await tool('dim'); await click(100, 100); await click(400, 300); await wait(40);
+  const dm = L0().dims;
+  ok('cota manual entre dos puntos', dm?.length === 1 && Math.abs(Math.hypot(dm[0].x2 - dm[0].x1, dm[0].y2 - dm[0].y1) - 360.55) < 1, JSON.stringify(dm));
+  ok('la cota queda elegida y muestra su medida', hs.sel[0]?.type === 'dim' && /3,61 m/.test(q('#h-sel').textContent), q('#h-sel').textContent.slice(0, 80));
+  ok('la cota se dibuja con el texto de la medida', /3,61 m/.test(q('#h-svg').textContent));
+
+  // ---- DOCUMENTOS ----
+  q('#h-tabs [data-tab="docs"]').click(); await wait(150);
+  const docs = q('#h-docs');
+  ok('pestaña Documentos con hojas y vista previa', all('#h-docs .h-sheet').length >= 9 && !!q('#h-docs .h-docprev svg'), String(all('#h-docs .h-sheet').length));
+  const names = all('#h-docs .h-sheet').map((b) => b.textContent);
+  ok('hay fachadas, corte, planilla y presupuesto', ['Fachada Norte', 'Corte A-A', 'Planilla de aberturas', 'Presupuesto'].every((n) => names.includes(n)), names.join(' | '));
+  all('#h-docs .h-sheet').find((b) => b.textContent === 'Fachada Norte').click(); await wait(100);
+  ok('al tocar una hoja se ve su vista previa', /<svg/.test(q('#h-docs .h-docprev').innerHTML));
+  all('#h-docs .h-sheet').find((b) => b.textContent === 'Planilla de aberturas').click(); await wait(100);
+  ok('la planilla de aberturas se ve como tabla con 4 aberturas', q('#h-docs .h-table') && /P1/.test(q('#h-docs').textContent) && /V1/.test(q('#h-docs').textContent), q('#h-docs .h-docprev').textContent.slice(0, 120));
+  const pname = all('#h-docs input[type="text"]')[0]; pname.value = 'Casa de prueba'; pname.dispatchEvent(new Event('change', { bubbles: true })); await wait(80);
+  ok('el nombre del proyecto se guarda en la casa', hs.house.project.name === 'Casa de prueba');
+  ok('las líneas de corte se ven en el plano al abrir Documentos', /#dc2626/.test(q('#h-svg').innerHTML));
+  { const { buildDocument } = await import('/documents/sheets.js'); const { toPdfDocument } = await import('/export/pdf.js'); const { analyzeLevel } = await import('/house/rooms.js');
+    const doc = buildDocument(hs.house, hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l))));
+    const pdf = toPdfDocument(doc.sheets, doc.project);
+    ok('PDF de documentación con carátula y todas las hojas', pdf.startsWith('%PDF') && (pdf.match(/\/Type\/Page\//g) || []).length >= doc.sheets.length && /Casa de prueba/.test(pdf), `hojas=${doc.sheets.length} bytes=${pdf.length}`); }
+  q('#h-tabs [data-tab="props"]').click(); await wait(50);
+
+  // ---- PLANO DE FONDO ----
+  { const A = await import('/underlay/assets.js'); const U = await import('/underlay/model.js');
+    A.putAsset('e2eassetx1', { kind: 'dxf', segs: [[0, 0, 600, 0], [600, 0, 600, 400], [600, 400, 0, 400], [0, 400, 0, 0]], w: 600, h: 400 });
+    edit((h, l) => { U.setUnderlay(l, { assetId: 'e2eassetx1', kind: 'dxf', name: 'fondo.dxf', srcW: 600, srcH: 400, scale: 1, x: 100, y: 100 }); });
+    await wait(60);
+    ok('el plano de fondo se dibuja bajo el plano', !!q('#h-svg path[stroke="#64748b"]'));
+    q('#h-tabs [data-tab="layers"]').click(); await wait(60);
+    ok('panel del fondo con sus controles', all('#h-underlay button').map((b) => b.textContent).join('|').includes('Calibrar') && !!q('#h-underlay input[type="range"]'));
+    all('#h-underlay button').find((b) => b.textContent.includes('Calibrar')).click(); await wait(40);
+    ok('calibrar activa su herramienta', hs.tool === 'calib');
+    await click(100, 100); await click(400, 100); await wait(40);
+    ok('dos clics dejan los dos puntos de calibración', hs.calib?.length === 2, JSON.stringify(hs.calib));
+    const real = q('#h-underlay input[type="number"][placeholder]'); real.value = '6'; real.dispatchEvent(new Event('change', { bubbles: true }));
+    all('#h-underlay button').find((b) => b.textContent === 'Aplicar').click(); await wait(60);
+    ok('300 cm medidos que son 6 m duplican la escala', L0().underlay.scale === 2 && L0().underlay.x === 100, JSON.stringify(L0().underlay));
+    all('#h-underlay button').find((b) => b.textContent.includes('Mover')).click(); await wait(20);
+    ok('herramienta de mover el fondo', hs.tool === 'calco');
+    await click(100, 100); fire('pointerdown', 300, 300); fire('pointermove', 350, 330); fire('pointerup', 350, 330); await wait(40);
+    ok('arrastrar mueve el fondo', L0().underlay.x === 150 && L0().underlay.y === 130, JSON.stringify([L0().underlay.x, L0().underlay.y]));
+    { const { undo } = await import('/house/ui/store.js'); undo(); await wait(30); ok('deshacer devuelve el fondo', L0().underlay.x === 100); }
+    all('#h-underlay button').find((b) => b.textContent === 'Quitar').click(); await wait(40);
+    ok('quitar el fondo', L0().underlay === null && !q('#h-svg path[stroke="#64748b"]'));
+    await tool('select'); q('#h-tabs [data-tab="props"]').click(); await wait(30); }
+
   // ---- 3D ----
   q('#h-3d').click(); await wait(900);
   const c = q('#h-iso canvas'); 

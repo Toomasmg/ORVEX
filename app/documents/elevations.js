@@ -205,7 +205,7 @@ export function buildSection(house, analyses, cut) {
   const ew = cut.axis === 'EW';
   const right = ew ? [1, 0] : [0, -1];
   const per = perLevel(house, analyses);
-  const boxes = [...houseBoxes(house, per, () => false).filter((b) => !b.floor), ...topSlabBoxes(house, per)];
+  const boxes = [...houseBoxes(house, per, () => false).filter((b) => !b.floor && !b.furn), ...topSlabBoxes(house, per)];
   const lo = (b) => (ew ? b.y0 : b.x0), hi = (b) => (ew ? b.y1 : b.x1);
   const cutBoxes = boxes.filter((b) => lo(b) < cut.at && hi(b) > cut.at);
   const behind = boxes.filter((b) => hi(b) <= cut.at && !cutBoxes.includes(b));
@@ -247,12 +247,12 @@ export function cutMarks(cuts, b) {
   const out = [];
   for (const c of cuts) {
     const ew = c.axis === 'EW';
-    const a = ew ? [b.x - 90, c.at] : [c.at, b.y - 90], e = ew ? [b.x + b.w + 90, c.at] : [c.at, b.y + b.h + 90];
+    const a = ew ? [b.x - 125, c.at] : [c.at, b.y - 125], e = ew ? [b.x + b.w + 125, c.at] : [c.at, b.y + b.h + 125];
     out.push(poly('CORTE', [a, e]));
     const dir = ew ? [0, -1] : [-1, 0]; // hacia donde se mira
     for (const p of [a, e]) {
       out.push(poly('CORTE', [p, [p[0] + dir[0] * 35, p[1] + dir[1] * 35]], false, { width: 1.4 }));
-      out.push(text('CORTE', p[0] + (ew ? 0 : -14) + dir[0] * 50, p[1] + (ew ? -14 : 0) + dir[1] * 50, c.label, { size: 14, align: 'c' }));
+      out.push(text('CORTE', p[0] + (ew ? 0 : -14) + dir[0] * 36, p[1] + (ew ? -14 : 0) + dir[1] * 36, c.label, { size: 14, align: 'c' }));
     }
   }
   return out;

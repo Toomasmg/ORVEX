@@ -17,6 +17,8 @@ const PLAN_TOOLS = [
   { tool: 'door', label: 'Puerta', key: 'P', icon: svgIcon('<path d="M8 33h24M8 33V9"/><path d="M8 9a24 24 0 0 1 24 24" stroke-dasharray="3 3"/>') },
   { tool: 'window', label: 'Ventana', key: 'W', icon: svgIcon('<rect x="5" y="15" width="30" height="10"/><path d="M5 20h30"/>') },
   { tool: 'label', label: 'Nombre', key: 'N', icon: svgIcon('<path d="M8 30 15 10l7 20M10.5 24h9"/><path d="M26 18h8M26 25h8"/>') },
+  { tool: 'furn', label: 'Mueble', key: 'F', icon: svgIcon('<rect x="6" y="16" width="28" height="14" rx="2"/><path d="M10 16v-5h20v5M9 30v3M31 30v3"/>') },
+  { tool: 'dim', label: 'Cota', key: 'C', icon: svgIcon('<path d="M6 24h28M6 18v12M34 18v12"/><path d="M16 14h8"/>') },
   { tool: 'stair', label: 'Escalera', key: 'E', icon: svgIcon('<rect x="6" y="6" width="28" height="28"/><path d="M6 13h28M6 20h28M6 27h28"/>') },
 ];
 

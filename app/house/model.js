@@ -262,7 +262,18 @@ export function sanitizeHouse(raw) {
 }
 
 const FORMAT = 'orvex-house';
-export const houseToFileText = (house) => JSON.stringify({ format: FORMAT, version: 1, house }, null, 1);
+/** `assets` = contenidos pesados que referencia la casa (planos de fondo): van aparte de la casa dentro del mismo archivo. */
+export const houseToFileText = (house, assets = null) => JSON.stringify({ format: FORMAT, version: 1, house, ...(assets && Object.keys(assets).length ? { assets } : {}) }, null, 1);
+
+/** Contenidos pesados que trae un archivo de casa ({} si no tiene). */
+export function assetsFromFileText(text) {
+  try {
+    const data = JSON.parse(text);
+    return data?.format === FORMAT && data.assets && typeof data.assets === 'object' ? data.assets : {};
+  } catch {
+    return {};
+  }
+}
 
 export function houseFromFileText(text) {
   try {

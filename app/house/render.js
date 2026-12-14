@@ -5,6 +5,7 @@ import { lotSvg } from '../site/render.js';
 import { INK, WALL, SOFT, PAPER, ACCENT } from '../render/theme.js';
 import { wallRect } from './rooms.js';
 import { openingGeometry, wallLength } from './model.js';
+import { elementDefs, listOf } from './elements.js';
 
 const FLOOR = '#f6f1e7';
 const GHOST = '#d6d3d1';
@@ -54,6 +55,8 @@ function openingSvg(wall, o, px, selected) {
     + `<line x1="${hinge[0]}" y1="${hinge[1]}" x2="${r1(open[0])}" y2="${r1(open[1])}" stroke="${INK}" stroke-width="${r1(px * 2)}" stroke-linecap="round"/>`
     + `<path d="M${closed[0]} ${closed[1]}A${o.width} ${o.width} 0 0 ${cross > 0 ? 1 : 0} ${r1(open[0])} ${r1(open[1])}" fill="none" stroke="${SOFT}" stroke-width="${r1(px)}" stroke-dasharray="${r1(px * 4)} ${r1(px * 3)}"/>${hl}</g>`;
 }
+
+const ELEMENT_GHOST = (g, px) => (g.type ? (elementDefs().find((d) => d.type === g.type)?.svg(g.item, { px, selected: false }) ?? '') : '');
 
 // Escalón de la escalera: una línea cada ~28 cm, perpendicular a la subida, y una flecha con "sube".
 export const STAIR_TREAD = 28;
@@ -109,8 +112,8 @@ function wallDim(w, px) {
  * @param px         cm por píxel
  * @param ui         `{ sel: {type,id}|null, draft: {x1,y1,x2,y2,thick}|null, ghostOpening: {...}|null, handles: bool }`
  */
-export function renderHouse({ level, below, analysis, view, px, ui = /** @type {Record<string, any>} */ ({}), lot = null, lotDist = null, floors = [] }) {
-  const out = [`<rect x="${r1(view.x)}" y="${r1(view.y)}" width="${r1(view.w)}" height="${r1(view.h)}" fill="${PAPER}"/>`, gridSvg(view, px), lotSvg(lot, px, lotDist)];
+export function renderHouse({ level, below, analysis, view, px, ui = /** @type {Record<string, any>} */ ({}), lot = null, lotDist = null, floors = [], underlay = '' }) {
+  const out = [`<rect x="${r1(view.x)}" y="${r1(view.y)}" width="${r1(view.w)}" height="${r1(view.h)}" fill="${PAPER}"/>`, underlay, gridSvg(view, px), lotSvg(lot, px, lotDist)];
   if (below) out.push(`<g fill="${GHOST}" opacity="0.55">${below.walls.map((w) => `<rect ${rectAttrs(wallRect(w))}/>`).join('')}</g>`);
   out.push(`<g fill="${FLOOR}">${analysis.footprint.map((r) => `<rect ${rectAttrs(r)}/>`).join('')}</g>`);
   for (const f of floors) out.push(`<g fill="${f.color}" opacity="0.75" pointer-events="none">${f.room.rects.map((r) => `<rect ${rectAttrs(r)}/>`).join('')}</g>`);
@@ -135,6 +138,8 @@ export function renderHouse({ level, below, analysis, view, px, ui = /** @type {
   }
   for (const st of level.stairs) out.push(stairSvg(st, px, picked('stair', st.id)));
   out.push(...analysis.rooms.map((r) => roomLabel(r, px)));
+  for (const def of elementDefs()) for (const o of listOf(level, def)) out.push(def.svg(o, { px, selected: picked(def.type, o.id) }));
+  if (ui.ghostElement) out.push(`<g opacity="0.55" pointer-events="none">${ELEMENT_GHOST(ui.ghostElement, px)}</g>`);
   for (const l of level.labels) {
     if (picked('label', l.id)) out.push(`<circle cx="${l.x}" cy="${l.y}" r="${r1(px * 6)}" fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 2)}" pointer-events="none"/>`);
     out.push(`<circle data-t="${l.id}" cx="${l.x}" cy="${l.y}" r="${r1(px * 4)}" fill="${ACCENT}" opacity="0.35"/>`);

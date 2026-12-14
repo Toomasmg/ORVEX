@@ -4,7 +4,9 @@ import { on } from '../../state.js';
 import { saveTextFile, openTextFile } from '../../platform.js';
 import { toPdf } from '../../export/pdf.js';
 import { toDxf } from '../../export/dxf.js';
-import { newHouse, houseToFileText, houseFromFileText } from '../model.js';
+import { newHouse, houseToFileText, houseFromFileText, assetsFromFileText } from '../model.js';
+import { bundleAssets, restoreAssets, pruneAssets } from '../../underlay/assets.js';
+import { initUnderlayPanel } from './underlay-panel.js';
 import { buildHouseDrawing } from '../export.js';
 import { analyzeLevel } from '../rooms.js';
 import { hs, level, edit, initStore } from './store.js';
@@ -13,6 +15,7 @@ import { initPanel } from './panel.js';
 import { initView3d, draw3d, resetView3d, toggleCut3d, toggleRoof3d, toggleWalk3d, stop3d, setSun3d, hasGl } from './view3d.js';
 import { initSitePanel } from './site-panel.js';
 import { initDocsPanel } from './docs-panel.js';
+import { initFurnPanel } from './furn-panel.js';
 import { initEstimatePanel } from './estimate-panel.js';
 import { initToolbar } from './toolbar.js';
 
@@ -59,6 +62,7 @@ async function openFile() {
     const text = await openTextFile({ filterName: 'Casa ORVEX', ext: 'orvexcasa' });
     if (text == null) return;
     const house = houseFromFileText(text);
+    if (house) restoreAssets(assetsFromFileText(text));
     if (!house) { say('Ese archivo no es una casa de ORVEX o está dañado.'); return; }
     replaceHouse(house);
     say('Casa abierta. Con Ctrl+Z volvés a la anterior.');
@@ -90,6 +94,9 @@ export function initHouseUi() {
   $('#h-3droof').addEventListener('click', () => $('#h-3droof').setAttribute('aria-pressed', String(toggleRoof3d())));
   initSitePanel({ exportFile, drawing3d: () => analysesOfHouse() });
   initEstimatePanel({ exportFile, analyses: () => analysesOfHouse() });
+  initFurnPanel();
+  initUnderlayPanel();
+  pruneAssets(hs.house);
   initDocsPanel({ exportFile, analyses: () => analysesOfHouse() });
   $('#h-3dreset').addEventListener('click', resetView3d);
   $('#h-3dcut').addEventListener('click', () => $('#h-3dcut').setAttribute('aria-pressed', String(toggleCut3d())));
@@ -106,7 +113,7 @@ export function initHouseUi() {
     ext: 'dxf', filterName: 'Plano de replanteo (DXF)', mime: 'application/dxf', name: `orvex-replanteo-${stamp()}`, make: () => toDxf(drawing('replanteo')),
   }));
   $('#h-export').addEventListener('click', () => exportFile({
-    ext: 'orvexcasa', filterName: 'Casa ORVEX', mime: 'application/json', name: 'orvex-casa', make: () => houseToFileText(hs.house),
+    ext: 'orvexcasa', filterName: 'Casa ORVEX', mime: 'application/json', name: 'orvex-casa', make: () => houseToFileText(hs.house, bundleAssets(hs.house)),
   }));
   $('#h-import').addEventListener('click', openFile);
   $('#h-new').addEventListener('click', () => { replaceHouse(newHouse()); say('Casa nueva. Con Ctrl+Z volvés a la anterior.'); });

@@ -12,7 +12,7 @@ export function showContextMenu(x, y, { count, hasStair, canPaste, actions }) {
   const rows = [];
   if (count) rows.push(['Duplicar', 'Ctrl+D', actions.duplicateSelected], ['Copiar', 'Ctrl+C', actions.copySelected]);
   if (canPaste) rows.push(['Pegar', 'Ctrl+V', actions.pasteClipboard]);
-  if (hasStair) rows.push(['Girar escalera', 'R', actions.rotateSelected]);
+  if (hasStair) rows.push(['Girar', 'R', actions.rotateSelected]);
   if (count) rows.push(['Eliminar', 'Supr', actions.removeSelected]);
   rows.push(null, ['Seleccionar todo', 'Ctrl+A', actions.selectAll], ['Encuadrar todo', '0', actions.fitView]);
   m.replaceChildren(...rows.map((r) => (r

@@ -1,6 +1,9 @@
 // Planta de un nivel como dibujo técnico neutro (el mismo formato que usan export/dxf.js y export/pdf.js).
 import { fmtM } from '../units.js';
 import { ascii } from '../export/drawing.js';
+import { furnitureRect } from '../furniture/model.js';
+import { FURNITURE } from '../furniture/catalog.js';
+import { dimGeometry } from '../dims/model.js';
 import { cutMarks } from '../documents/elevations.js';
 import { effectiveCuts } from '../documents/project.js';
 import { wallRect } from './rooms.js';
@@ -59,6 +62,28 @@ function chainDims(level, b, off) {
     if (i && y - ys[i - 1] >= 30) out.push(poly('COTAS', [[b.x - off, ys[i - 1]], [b.x - off, y]]), text('COTAS', b.x - off - 7, (y + ys[i - 1]) / 2, fmt(y - ys[i - 1]), { size: 6, align: 'c', vertical: true, fit: y - ys[i - 1] - 4 }));
   });
   return out;
+}
+
+// Mueble: su contorno y el nombre adentro si entra.
+function furnitureEntities(f) {
+  const r = furnitureRect(f), def = FURNITURE[f.type];
+  /** @type {Record<string, any>[]} */
+  const out = [poly("MUEBLES", rectPts(r), true)];
+  if (def.short && def.short.length * 5 < Math.max(r.w, r.h)) out.push(text('MUEBLES', r.x + r.w / 2, r.y + r.h / 2, def.short, { size: 6, align: 'c' }));
+  return out;
+}
+
+// Cota manual: línea paralela al segmento medido, con líneas de referencia, marcas en los extremos y el texto.
+function dimEntities(d) {
+  const g = dimGeometry(d);
+  const tick = (p) => poly('COTAS', [[p[0] - g.u[0] * 5 - g.n[0] * 5, p[1] - g.u[1] * 5 - g.n[1] * 5], [p[0] + g.u[0] * 5 + g.n[0] * 5, p[1] + g.u[1] * 5 + g.n[1] * 5]]);
+  const sgn = Math.sign(d.off) || 1;
+  const rad = (g.angle * Math.PI) / 180;
+  return [
+    poly('COTAS', [[d.x1, d.y1], [g.a[0] + g.n[0] * sgn * 4, g.a[1] + g.n[1] * sgn * 4]]), poly('COTAS', [[d.x2, d.y2], [g.b[0] + g.n[0] * sgn * 4, g.b[1] + g.n[1] * sgn * 4]]),
+    poly('COTAS', [g.a, g.b]), tick(g.a), tick(g.b),
+    text('COTAS', g.mid[0] + Math.sin(rad) * 7, g.mid[1] - Math.cos(rad) * 7, g.label, { size: 6, align: 'c', angle: g.angle }), // 7 cm por encima de la línea, según como se lee
+  ];
 }
 
 function stairEntities(st) {
@@ -125,6 +150,8 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
     if (w) entities.push(...openingEntities(w, o));
   }
   for (const st of level.stairs) entities.push(...stairEntities(st));
+  if (mode === 'plano') for (const f of level.furniture ?? []) entities.push(...furnitureEntities(f));
+  if (mode === 'plano' || mode === 'replanteo') for (const d of level.dims ?? []) entities.push(...dimEntities(d));
   if (mode === 'electrico') entities.push(...electricEntities(level));
   if (mode === 'sanitario') entities.push(...sanitaryEntities(level));
   for (const r of analysis.rooms) {
@@ -136,7 +163,8 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
   const rep = mode === 'replanteo' ? layoutEntities(level, b) : null;
   if (rep) entities.push(...rep.entities);
   if (mode === 'plano') entities.push(...chainDims(level, b, 40));
-  if (mode === 'plano' && house && house.levels[0] === level) entities.push(...cutMarks(effectiveCuts(house), b)); // dónde pasan los cortes
+  const hasCuts = mode === 'plano' && !!house && house.levels[0] === level && effectiveCuts(house).length > 0;
+  if (hasCuts) entities.push(...cutMarks(effectiveCuts(house), b)); // dónde pasan los cortes
   if (mode !== 'replanteo') entities.push(
     poly('COTAS', [[b.x, b.y - off], [b.x + b.w, b.y - off]]),
     poly('COTAS', [[b.x, b.y - off - tick], [b.x, b.y - off + tick]]),
@@ -150,7 +178,7 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
   const useful = analysis.rooms.reduce((s, r) => s + r.area, 0);
   const bounds = mode === 'replanteo'
     ? { minX: b.x - 170, minY: b.y - 170, maxX: Math.max(b.x + b.w + 60, b.x + 560), maxY: b.y + b.h + 60 + rep.tableHeight }
-    : { minX: b.x - 150, minY: b.y - 150, maxX: b.x + b.w + 40, maxY: b.y + b.h + 40 };
+    : { minX: b.x - 150, minY: b.y - 150, maxX: b.x + b.w + (hasCuts ? 150 : 40), maxY: b.y + b.h + (hasCuts ? 150 : 40) }; // con cortes, lugar para sus marcas
   const comp = mode === 'electrico' && house ? computeElectric(house) : null;
   const san = mode === 'sanitario' && house ? computeSanitary(house) : null;
   const lines = [

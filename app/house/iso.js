@@ -1,4 +1,6 @@
 // Vista 3D (axonométrica) de la casa: losas, muros con sus huecos de puertas y ventanas, todos los niveles apilados.
+import { furnitureRect } from '../furniture/model.js';
+import { FURNITURE } from '../furniture/catalog.js';
 import { box, isoSvg, VIEWS } from '../render/boxes.js';
 import { analyzeLevel, wallRect } from './rooms.js';
 import { elevationOf, isHoriz } from './model.js';
@@ -48,6 +50,10 @@ export function houseBoxes(house, per, cutWall = (_rect) => false) {
     for (const r of per[i].footprint) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z - SLAB, z, SLAB_COLOR, { lvl: i, slab: true }));
     for (const { room, color, key } of floorColors(level, per[i])) {
       for (const r of room.rects) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z, z + 1, color, { lvl: i, floor: true, floorKey: key })); // el piso elegido, sobre la losa
+    }
+    for (const f of level.furniture ?? []) {
+      const r = furnitureRect(f);
+      boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z, z + FURNITURE[f.type].h, FURNITURE[f.type].color, { lvl: i, furn: true })); // muebles: solo para ver, no cuentan como estructura
     }
     for (const st of level.stairs) {
       const vertical = st.dir === 'N' || st.dir === 'S';

@@ -2,6 +2,7 @@
 // Sin DOM: trabajan sobre un nivel y una lista de elementos { type, id }. Las instalaciones se manejan con el
 // adaptador de la capa (installations/registry.js): points, add, move, remove.
 import { wallRect } from './rooms.js';
+import { ELEMENTS, elementDefs, listOf } from './elements.js';
 import {
   isHoriz, wallLength, nextId, removeWall, rotateStair, openingGeometry, MIN_WALL,
 } from './model.js';
@@ -23,7 +24,7 @@ function find(level, item, api) {
     case 'label': return level.labels.find((x) => x.id === item.id);
     case 'stair': return level.stairs.find((x) => x.id === item.id);
     case 'point': return api?.points(level).find((x) => x.id === item.id);
-    default: return undefined;
+    default: { const def = ELEMENTS[item.type]; return def && listOf(level, def).find((x) => x.id === item.id); }
   }
 }
 
@@ -35,14 +36,17 @@ export function boundsOf(level, item, api) {
     case 'wall': return wallRect(o);
     case 'opening': { const w = level.walls.find((x) => x.id === o.wall); return w ? gapRect(w, o) : null; }
     case 'stair': return { x: o.x, y: o.y, w: o.w, h: o.h };
-    default: return { x: o.x - OFFSET_PT, y: o.y - OFFSET_PT, w: 2 * OFFSET_PT, h: 2 * OFFSET_PT };
+    default: if (ELEMENTS[item.type]) return ELEMENTS[item.type].bounds(o);
+      return { x: o.x - OFFSET_PT, y: o.y - OFFSET_PT, w: 2 * OFFSET_PT, h: 2 * OFFSET_PT };
   }
 }
 
 // Todo lo que se puede elegir en la capa activa (`api` = adaptador de instalación, o null para el plano).
 export function allItems(level, api) {
   if (api) return api.points(level).map((p) => ({ type: 'point', id: p.id }));
+  const extra = elementDefs().flatMap((def) => listOf(level, def).map((x) => ({ type: def.type, id: x.id })));
   return [
+    ...extra,
     ...level.walls.map((x) => ({ type: 'wall', id: x.id })),
     ...level.openings.map((x) => ({ type: 'opening', id: x.id })),
     ...level.stairs.map((x) => ({ type: 'stair', id: x.id })),
@@ -102,6 +106,7 @@ export function moveItems(level, items, dx, dy, api = null) {
     if (!clash) op.pos = pos;
   }
   for (const t of [...picked('label'), ...picked('stair')]) { t.x += dx; t.y += dy; }
+  for (const def of elementDefs()) for (const o of picked(def.type)) def.translate(o, dx, dy);
   if (api) for (const p of picked('point')) api.move(level, p.id, p.x + dx, p.y + dy);
 }
 
@@ -139,6 +144,17 @@ export function cloneItems(house, level, src, items, dx, dy, api = null) {
     level.stairs.push({ ...s, id, x: s.x + dx, y: s.y + dy });
     out.push({ type: 'stair', id });
   }
+  for (const def of elementDefs()) {
+    for (const it of items.filter((i) => i.type === def.type)) {
+      const o = find(src, it);
+      if (!o) continue;
+      const copy = structuredClone(o);
+      copy.id = nextId(house, def.prefix);
+      def.translate(copy, dx, dy);
+      (level[def.key] ??= []).push(copy);
+      out.push({ type: def.type, id: copy.id });
+    }
+  }
   if (api) {
     for (const it of items.filter((i) => i.type === 'point')) {
       const p = find(src, it, api);
@@ -156,11 +172,15 @@ export function deleteItems(level, items, api = null) {
     else if (it.type === 'stair') level.stairs = level.stairs.filter((o) => o.id !== it.id);
     else if (it.type === 'label') level.labels = level.labels.filter((o) => o.id !== it.id);
     else if (it.type === 'point' && api) api.remove(level, it.id);
+    else if (ELEMENTS[it.type]) level[ELEMENTS[it.type].key] = listOf(level, ELEMENTS[it.type]).filter((o) => o.id !== it.id);
   }
 }
 
 export function rotateStairs(level, items) {
   let n = 0;
-  for (const it of items) if (it.type === 'stair' && rotateStair(level, it.id)) n++;
+  for (const it of items) {
+    if (it.type === 'stair' && rotateStair(level, it.id)) n++;
+    else if (ELEMENTS[it.type]?.rotate) { const o = find(level, it); if (o) { ELEMENTS[it.type].rotate(o); n++; } }
+  }
   return n;
 }

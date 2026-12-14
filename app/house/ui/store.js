@@ -5,6 +5,9 @@ import '../../installations/registry.js'; // registra las capas de instalaciones
 import '../../site/model.js'; // y los datos de toda la casa: terreno
 import '../../roof/model.js'; // y techo
 import '../../finishes/model.js'; // los acabados de cada nivel
+import '../../underlay/model.js'; // plano de fondo para calcar
+import '../../furniture/model.js'; // muebles y cotas manuales: elementos del plano
+import '../../dims/model.js';
 import '../../documents/project.js'; // y los datos del proyecto y los cortes
 import { analyzeLevel } from '../rooms.js';
 import { emit } from '../../state.js';
@@ -19,6 +22,9 @@ export const hs = {
   level: 0,
   layer: 'arq', // capa que se edita: 'arq' (arquitectura) | 'electric' | 'sanitary'
   tool: 'select',
+  furnType: 'cama2', // mueble que se coloca con la herramienta Mueble
+  furnRot: 0,
+  calib: null, // puntos del plano de fondo que se están calibrando: [{ x, y }]
   sel: [], // elementos elegidos: [{ type: 'wall'|'opening'|'label'|'stair'|'point', id }]
   view: { x: -200, y: -200, w: 1400, h: 900 },
   hist: [],

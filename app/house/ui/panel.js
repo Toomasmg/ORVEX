@@ -19,6 +19,9 @@ import { moveItems } from '../edit.js';
 import { showTab } from './toolbar.js';
 import { field, numberInput, small, selectInput, metersToCm } from './form.js';
 import { FLOORS, WALLS } from '../../finishes/catalog.js';
+import { ELEMENTS, listOf } from '../elements.js';
+import { FURNITURE } from '../../furniture/catalog.js';
+import { dimLength, KEY as DIMS } from '../../dims/model.js';
 import { finishOf, setFinish } from '../../finishes/model.js';
 
 const m2 = (v) => `${v.toFixed(1).replace('.', ',')} m²`;
@@ -37,6 +40,7 @@ function selectedThings() {
     return { opening, wall: opening && l.walls.find((w) => w.id === opening.wall) };
   }
   if (sel.type === 'stair') return { stair: l.stairs.find((t) => t.id === sel.id) };
+  if (ELEMENTS[sel.type]) return { element: listOf(l, ELEMENTS[sel.type]).find((x) => x.id === sel.id) };
   if (sel.type === 'point') return { point: INSTALLATIONS[hs.layer]?.points(l).find((t) => t.id === sel.id) };
   return { label: l.labels.find((t) => t.id === sel.id) };
 }
@@ -46,9 +50,9 @@ function positionRow() {
   const sel = one();
   const l = level();
   const api = INSTALLATIONS[hs.layer] ?? null;
-  const o = { wall: l.walls, stair: l.stairs, label: l.labels, point: api?.points(l) }[sel.type]?.find((x) => x.id === sel.id);
+  const o = { wall: l.walls, stair: l.stairs, label: l.labels, point: api?.points(l), furn: l.furniture, dim: l[DIMS] }[sel.type]?.find((x) => x.id === sel.id);
   if (!o) return null;
-  const at = sel.type === 'wall' ? { x: o.x1, y: o.y1 } : { x: o.x, y: o.y };
+  const at = sel.type === 'wall' || sel.type === 'dim' ? { x: o.x1, y: o.y1 } : { x: o.x, y: o.y };
   const inputX = numberInput(metersText(at.x), { step: 0.05 });
   const inputY = numberInput(metersText(at.y), { step: 0.05 });
   const apply = () => {
@@ -57,10 +61,10 @@ function positionRow() {
   };
   inputX.addEventListener('change', apply);
   inputY.addEventListener('change', apply);
-  return el('div', { className: 'pair' }, field(sel.type === 'wall' ? 'Desde X (m)' : 'Posición X (m)', inputX), field(sel.type === 'wall' ? 'Desde Y (m)' : 'Posición Y (m)', inputY));
+  return el('div', { className: 'pair' }, field(sel.type === 'wall' || sel.type === 'dim' ? 'Desde X (m)' : 'Posición X (m)', inputX), field(sel.type === 'wall' || sel.type === 'dim' ? 'Desde Y (m)' : 'Posición Y (m)', inputY));
 }
 
-const PLURAL = { wall: 'muros', opening: 'puertas y ventanas', label: 'nombres', stair: 'escaleras', point: 'puntos' };
+const PLURAL = { wall: 'muros', opening: 'puertas y ventanas', label: 'nombres', stair: 'escaleras', point: 'puntos', furn: 'muebles', dim: 'cotas' };
 
 // Resumen cuando hay varios elementos elegidos: qué son y qué se puede hacer con todos juntos.
 function drawMultiple(box) {
@@ -81,12 +85,27 @@ function drawMultiple(box) {
 function drawSelection() {
   const box = $('#h-sel');
   if (hs.sel.length > 1) { drawMultiple(box); return; }
-  const { wall, opening, label, stair, point } = selectedThings();
-  if (!wall && !opening && !label && !stair && !point) {
+  const { wall, opening, label, stair, point, element } = selectedThings();
+  if (!wall && !opening && !label && !stair && !point && !element) {
     box.replaceChildren(el('p', { className: 'help', text: 'No hay nada elegido. Hacé clic en un elemento del plano para ver y cambiar sus medidas, o arrastrá un recuadro para elegir varios.' }));
     return;
   }
   const nodes = [];
+  if (element) {
+    if (one().type === 'furn') {
+      const def = FURNITURE[element.type];
+      nodes.push(el('h3', { text: def.label }), el('p', { className: 'help', text: `${metersText(def.w)} × ${metersText(def.d)} m` }), positionRow());
+      nodes.push(el('div', { className: 'h-row' }, small('Girar (R)', rotateSelected), small('Duplicar', duplicateSelected), small('Eliminar', removeSelected)));
+    } else {
+      nodes.push(el('h3', { text: 'Cota' }), el('p', { className: 'help', text: `Mide ${fmtM(dimLength(element))} en línea recta.` }));
+      const off = numberInput(metersText(Math.abs(element.off)), { step: 0.1, min: 0, max: 10 });
+      off.addEventListener('change', () => edit((h, l) => { const d = l[DIMS].find((x) => x.id === element.id); d.off = (d.off < 0 ? -1 : 1) * metersToCm(off.value); }));
+      nodes.push(field('Separación (m)', off), positionRow());
+      nodes.push(el('div', { className: 'h-row' }, small('Pasar al otro lado (R)', rotateSelected), small('Duplicar', duplicateSelected), small('Eliminar', removeSelected)));
+    }
+    box.replaceChildren(...nodes);
+    return;
+  }
   if (stair) {
     nodes.push(el('h3', { text: 'Escalera' }));
     const w = numberInput(metersText(stair.w), { step: 0.05, min: 0.4, max: 4 });

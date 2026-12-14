@@ -13,7 +13,7 @@ function polyline(e) {
 function textEntity(e) {
   const size = e.fit ? Math.max(3, Math.min(e.size, e.fit / (e.text.length * 0.6))) : e.size;
   return pair(0, 'TEXT') + pair(8, e.layer) + pair(10, n(e.x)) + pair(20, n(-e.y)) + pair(30, 0) + pair(40, n(size))
-    + pair(1, e.text) + pair(50, e.vertical ? 90 : 0) + pair(72, 1) + pair(11, n(e.x)) + pair(21, n(-e.y)) + pair(31, 0) + pair(73, 2);
+    + pair(1, e.text) + pair(50, e.angle != null ? n(-e.angle) : e.vertical ? 90 : 0) + pair(72, 1) + pair(11, n(e.x)) + pair(21, n(-e.y)) + pair(31, 0) + pair(73, 2);
 }
 
 export function toDxf({ entities, bounds, lines }) {

@@ -37,11 +37,13 @@ const CHAR = 0.5; // ancho medio de un carácter, en tamaños de letra (Helvetic
 /** Escribe texto en el contenido de una hoja. */
 function writer() {
   let c = '';
-  const textAt = (x, y, s, size, { bold = false, center = false, vertical = false } = {}) => {
+  // `angle`: giro en grados como se ve en pantalla (horario). `vertical` equivale a -90 (se lee de abajo hacia arriba).
+  const textAt = (x, y, s, size, { bold = false, center = false, vertical = false, angle = vertical ? -90 : 0 } = {}) => {
     const w = s.length * size * CHAR;
-    const tx = center && !vertical ? x - w / 2 : x;
-    const ty = center && vertical ? y - w / 2 : y;
-    const m = vertical ? `0 1 -1 0 ${f(tx + size * 0.35)} ${f(ty)} Tm` : `1 0 0 1 ${f(tx)} ${f(ty - size * 0.35)} Tm`;
+    const th = (-angle * Math.PI) / 180, co = Math.round(Math.cos(th) * 1e4) / 1e4, sn = Math.round(Math.sin(th) * 1e4) / 1e4; // el PDF crece hacia arriba
+    const half = center ? w / 2 : 0;
+    const tx = x - half * co + sn * size * 0.35, ty = y - half * sn - co * size * 0.35; // se centra a lo largo del texto y se baja media altura de letra
+    const m = `${co} ${sn} ${-sn} ${co} ${f(tx)} ${f(ty)} Tm`;
     c += `BT /${bold ? 'F2' : 'F1'} ${f(size)} Tf ${m} (${esc(s)}) Tj ET\n`;
   };
   return { textAt, add: (s) => { c += s; }, get content() { return c; } };
@@ -115,7 +117,7 @@ function drawingPage(drawing, project, sheet) {
         if (s.length > max) s = `${s.slice(0, Math.max(2, max - 1))}.`;
       }
       w.add(`${rgb(L.rgb)} rg `);
-      w.textAt(X(e.x), Y(e.y), s, size, { center: e.align === 'c', vertical: e.vertical });
+      w.textAt(X(e.x), Y(e.y), s, size, { center: e.align === 'c', vertical: e.vertical, angle: e.angle });
     }
   }
   titleBlock(w, pg, { lines, project, sheet, k, scaleText: `Escala 1:${pg.scale} - Papel ${pg.paper} ${pg.landscape ? 'horizontal' : 'vertical'} - Imprimir al 100% (sin ajustar a la pagina).` });

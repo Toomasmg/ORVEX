@@ -18,7 +18,8 @@ export function drawingToSvg({ entities, bounds }, { width = 360 } = {}) {
       else parts.push(`<path d="${d}" fill="${e.fill ? color(e.fillColor || [0.95, 0.94, 0.92]) : 'none'}" stroke="${color(L.rgb)}" stroke-width="${r1(Math.max(0.6, (e.width ?? L.width) * 0.6) * k)}"${L.dash ? ` stroke-dasharray="${r1(4 * k)} ${r1(3 * k)}"` : ''} stroke-linejoin="round"/>`);
     } else {
       const size = e.fit ? Math.max(3, Math.min(e.size, e.fit / (e.text.length * 0.6))) : e.size;
-      const rot = e.vertical ? ` transform="rotate(-90 ${r1(e.x)} ${r1(e.y)})"` : '';
+      const a = e.angle ?? (e.vertical ? -90 : 0);
+      const rot = a ? ` transform="rotate(${r1(a)} ${r1(e.x)} ${r1(e.y)})"` : '';
       parts.push(`<text x="${r1(e.x)}" y="${r1(e.y + size * 0.35)}" font-size="${r1(Math.max(size, 6 * k))}" text-anchor="${e.align === 'c' ? 'middle' : 'start'}" fill="${color(L.rgb)}" font-family="Helvetica, Arial, sans-serif"${rot}>${esc(ascii(e.text))}</text>`);
     }
   }

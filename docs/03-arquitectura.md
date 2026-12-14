@@ -126,3 +126,23 @@ Las pruebas con la aplicación real se hacen con una variante de `tauri build` q
 - **Medidas:** `app/units.js` es el único lugar donde se formatean centímetros a metros. Redondea al centímetro con la mitad hacia arriba (277,5 cm → 2,78 m). No usar `(cm / 100).toFixed(2)` directamente: 2,775 se guarda como 2,77499… y mostraba 2,77. `test/units.test.js` lo cubre.
 - **Prueba con el .exe real:** `npm run e2e` compila una variante de prueba, la abre con un perfil temporal, dibuja una casa con el mouse (muros, puertas, ventanas, nombres, escalera, puntos eléctricos y sanitarios, niveles, 3D y recorrido) y verifica cada función y las medidas contra un cálculo aparte (largo de muros, m² netos, superficie y perímetro de los ambientes, cotas visibles). Cierra solo el proceso que abrió. El guion está en `tools/e2e/audit.js`; para sumar una verificación se agrega una línea `ok('qué verifica', condición)`.
 - **Eventos:** el bus de `state.js` aísla los errores de cada manejador: si uno falla se registra en consola y los demás siguen (antes un error al redibujar dejaba la paleta de herramientas desactualizada).
+
+## Documentación para imprimir (`app/documents/`)
+
+- **Hojas**: `sheets.js` arma cada hoja por id (`plan:0`, `layout:0`, `elev:N`, `cut:c1`, `electric:0`, `site`, `schedule`, `quantities`, `estimate`). Una hoja es un dibujo técnico neutro (`poly`/`text` con capas, igual que el DXF) o una tabla (`kind:'text'`). `buildDocument` agrega la carátula con el índice.
+- **Fachadas y cortes** (`elevations.js`): puras, sobre las mismas cajas que usa el 3D (`houseBoxes`). La silueta sale de la unión rectilínea de las plantas (`unionOutline`); el corte recorta las cajas con un plano (`axis: 'EW'|'NS'`, `at`) y marca la altura libre de cada nivel.
+- **Datos del proyecto y cortes** (`project.js`): extensiones de la casa (`project`, `cuts`). Sin cortes definidos se usa uno automático por el medio.
+- **Planilla de aberturas** (`schedule.js`): usa las marcas P1/V1 del replanteo, así que el plano y la planilla nunca se contradicen.
+- **PDF**: `export/pdf.js` escribe varias hojas (A4/A3 según el dibujo, A4 vertical para tablas) con rótulo, escala y "Hoja n de N". `export/svg.js` pinta la misma vista previa que se ve en el panel.
+- Los textos admiten `angle` (grados, como se ve en pantalla) en PDF, DXF y SVG.
+
+## Elementos del plano (`app/house/elements.js`)
+
+Los muebles (`app/furniture/`) y las cotas manuales (`app/dims/`) son *elementos registrados*: cada uno declara su lista del nivel, su rectángulo, cómo se mueve, gira y dibuja. `edit.js`, `render.js` y el lienzo los tratan por el registro, sin conocer cada tipo: elegir, mover, copiar, pegar, borrar, girar y recuadro funcionan solos. Sumar un tipo nuevo = registrar la definición + una herramienta.
+
+## Plano de fondo para calcar (`app/underlay/`)
+
+- La casa guarda solo la referencia (`assetId`, posición, escala, transparencia, bloqueo), **un fondo por nivel**.
+- El contenido pesado (imagen reducida a JPEG ≤ 1800 px, o las líneas del DXF) vive en `assets.js`, **fuera del historial** de deshacer, en localStorage; viaja dentro del archivo `.orvexcasa` (campo `assets`) y se valida al abrir (solo JPEG/PNG en base64 o números).
+- `import.js`: lector de DXF de texto (LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC; unidades por `$INSUNITS`) y reductor de imágenes.
+- Calibrar = dos puntos + distancia real; el primer punto queda quieto (`calibrate`). El fondo no se imprime ni se exporta.
