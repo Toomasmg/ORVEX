@@ -50,3 +50,13 @@ export function floorColors(level, analysis) {
   }
   return out;
 }
+
+/** Ambientes con revestimiento de pared elegido: [{ room, color, key }] para dibujar en 3D. */
+export function wallColors(level, analysis) {
+  const out = [];
+  for (const f of level[KEY] ?? []) {
+    const room = f.wall && analysis.roomAt(f.x, f.y);
+    if (room) out.push({ room, color: WALLS[f.wall].color, key: f.wall });
+  }
+  return out;
+}

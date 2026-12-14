@@ -2,7 +2,8 @@
 // Recibe la casa y devuelve objetos de three.js; no toca la pantalla (eso lo hace ui/view3d.js). Unidades de la escena: metros,
 // con x hacia el este, y hacia arriba y z hacia el sur (el mismo sentido que el plano).
 import * as THREE from '../vendor/three/three.module.js';
-import { houseBoxes, WALL_COLOR } from './iso.js';
+import { houseBoxes, WALL_COLOR, SLAB } from './iso.js';
+import { wallColors } from '../finishes/model.js';
 import { analyzeLevel } from './rooms.js';
 import { elevationOf, openingGeometry, isHoriz } from './model.js';
 import { roofGeometry } from '../roof/geometry.js';
@@ -104,6 +105,32 @@ export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
     }
   });
 
+  // Revestimiento de paredes: una lámina finita pegada a cada borde del ambiente, salvo donde hay puertas o ventanas.
+  house.levels.forEach((level, i) => {
+    const z = elevationOf(house, i);
+    const byId = new Map(level.walls.map((w) => [w.id, w]));
+    const gaps = level.openings.map((o) => { const w = byId.get(o.wall); const { a, b } = openingGeometry(w, o); return { x0: Math.min(a[0], b[0]) - 3, x1: Math.max(a[0], b[0]) + 3, y0: Math.min(a[1], b[1]) - 3, y1: Math.max(a[1], b[1]) + 3, t: w.thick / 2 + 3 }; });
+    const inGap = (x, y) => gaps.some((g) => (g.x1 - g.x0 > g.y1 - g.y0 ? x >= g.x0 && x <= g.x1 && y >= g.y0 - g.t && y <= g.y1 + g.t : y >= g.y0 && y <= g.y1 && x >= g.x0 - g.t && x <= g.x1 + g.t));
+    for (const { room, color } of wallColors(level, per[i])) {
+      const material = std(color, { roughness: 0.95 });
+      const top = level.height - SLAB;
+      const sheet = (x0, y0, x1, y1) => { const m = boxMesh({ x0, y0, x1, y1, z0: z, z1: z + top }, material); m.receiveShadow = true; root.add(m); };
+      const T = 1.5, STEP = 20;
+      for (const r of room.rects) {
+        for (let t = r.x; t < r.x + r.w; t += STEP) {
+          const t1 = Math.min(t + STEP, r.x + r.w), mx = (t + t1) / 2;
+          if (per[i].roomAt(mx, r.y - 4) !== room && !inGap(mx, r.y)) sheet(t, r.y, t1, r.y + T);
+          if (per[i].roomAt(mx, r.y + r.h + 4) !== room && !inGap(mx, r.y + r.h)) sheet(t, r.y + r.h - T, t1, r.y + r.h);
+        }
+        for (let t = r.y; t < r.y + r.h; t += STEP) {
+          const t1 = Math.min(t + STEP, r.y + r.h), my = (t + t1) / 2;
+          if (per[i].roomAt(r.x - 4, my) !== room && !inGap(r.x, my)) sheet(r.x, t, r.x + T, t1);
+          if (per[i].roomAt(r.x + r.w + 4, my) !== room && !inGap(r.x + r.w, my)) sheet(r.x + r.w - T, t, r.x + r.w, t1);
+        }
+      }
+    }
+  });
+
   // Bounds y centro de la casa
   const rects = per.flatMap((p) => p.footprint);
   const x0 = Math.min(...rects.map((r) => r.x), 0), x1 = Math.max(...rects.map((r) => r.x + r.w), 1);
@@ -130,6 +157,16 @@ export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
   }
 
   const roof = cut ? new THREE.Group() : roofGroup(house, mat);
+  if (!cut) {
+    // Losa/cielorraso sobre el último nivel: sin esto se vería el techo desde adentro. Se oculta junto con el techo.
+    const last = house.levels.length - 1;
+    const ztop = elevationOf(house, last) + house.levels[last].height;
+    for (const r of per[last].footprint) {
+      const m = boxMesh({ x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h, z0: ztop - SLAB, z1: ztop }, std('#f1ebdd'));
+      m.castShadow = m.receiveShadow = true;
+      roof.add(m);
+    }
+  }
   root.add(roof);
 
   // Luz: cielo/suelo + sol con sombras

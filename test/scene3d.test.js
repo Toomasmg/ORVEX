@@ -31,10 +31,11 @@ test('la escena trae muros que dan sombra, vidrio, suelo y una luz con sombras',
 
 test('el techo es un grupo aparte que se puede ocultar', () => {
   const h = house();
-  assert.equal(meshes(buildHouseScene(h).roof).length, 0);
+  assert.equal(meshes(buildHouseScene(h).roof).length, 1, 'sin techo queda solo el cielorraso');
   setRoof(h, { type: 'gable' });
   const s = buildHouseScene(h);
-  assert.equal(meshes(s.roof).length, 2); // faldones y frentes
+  assert.equal(meshes(s.roof).length, 3); // cielorraso, faldones y frentes
+  assert.equal(meshes(buildHouseScene(h, null, { cut: true }).roof).length, 0, 'cortado no hay techo ni cielorraso');
   s.roof.visible = false;
   assert.equal(s.root.children.includes(s.roof), true);
 });
@@ -55,4 +56,18 @@ test('el sol sale por el este, pasa por el norte y se pone por el oeste', () => 
   assert.ok(n.y > 0.7 && n.z < 0, 'al mediodía está alto y hacia el norte (-z)');
   assert.ok(Math.abs(a.length() - 1) < 1e-9);
   assert.ok(new THREE.Vector3(0, 1, 0).dot(n) > 0.5);
+});
+
+test('el revestimiento de pared agrega láminas en el borde del ambiente y deja libres las puertas', () => {
+  const h = house();
+  const l = h.levels[0];
+  placeOpening(h, l, l.walls[2].id, 200, 'door');
+  const base = meshes(buildHouseScene(h).root).length;
+  const an = analyzeLevel(l);
+  setFinish(h, l, an, an.rooms[0], { wall: 'ladrillo' });
+  const withWall = meshes(buildHouseScene(h).root);
+  const sheets = withWall.length - base;
+  // perímetro 20 m en tramos de 20 cm: ~100 láminas menos las de la puerta (~5)
+  assert.ok(sheets > 80 && sheets < 105, `láminas: ${sheets}`);
+  assert.ok(withWall.some((m) => m.material.color.getHexString() === 'b4634a'));
 });

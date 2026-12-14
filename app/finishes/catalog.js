@@ -8,9 +8,9 @@ export const FLOORS = {
 };
 
 export const WALLS = {
-  pintura: { label: 'Pintura al látex' },
-  ceramico: { label: 'Revestimiento cerámico' },
-  revoque: { label: 'Revoque fino sin pintar' },
-  ladrillo: { label: 'Ladrillo visto' },
-  microcemento: { label: 'Microcemento' },
+  pintura: { label: 'Pintura al látex', color: '#f2e6c9' },
+  ceramico: { label: 'Revestimiento cerámico', color: '#cfe0e3' },
+  revoque: { label: 'Revoque fino sin pintar', color: '#c9c3b8' },
+  ladrillo: { label: 'Ladrillo visto', color: '#b4634a' },
+  microcemento: { label: 'Microcemento', color: '#9a9a98' },
 };

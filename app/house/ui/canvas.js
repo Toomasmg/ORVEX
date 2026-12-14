@@ -464,7 +464,7 @@ export function initCanvas() {
   on('house:selection', draw);
   on('house:view', draw);
   on('house:tool', () => { draft = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
-  on('house:layer', () => { setHint(); draw(); });
+  on('house:layer', () => { draft = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
   on('house:level', () => fitView());
   setHint();
 }
