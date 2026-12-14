@@ -217,7 +217,8 @@
       </div>
       <div class="st-group st-right" role="group" aria-label="Vista y exportación">
         <button type="button" class="st-btn" id="h-3d" aria-pressed="false">Ver en 3D</button>
-        <button type="button" class="st-btn" id="h-rot" hidden>Girar la vista</button>
+        <button type="button" class="st-btn" id="h-3dcut" aria-pressed="true" hidden title="Corta los muros del lado de la cámara para ver el interior">Cortar muros del frente</button>
+        <button type="button" class="st-btn" id="h-3dreset" hidden title="Vuelve a la vista inicial (doble clic en la casa)">Vista inicial</button>
         <button type="button" class="st-btn" id="h-pdf" title="Plano a escala de la capa que estás viendo">Exportar PDF</button>
         <button type="button" class="st-btn" id="h-dxf" title="Dibujo para programas de CAD">Exportar DXF</button>
       </div>
@@ -227,7 +228,7 @@
 
     <section class="st-stage" aria-label="Plano de la casa">
       <svg id="h-svg" class="h-svg" role="img" aria-label="Plano de la casa" tabindex="0"></svg>
-      <figure class="h-iso" id="h-iso" hidden></figure>
+      <figure class="h-iso" id="h-iso" hidden aria-label="Vista 3D de la casa"></figure>
       <p class="st-hint" id="h-hint" role="status"></p>
       <div class="st-zoom" role="group" aria-label="Zoom">
         <button type="button" id="st-zoomout" title="Alejar (-)" aria-label="Alejar">−</button>
@@ -274,7 +275,17 @@
       </div>
 
       <div class="st-panel" data-panel="install" hidden>
-        <p class="help" id="h-install-empty">Elegí la capa Electricidad o Sanitaria (panel Capas) para ver su revisión y los materiales.</p>
+        <section id="h-arq" class="h-elec" aria-label="Obra gruesa">
+          <h3>Cómputo general</h3>
+          <div id="h-quant" class="h-compute"></div>
+          <p class="help">Cantidades orientativas para presupuestar (muros netos de aberturas, 10 % de desperdicio en ladrillos). Los rendimientos son criterios de ORVEX: confirmalos con tu proveedor.</p>
+          <h3>Plano de replanteo</h3>
+          <p class="help">Ejes con letras y números, cotas desde el primer eje y cuadro de aberturas, para marcar la obra en el terreno.</p>
+          <div class="h-row">
+            <button type="button" class="btn ghost small" id="h-rpdf">Replanteo en PDF</button>
+            <button type="button" class="btn ghost small" id="h-rdxf">Replanteo en DXF</button>
+          </div>
+        </section>
         <section id="h-san" class="h-elec" hidden aria-label="Instalación sanitaria">
           <h3>Revisión</h3>
           <ul class="h-checks" id="h-schecks"></ul>

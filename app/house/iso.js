@@ -29,20 +29,15 @@ function wallParts(wall, openings, top) {
   return parts;
 }
 
-export function renderHouseIso({ house, rot = 0, cut = true, analyses = null }) {
+/**
+ * Prismas de toda la casa (losas, escaleras, muros con sus huecos), en coordenadas del plano y en cm.
+ * @param cutWall  (rect del muro) => true si ese muro se corta a la altura de CUT_HEIGHT para ver adentro
+ */
+export function houseBoxes(house, per, cutWall = () => false) {
   const boxes = [];
-  const per = house.levels.map((l, i) => analyses?.[i] ?? analyzeLevel(l));
-  const all = house.levels.flatMap((l) => l.walls.map(wallRect));
-  if (!all.length) return '';
-  const maxX = Math.max(...all.map((r) => r.x + r.w)), maxY = Math.max(...all.map((r) => r.y + r.h));
-  const minX = Math.min(...all.map((r) => r.x)), minY = Math.min(...all.map((r) => r.y));
-  const W = maxX + minX, L = maxY + minY; // el centro de giro es el centro de la casa
-  const rotate = (x, y) => [[x, y], [L - y, x], [W - x, L - y], [y, W - x]][rot % 4];
-  const center = rotate(W / 2, L / 2).reduce((a, b) => a + b, 0);
-
   house.levels.forEach((level, i) => {
     const z = elevationOf(house, i);
-    for (const r of per[i].footprint) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z - SLAB, z, SLAB_COLOR));
+    for (const r of per[i].footprint) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z - SLAB, z, SLAB_COLOR, { lvl: i, slab: true }));
     for (const st of level.stairs) {
       const vertical = st.dir === 'N' || st.dir === 'S';
       const len = vertical ? st.h : st.w;
@@ -52,22 +47,36 @@ export function renderHouseIso({ house, rot = 0, cut = true, analyses = null }) 
         const a = (len * k) / n, b = (len * (k + 1)) / n;
         const [s0, s1] = forward ? [a, b] : [len - b, len - a];
         const z1 = z + (level.height * (k + 1)) / n;
-        boxes.push(vertical ? box(st.x, st.y + s0, st.x + st.w, st.y + s1, z, z1, STAIR_COLOR) : box(st.x + s0, st.y, st.x + s1, st.y + st.h, z, z1, STAIR_COLOR));
+        boxes.push(vertical ? box(st.x, st.y + s0, st.x + st.w, st.y + s1, z, z1, STAIR_COLOR, { lvl: i }) : box(st.x + s0, st.y, st.x + s1, st.y + st.h, z, z1, STAIR_COLOR, { lvl: i }));
       }
     }
     const top = level.height - SLAB;
     for (const w of level.walls) {
       const r = wallRect(w);
-      const front = cut && rotate(r.x + r.w / 2, r.y + r.h / 2).reduce((a, b) => a + b, 0) > center + 1;
+      const cut = cutWall(r);
       for (const [a, b, z0, z1] of wallParts(w, level.openings, top)) {
-        const cutTop = front ? Math.min(z1, CUT_HEIGHT) : z1;
+        const cutTop = cut ? Math.min(z1, CUT_HEIGHT) : z1;
         if (cutTop <= z0) continue;
         const [x0, x1] = isHoriz(w) ? [a, b] : [r.x, r.x + r.w];
         const [y0, y1] = isHoriz(w) ? [r.y, r.y + r.h] : [a, b];
-        boxes.push(box(x0, y0, x1, y1, z + z0, z + cutTop, WALL_COLOR));
+        boxes.push(box(x0, y0, x1, y1, z + z0, z + cutTop, WALL_COLOR, { lvl: i }));
       }
     }
   });
+  return boxes;
+}
+
+export function renderHouseIso({ house, rot = 0, cut = true, analyses = null }) {
+  const per = house.levels.map((l, i) => analyses?.[i] ?? analyzeLevel(l));
+  const all = house.levels.flatMap((l) => l.walls.map(wallRect));
+  if (!all.length) return '';
+  const maxX = Math.max(...all.map((r) => r.x + r.w)), maxY = Math.max(...all.map((r) => r.y + r.h));
+  const minX = Math.min(...all.map((r) => r.x)), minY = Math.min(...all.map((r) => r.y));
+  const W = maxX + minX, L = maxY + minY; // el centro de giro es el centro de la casa
+  const rotate = (x, y) => [[x, y], [L - y, x], [W - x, L - y], [y, W - x]][rot % 4];
+  const center = rotate(W / 2, L / 2).reduce((a, b) => a + b, 0);
+
+  const boxes = houseBoxes(house, per, (r) => cut && rotate(r.x + r.w / 2, r.y + r.h / 2).reduce((p, q) => p + q, 0) > center + 1);
   const levels = house.levels.length;
   return isoSvg({
     boxes, size: { W, L }, rot: rot % 4, ground: [],

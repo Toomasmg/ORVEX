@@ -5,28 +5,23 @@ import { saveTextFile, openTextFile } from '../../platform.js';
 import { toPdf } from '../../export/pdf.js';
 import { toDxf } from '../../export/dxf.js';
 import { newHouse, houseToFileText, houseFromFileText } from '../model.js';
-import { analyzeLevel } from '../rooms.js';
-import { renderHouseIso, VIEWS } from '../iso.js';
 import { buildHouseDrawing } from '../export.js';
 import { hs, level, edit, initStore } from './store.js';
 import { initCanvas, draw, fitView } from './canvas.js';
 import { initPanel } from './panel.js';
+import { initView3d, draw3d, resetView3d, toggleCut3d } from './view3d.js';
 import { initToolbar } from './toolbar.js';
 
 const stamp = () => level().name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'planta';
 
-function draw3d() {
-  const analyses = hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
-  const svg = renderHouseIso({ house: hs.house, rot: hs.rot, analyses });
-  $('#h-iso').innerHTML = svg || '<p class="help">Dibujá algunos muros para verlos en 3D.</p>';
-}
-
 function sync3d() {
   $('#h-3d').setAttribute('aria-pressed', String(hs.is3d));
   $('#h-3d').textContent = hs.is3d ? 'Volver al plano 2D' : 'Ver en 3D';
-  $('#h-rot').hidden = !hs.is3d;
+  $('#h-3dcut').hidden = $('#h-3dreset').hidden = !hs.is3d;
+  $('.st-zoom').hidden = hs.is3d;
   $('#h-svg').hidden = hs.is3d;
   $('#h-iso').hidden = !hs.is3d;
+  $('#h-hint').textContent = hs.is3d ? 'Arrastrá para girar la casa. Shift + arrastrar o botón derecho la mueve. La rueda acerca y aleja. Doble clic vuelve a la vista inicial.' : '';
   if (hs.is3d) draw3d(); else draw();
 }
 
@@ -68,12 +63,20 @@ export function initHouseUi() {
   initPanel();
   initToolbar();
   $('#h-3d').addEventListener('click', () => { hs.is3d = !hs.is3d; sync3d(); });
-  $('#h-rot').addEventListener('click', () => { hs.rot = (hs.rot + 1) % VIEWS; draw3d(); });
+  initView3d();
+  $('#h-3dreset').addEventListener('click', resetView3d);
+  $('#h-3dcut').addEventListener('click', () => $('#h-3dcut').setAttribute('aria-pressed', String(toggleCut3d())));
   $('#h-pdf').addEventListener('click', () => exportFile({
     ext: 'pdf', filterName: 'Plano a escala (PDF)', mime: 'application/pdf', name: `orvex-${NAME_OF[hs.layer]}-${stamp()}`, make: () => toPdf(drawing()),
   }));
   $('#h-dxf').addEventListener('click', () => exportFile({
     ext: 'dxf', filterName: 'Dibujo CAD (DXF)', mime: 'application/dxf', name: `orvex-${NAME_OF[hs.layer]}-${stamp()}`, make: () => toDxf(drawing()),
+  }));
+  $('#h-rpdf').addEventListener('click', () => exportFile({
+    ext: 'pdf', filterName: 'Plano de replanteo (PDF)', mime: 'application/pdf', name: `orvex-replanteo-${stamp()}`, make: () => toPdf(drawing('replanteo')),
+  }));
+  $('#h-rdxf').addEventListener('click', () => exportFile({
+    ext: 'dxf', filterName: 'Plano de replanteo (DXF)', mime: 'application/dxf', name: `orvex-replanteo-${stamp()}`, make: () => toDxf(drawing('replanteo')),
   }));
   $('#h-export').addEventListener('click', () => exportFile({
     ext: 'orvexcasa', filterName: 'Casa ORVEX', mime: 'application/json', name: 'orvex-casa', make: () => houseToFileText(hs.house),

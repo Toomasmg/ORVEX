@@ -6,6 +6,7 @@ import { wallLength, setWallLength, rotateStair } from '../model.js';
 import { analyzeLevel } from '../rooms.js';
 import { INSTALLATIONS } from '../../installations/registry.js';
 import { POINT_TYPES, CIRCUIT_KINDS, assignCircuit } from '../../installations/electric/model.js';
+import { computeQuantities } from '../quantities.js';
 import { checkSanitary } from '../../installations/sanitary/check.js';
 import { computeSanitary } from '../../installations/sanitary/compute.js';
 import { POINT_TYPES as SAN_TYPES } from '../../installations/sanitary/model.js';
@@ -199,7 +200,7 @@ function drawChrome() {
   $('#h-thickfield').hidden = hs.layer !== 'arq';
   $('#h-elec').hidden = hs.layer !== 'electric';
   $('#h-san').hidden = hs.layer !== 'sanitary';
-  $('#h-install-empty').hidden = hs.layer !== 'arq';
+  $('#h-arq').hidden = hs.layer !== 'arq';
   $('#h-undo').disabled = !hs.hist.length;
   $('#h-redo').disabled = !hs.fut.length;
   $('#st-sel').textContent = hs.sel.length ? `${hs.sel.length} ${hs.sel.length === 1 ? 'elemento elegido' : 'elementos elegidos'}` : 'Nada elegido';
@@ -209,6 +210,22 @@ function drawChrome() {
 }
 
 const kg = (n) => String(n).replace('.', ',');
+
+function drawQuant() {
+  if (hs.layer !== 'arq') return;
+  const analyses = hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
+  const q = computeQuantities(hs.house, analyses);
+  const t = q.totals;
+  const lines = [
+    `Muros: ${kg(t.wallLengthM)} m lineales · ${kg(t.wallNetM2)} m² netos`,
+    `Revoque (las dos caras): ${kg(t.plasterM2)} m²`,
+    ...q.masonry.map((m) => `Ladrillo ${m.kind}: ~${m.units} u (${kg(m.netM2)} m²)`),
+    ...q.openings.map((o) => `${o.count} × ${o.type === 'door' ? (o.count === 1 ? 'puerta' : 'puertas') : (o.count === 1 ? 'ventana' : 'ventanas')} de ${fmtM(o.width)} × ${fmtM(o.h)}`),
+    `Pisos: ${kg(t.floorM2)} m² útiles · losa o cubierta: ${kg(t.slabM2)} m²`,
+    ...(t.stairs ? [`Escaleras: ${t.stairs}`] : []),
+  ];
+  $('#h-quant').replaceChildren(...(t.wallLengthM ? lines : ['Dibujá muros y acá aparece el cómputo.']).map((x) => el('div', { text: x })));
+}
 
 function drawElec() {
   if (hs.layer !== 'electric') return;
@@ -254,9 +271,9 @@ export function initPanel() {
     else drawLevels();
   });
   $('#st-snap').addEventListener('click', toggleSnap);
-  const refresh = () => { drawChrome(); drawSelection(); drawLevels(); drawRooms(); drawElec(); drawSan(); };
+  const refresh = () => { drawChrome(); drawSelection(); drawLevels(); drawRooms(); drawQuant(); drawElec(); drawSan(); };
   on('house:layer', refresh);
-  on('house:changed', () => { drawChrome(); drawLevels(); drawRooms(); drawElec(); drawSan(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
+  on('house:changed', () => { drawChrome(); drawLevels(); drawRooms(); drawQuant(); drawElec(); drawSan(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
   on('house:selection', () => { drawChrome(); drawSelection(); if (hs.sel.length) showTab('props'); });
   on('house:view', drawChrome);
   on('house:level', refresh);

@@ -17,6 +17,7 @@ export const LAYERS = {
   SAN_CLOACA: { dxf: 6, rgb: [0.47, 0.2, 0.04], width: 1.1, dash: true },
   ELEC_PUNTOS: { dxf: 1, rgb: [0.8, 0.1, 0.1], width: 0.9 },
   ELEC_CANALIZACION: { dxf: 1, rgb: [0.8, 0.1, 0.1], width: 0.6, dash: true },
+  REPLANTEO: { dxf: 4, rgb: [0.62, 0.18, 0.5], width: 0.4, dash: true },
   COTAS: { dxf: 1, rgb: [0.4, 0.4, 0.4], width: 0.5 },
   TEXTOS: { dxf: 2, rgb: [0.1, 0.1, 0.12], width: 0.5 },
 };

@@ -2,6 +2,7 @@
 import { ascii } from '../export/drawing.js';
 import { wallRect } from './rooms.js';
 import { openingGeometry } from './model.js';
+import { buildLayout } from './layout.js';
 import { electricEntities, ELECTRIC_LEGEND } from '../installations/electric/export.js';
 import { computeElectric } from '../installations/electric/compute.js';
 import { sanitaryEntities, SANITARY_LEGEND } from '../installations/sanitary/export.js';
@@ -74,7 +75,44 @@ function stairEntities(st) {
   return out;
 }
 
-/** @param mode 'plano' (arquitectura completa) | 'electrico' | 'sanitario' (muros + esa capa, sin superficies) */
+// Plano de replanteo: ejes con burbujas, cotas acumuladas desde el primer eje y cuadro de aberturas.
+function layoutEntities(level, b) {
+  const lay = buildLayout(level);
+  const out = [];
+  const R = 12, top = b.y - 135, left = b.x - 135, bottom = b.y + b.h + 40, right = b.x + b.w + 40;
+  const bubble = (cx, cy, label) => {
+    const pts = Array.from({ length: 24 }, (_, i) => [cx + R * Math.cos((i / 24) * 2 * Math.PI), cy + R * Math.sin((i / 24) * 2 * Math.PI)]);
+    out.push(poly('REPLANTEO', pts, true), text('TEXTOS', cx, cy, label, { size: 8, align: 'c' }));
+  };
+  const x0 = lay.xs[0]?.pos ?? 0, y0 = lay.ys[0]?.pos ?? 0;
+  for (const ax of lay.xs) {
+    out.push(poly('REPLANTEO', [[ax.pos, top + R], [ax.pos, bottom]]));
+    bubble(ax.pos, top, ax.label);
+    out.push(poly('COTAS', [[ax.pos, b.y - 100 - 5], [ax.pos, b.y - 100 + 5]]), text('COTAS', ax.pos, b.y - 100 + 14, fmt(ax.pos - x0), { size: 6, align: 'c' }));
+  }
+  for (const ay of lay.ys) {
+    out.push(poly('REPLANTEO', [[left + R, ay.pos], [right, ay.pos]]));
+    bubble(left, ay.pos, ay.label);
+    out.push(poly('COTAS', [[b.x - 100 - 5, ay.pos], [b.x - 100 + 5, ay.pos]]), text('COTAS', b.x - 100 + 20, ay.pos, fmt(ay.pos - y0), { size: 6, align: 'l', vertical: true }));
+  }
+  if (lay.xs.length > 1) out.push(poly('COTAS', [[lay.xs[0].pos, b.y - 100], [lay.xs.at(-1).pos, b.y - 100]]));
+  if (lay.ys.length > 1) out.push(poly('COTAS', [[b.x - 100, lay.ys[0].pos], [b.x - 100, lay.ys.at(-1).pos]]));
+  const byId = new Map(level.walls.map((w) => [w.id, w]));
+  for (const o of lay.openings) {
+    const w = byId.get(o.wall);
+    const side = o.horiz ? [0, -(w.thick / 2 + 10)] : [-(w.thick / 2 + 10), 0];
+    out.push(text('TEXTOS', o.mid[0] + side[0], o.mid[1] + side[1], o.tag, { size: 6, align: 'c' }));
+  }
+  // Cuadro de aberturas debajo de la planta
+  const rows = lay.openings.map((o) => `${o.tag}  ${o.type === 'door' ? 'Puerta' : 'Ventana'} ${fmt(o.width)} x ${fmt(o.h)}${o.sill ? ` (antepecho ${fmt(o.sill)})` : ''}  sobre eje ${o.axis}, a ${fmt(o.fromRef ?? 0)} del eje ${o.ref ?? '-'}`);
+  if (rows.length) {
+    out.push(text('TEXTOS', b.x, bottom + 40, 'Cuadro de aberturas (medidas del vano, el hueco libre del muro)', { size: 8 }));
+    rows.forEach((r, i) => out.push(text('TEXTOS', b.x, bottom + 60 + i * 16, r, { size: 7 })));
+  }
+  return { entities: out, tableHeight: rows.length ? 60 + rows.length * 16 : 0 };
+}
+
+/** @param mode 'plano' (arquitectura completa) | 'replanteo' (ejes y medidas para marcar la obra) | 'electrico' | 'sanitario' (muros + esa capa, sin superficies) */
 export function buildHouseDrawing({ level, analysis, mode = 'plano', house = null }) {
   const entities = [];
   for (const w of level.walls) entities.push(poly('PAREDES', rectPts(wallRect(w)), true, { fill: true, fillColor: WALL_FILL }));
@@ -87,13 +125,15 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
   if (mode === 'electrico') entities.push(...electricEntities(level));
   if (mode === 'sanitario') entities.push(...sanitaryEntities(level));
   for (const r of analysis.rooms) {
-    const lines = mode !== 'plano' ? [r.name || 'Ambiente'] : [r.name || 'Ambiente', m2(r.area), ...(r.rect ? [`${fmt(r.bbox.w)} x ${fmt(r.bbox.h)}`] : [])];
+    const lines = mode === 'electrico' || mode === 'sanitario' || mode === 'replanteo' ? [r.name || 'Ambiente'] : [r.name || 'Ambiente', m2(r.area), ...(r.rect ? [`${fmt(r.bbox.w)} x ${fmt(r.bbox.h)}`] : [])];
     lines.forEach((l, i) => entities.push(text('TEXTOS', r.cx, r.cy + (i - (lines.length - 1) / 2) * 16, l, { size: i ? 7 : 9, align: 'c', fit: Math.max(60, r.bbox.w - 20) })));
   }
   const b = analysis.bounds || { x: 0, y: 0, w: 100, h: 100 };
   const off = 75, tick = 7;
+  const rep = mode === 'replanteo' ? layoutEntities(level, b) : null;
+  if (rep) entities.push(...rep.entities);
   if (mode === 'plano') entities.push(...chainDims(level, b, 40));
-  entities.push(
+  if (mode !== 'replanteo') entities.push(
     poly('COTAS', [[b.x, b.y - off], [b.x + b.w, b.y - off]]),
     poly('COTAS', [[b.x, b.y - off - tick], [b.x, b.y - off + tick]]),
     poly('COTAS', [[b.x + b.w, b.y - off - tick], [b.x + b.w, b.y - off + tick]]),
@@ -104,11 +144,13 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
     text('COTAS', b.x - off - 14, b.y + b.h / 2, fmt(b.h), { size: 9, align: 'c', vertical: true }),
   );
   const useful = analysis.rooms.reduce((s, r) => s + r.area, 0);
-  const bounds = { minX: b.x - 150, minY: b.y - 150, maxX: b.x + b.w + 40, maxY: b.y + b.h + 40 };
+  const bounds = mode === 'replanteo'
+    ? { minX: b.x - 170, minY: b.y - 170, maxX: Math.max(b.x + b.w + 60, b.x + 560), maxY: b.y + b.h + 60 + rep.tableHeight }
+    : { minX: b.x - 150, minY: b.y - 150, maxX: b.x + b.w + 40, maxY: b.y + b.h + 40 };
   const comp = mode === 'electrico' && house ? computeElectric(house) : null;
   const san = mode === 'sanitario' && house ? computeSanitary(house) : null;
   const lines = [
-    `ORVEX - ${{ electrico: 'Plano electrico', sanitario: 'Plano sanitario' }[mode] ?? 'Casa'} - ${ascii(level.name)}`,
+    `ORVEX - ${{ electrico: 'Plano electrico', sanitario: 'Plano sanitario', replanteo: 'Plano de replanteo' }[mode] ?? 'Casa'} - ${ascii(level.name)}`,
     ...(mode === 'electrico' ? ELECTRIC_LEGEND : []),
     ...(mode === 'sanitario' ? SANITARY_LEGEND : []),
     ...(san ? [`Canos aprox.: ${san.pipes.map((p) => `${ascii(p.label)} ${p.diameter} mm: ${p.m} m`).join(' - ')}`] : []),

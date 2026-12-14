@@ -409,7 +409,7 @@ const toolKey = (k) => (hs.layer === 'arq' ? ARQ_KEYS[k] : k === 'v' ? 'select' 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 function onKey(e) {
-  if ($('#house').hidden || e.target.matches?.('input, select, textarea')) return;
+  if ($('#house').hidden || hs.is3d || e.target.matches?.('input, select, textarea')) return;
   if (e.key === ' ') {
     const was = spaceDown;
     spaceDown = e.type === 'keydown';

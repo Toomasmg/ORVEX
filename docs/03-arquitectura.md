@@ -90,3 +90,10 @@ Las cifras de la reglamentación hay que confirmarlas contra el texto oficial vi
 `app/house/ui/`: `store.js` (estado: casa, nivel, herramienta, selección múltiple, capas visibles/bloqueadas, historial), `canvas.js` (ratón y teclado), `toolbar.js` (herramientas con ícono y panel de capas, generados desde el registro), `panel.js` (propiedades, ambientes, revisión), `menu.js` (clic derecho) e `index.js` (archivos, 3D, exportación). Las operaciones de edición viven en `app/house/edit.js`, sin DOM y con tests: mover (estirando los muros vecinos), duplicar, borrar y elegir por recuadro. Atajos: V elegir, H mano, Espacio+arrastrar mueve la vista, Ctrl+A/C/V/D, Supr, flechas (Shift = 1 m), R girar, G imán, 0 ver todo, Alt apaga el imán.
 
 Las pruebas con la aplicación real se hacen con una variante de `tauri build` que abre el puerto de depuración (`additionalBrowserArgs` en un `--config` aparte); el `.exe` normal no lo tiene.
+
+### Replanteo, cómputo general y 3D libre
+
+- `house/layout.js`: ejes (letras en vertical, números en horizontal) y posición de cada abertura respecto del eje más cercano. `house/export.js` con `mode: 'replanteo'` dibuja ejes con burbujas, cotas acumuladas desde el primer eje y el cuadro de aberturas.
+- `house/quantities.js`: obra gruesa (muros netos de aberturas, revoque en dos caras, ladrillos con 10 % de desperdicio, aberturas, pisos, escaleras). Los rendimientos son criterios de ORVEX, no una norma.
+- `house/view3d.js` (sin DOM): cámara ortográfica orbital; devuelve caras proyectadas y ordenadas de atrás hacia adelante (nivel por nivel, pisos primero, cajas partidas en trozos de 1,2 m para que el orden sea correcto). `house/ui/view3d.js` pinta en `<canvas>` y maneja el mouse (girar, Shift = mover, rueda = zoom). No se usan librerías: la política de contenido de la app sigue siendo estricta.
+- Si más adelante hace falta iluminación real, sombras o recorrido en primera persona, ahí conviene pasar a Three.js empaquetado localmente; la geometría (`houseBoxes`) ya está separada del dibujo.
