@@ -4,6 +4,8 @@ import { wallRect } from './rooms.js';
 import { openingGeometry } from './model.js';
 import { electricEntities, ELECTRIC_LEGEND } from '../installations/electric/export.js';
 import { computeElectric } from '../installations/electric/compute.js';
+import { sanitaryEntities, SANITARY_LEGEND } from '../installations/sanitary/export.js';
+import { computeSanitary } from '../installations/sanitary/compute.js';
 
 const WALL_FILL = [0.16, 0.16, 0.19];
 const fmt = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
@@ -72,7 +74,7 @@ function stairEntities(st) {
   return out;
 }
 
-/** @param mode 'plano' (arquitectura completa) | 'electrico' (muros + capa eléctrica, sin superficies) */
+/** @param mode 'plano' (arquitectura completa) | 'electrico' | 'sanitario' (muros + esa capa, sin superficies) */
 export function buildHouseDrawing({ level, analysis, mode = 'plano', house = null }) {
   const entities = [];
   for (const w of level.walls) entities.push(poly('PAREDES', rectPts(wallRect(w)), true, { fill: true, fillColor: WALL_FILL }));
@@ -83,8 +85,9 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
   }
   for (const st of level.stairs) entities.push(...stairEntities(st));
   if (mode === 'electrico') entities.push(...electricEntities(level));
+  if (mode === 'sanitario') entities.push(...sanitaryEntities(level));
   for (const r of analysis.rooms) {
-    const lines = mode === 'electrico' ? [r.name || 'Ambiente'] : [r.name || 'Ambiente', m2(r.area), ...(r.rect ? [`${fmt(r.bbox.w)} x ${fmt(r.bbox.h)}`] : [])];
+    const lines = mode !== 'plano' ? [r.name || 'Ambiente'] : [r.name || 'Ambiente', m2(r.area), ...(r.rect ? [`${fmt(r.bbox.w)} x ${fmt(r.bbox.h)}`] : [])];
     lines.forEach((l, i) => entities.push(text('TEXTOS', r.cx, r.cy + (i - (lines.length - 1) / 2) * 16, l, { size: i ? 7 : 9, align: 'c', fit: Math.max(60, r.bbox.w - 20) })));
   }
   const b = analysis.bounds || { x: 0, y: 0, w: 100, h: 100 };
@@ -103,9 +106,12 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
   const useful = analysis.rooms.reduce((s, r) => s + r.area, 0);
   const bounds = { minX: b.x - 150, minY: b.y - 150, maxX: b.x + b.w + 40, maxY: b.y + b.h + 40 };
   const comp = mode === 'electrico' && house ? computeElectric(house) : null;
+  const san = mode === 'sanitario' && house ? computeSanitary(house) : null;
   const lines = [
-    `ORVEX - ${mode === 'electrico' ? 'Plano electrico' : 'Casa'} - ${ascii(level.name)}`,
+    `ORVEX - ${{ electrico: 'Plano electrico', sanitario: 'Plano sanitario' }[mode] ?? 'Casa'} - ${ascii(level.name)}`,
     ...(mode === 'electrico' ? ELECTRIC_LEGEND : []),
+    ...(mode === 'sanitario' ? SANITARY_LEGEND : []),
+    ...(san ? [`Canos aprox.: ${san.pipes.map((p) => `${ascii(p.label)} ${p.diameter} mm: ${p.m} m`).join(' - ')}`] : []),
     ...(comp ? [`Canalizacion aprox. ${comp.conduitM} m - ${comp.cable.map((c) => `cable ${c.section} mm2: ${c.m} m`).join(' - ')}`] : []),
     `Superficie util ${m2(useful)} - Cubierta total con muros ${m2(analysis.coveredM2)} - Altura ${fmt(level.height)}`,
     'Anteproyecto orientativo. Debe ser revisado y firmado por un profesional matriculado antes de usarse en obra.',

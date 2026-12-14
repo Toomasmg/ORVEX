@@ -70,6 +70,9 @@ export function initHouseUi() {
   $('#h-epdf').addEventListener('click', () => exportFile({
     ext: 'pdf', filterName: 'Plano electrico (PDF)', mime: 'application/pdf', name: `orvex-electrico-${stamp()}`, make: () => toPdf(drawing('electrico')),
   }));
+  $('#h-spdf').addEventListener('click', () => exportFile({
+    ext: 'pdf', filterName: 'Plano sanitario (PDF)', mime: 'application/pdf', name: `orvex-sanitario-${stamp()}`, make: () => toPdf(drawing('sanitario')),
+  }));
   $('#h-dxf').addEventListener('click', () => exportFile({
     ext: 'dxf', filterName: 'Dibujo CAD (DXF)', mime: 'application/dxf', name: `orvex-casa-${stamp()}`, make: () => toDxf(drawing()),
   }));

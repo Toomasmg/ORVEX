@@ -4,7 +4,11 @@ import { on, emit } from '../../state.js';
 import { fmtM } from '../../render/format.js';
 import { wallLength, setWallLength, rotateStair } from '../model.js';
 import { analyzeLevel } from '../rooms.js';
+import { INSTALLATIONS } from '../../installations/registry.js';
 import { POINT_TYPES, CIRCUIT_KINDS, assignCircuit } from '../../installations/electric/model.js';
+import { checkSanitary } from '../../installations/sanitary/check.js';
+import { computeSanitary } from '../../installations/sanitary/compute.js';
+import { POINT_TYPES as SAN_TYPES } from '../../installations/sanitary/model.js';
 import { checkElectric } from '../../installations/electric/check.js';
 import { computeElectric } from '../../installations/electric/compute.js';
 import { hs, level, edit, select, setTool, setLevel, setLayer, undo, redo, nextLevel, removeLevel, renameLevel } from './store.js';
@@ -36,7 +40,7 @@ function selectedThings() {
     return { opening, wall: opening && l.walls.find((w) => w.id === opening.wall) };
   }
   if (sel.type === 'stair') return { stair: l.stairs.find((t) => t.id === sel.id) };
-  if (sel.type === 'point') return { point: l.electric.points.find((t) => t.id === sel.id) };
+  if (sel.type === 'point') return { point: INSTALLATIONS[hs.layer]?.points(l).find((t) => t.id === sel.id) };
   return { label: l.labels.find((t) => t.id === sel.id) };
 }
 
@@ -57,9 +61,9 @@ function drawSelection() {
     return;
   }
   if (point) {
-    const def = POINT_TYPES[point.type];
+    const def = INSTALLATIONS[hs.layer].types[point.type];
     nodes.push(el('h3', { text: def.label }));
-    if (point.type !== 'tablero') {
+    if (hs.layer === 'electric' && point.type !== 'tablero') {
       const circuits = level().electric.circuits.filter((c) => c.kind === def.kind);
       const sel = Object.assign(document.createElement('select'), {
         innerHTML: circuits.map((c) => `<option value="${c.id}">${c.name}</option>`).join('') + '<option value="">Circuito nuevo</option>',
@@ -152,6 +156,7 @@ function drawTools() {
   $$('#h-layers [data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layer === hs.layer)));
   $('#h-thickfield').hidden = hs.layer !== 'arq';
   $('#h-elec').hidden = hs.layer !== 'electric';
+  $('#h-san').hidden = hs.layer !== 'sanitary';
   $('#h-undo').disabled = !hs.hist.length;
   $('#h-redo').disabled = !hs.fut.length;
 }
@@ -175,6 +180,20 @@ function drawElec() {
   void CIRCUIT_KINDS;
 }
 
+function drawSan() {
+  if (hs.layer !== 'sanitary') return;
+  const analyses = hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
+  $('#h-schecks').replaceChildren(...checkSanitary(hs.house, analyses).map((c) => el('li', { className: c.severity }, el('span', { text: c.text }))));
+  const comp = computeSanitary(hs.house);
+  const rows = Object.entries(comp.counts).map(([t, n]) => `${n} × ${SAN_TYPES[t].label.replace(/^./, (c) => c.toLowerCase())}`);
+  const lines = [
+    ...(rows.length ? [`Artefactos: ${rows.join(', ')}`] : []),
+    ...comp.pipes.map((p) => `${p.label}: ~${p.m} m de caño de ${p.diameter} mm`),
+    ...(comp.elbows ? [`Piezas (aprox.): ${comp.elbows} codos y ${comp.tees} uniones T`] : []),
+  ];
+  $('#h-scompute').replaceChildren(...lines.map((t) => el('div', { text: t })));
+}
+
 export function initPanel() {
   $('#h-layers').addEventListener('click', (e) => { const b = e.target.closest('[data-layer]'); if (b) setLayer(b.dataset.layer); });
   $('#h-tools').addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
@@ -190,9 +209,9 @@ export function initPanel() {
     if (cm >= 200 && cm <= 500) renameLevel({ height: cm });
     else drawLevels();
   });
-  const refresh = () => { drawTools(); drawSelection(); drawLevels(); drawRooms(); drawElec(); };
+  const refresh = () => { drawTools(); drawSelection(); drawLevels(); drawRooms(); drawElec(); drawSan(); drawSan(); };
   on('house:layer', refresh);
-  on('house:changed', () => { drawTools(); drawLevels(); drawRooms(); drawElec(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
+  on('house:changed', () => { drawTools(); drawLevels(); drawRooms(); drawElec(); drawSan(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
   on('house:selection', () => { drawTools(); drawSelection(); });
   on('house:tool', drawTools);
   on('house:level', refresh);

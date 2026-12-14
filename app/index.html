@@ -205,6 +205,7 @@
       <div class="h-layers" id="h-layers" role="group" aria-label="Qué estás dibujando">
         <button type="button" class="tab" data-layer="arq" aria-pressed="true">Plano</button>
         <button type="button" class="tab" data-layer="electric" aria-pressed="false">Electricidad</button>
+        <button type="button" class="tab" data-layer="sanitary" aria-pressed="false">Sanitaria</button>
       </div>
       <div class="h-tools" id="h-tools" role="group" aria-label="Herramienta">
         <button type="button" class="tool" data-tool="select" aria-pressed="true" title="Seleccionar y mover (V)">Seleccionar</button>
@@ -218,6 +219,18 @@
         <button type="button" class="tool" data-tool="toma" data-layer="electric" aria-pressed="false" title="Tomacorriente (T)" hidden>Toma</button>
         <button type="button" class="tool" data-tool="toma20" data-layer="electric" aria-pressed="false" title="Toma de 20 A (U)" hidden>Toma 20 A</button>
         <button type="button" class="tool" data-tool="tablero" data-layer="electric" aria-pressed="false" title="Tablero (B)" hidden>Tablero</button>
+        <button type="button" class="tool" data-tool="entrada" data-layer="sanitary" aria-pressed="false" title="Entrada de agua (A)" hidden>Entrada de agua</button>
+        <button type="button" class="tool" data-tool="calentador" data-layer="sanitary" aria-pressed="false" title="Calefón o termotanque" hidden>Calefón</button>
+        <button type="button" class="tool" data-tool="camara" data-layer="sanitary" aria-pressed="false" title="Cámara de desagüe (C)" hidden>Cámara</button>
+        <button type="button" class="tool" data-tool="inodoro" data-layer="sanitary" aria-pressed="false" title="Inodoro (I)" hidden>Inodoro</button>
+        <button type="button" class="tool" data-tool="bidet" data-layer="sanitary" aria-pressed="false" title="Bidet" hidden>Bidet</button>
+        <button type="button" class="tool" data-tool="lavatorio" data-layer="sanitary" aria-pressed="false" title="Lavatorio (L)" hidden>Lavatorio</button>
+        <button type="button" class="tool" data-tool="ducha" data-layer="sanitary" aria-pressed="false" title="Ducha (D)" hidden>Ducha</button>
+        <button type="button" class="tool" data-tool="banera" data-layer="sanitary" aria-pressed="false" title="Bañera" hidden>Bañera</button>
+        <button type="button" class="tool" data-tool="pileta" data-layer="sanitary" aria-pressed="false" title="Pileta de cocina (P)" hidden>Pileta</button>
+        <button type="button" class="tool" data-tool="lavarropas" data-layer="sanitary" aria-pressed="false" title="Lavarropas" hidden>Lavarropas</button>
+        <button type="button" class="tool" data-tool="lavadero" data-layer="sanitary" aria-pressed="false" title="Pileta de lavadero" hidden>Lavadero</button>
+        <button type="button" class="tool" data-tool="canilla" data-layer="sanitary" aria-pressed="false" title="Canilla de servicio" hidden>Canilla</button>
       </div>
       <div class="field" id="h-thickfield">
         <label for="h-thick">Muro nuevo</label>
@@ -240,6 +253,15 @@
       </div>
 
       <div id="h-sel" class="h-sel" aria-live="polite"></div>
+
+      <section id="h-san" class="h-elec" hidden aria-label="Instalación sanitaria">
+        <h3>Revisión</h3>
+        <ul class="h-checks" id="h-schecks"></ul>
+        <h3>Artefactos y materiales</h3>
+        <div id="h-scompute" class="h-compute"></div>
+        <button type="button" class="btn ghost small" id="h-spdf">Plano sanitario (PDF)</button>
+        <p class="help">Azul: agua fría. Rojo: agua caliente. Marrón: desagüe cloacal. El recorrido es un esquema: diámetros, pendientes y ventilaciones los define un profesional matriculado y la prestadora.</p>
+      </section>
 
       <section id="h-elec" class="h-elec" hidden aria-label="Instalación eléctrica">
         <h3>Revisión</h3>
