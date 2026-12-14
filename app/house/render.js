@@ -21,6 +21,17 @@ function gridSvg(view, px) {
   return `<path d="${lines.join('')}" stroke="rgba(120,113,108,0.18)" stroke-width="${r1(px)}" fill="none"/>`;
 }
 
+// Líneas de corte (rojo, a trazos) con la letra de cada extremo y la flecha hacia donde se mira.
+export function cutLinesSvg(cuts, b, px) {
+  return cuts.map((c) => {
+    const ew = c.axis === 'EW';
+    const a = ew ? [b.x - 90, c.at] : [c.at, b.y - 90], e = ew ? [b.x + b.w + 90, c.at] : [c.at, b.y + b.h + 90];
+    const dir = ew ? [0, -1] : [-1, 0];
+    const arrow = (p) => `<path d="M${p[0]} ${p[1]}L${p[0] + dir[0] * 45} ${p[1] + dir[1] * 45}" stroke="#dc2626" stroke-width="${r1(px * 2.5)}"/><text x="${p[0] + dir[0] * 70}" y="${p[1] + dir[1] * 70 + px * 5}" text-anchor="middle" font-size="${r1(px * 15)}" font-weight="700" fill="#dc2626">${c.label}</text>`;
+    return `<g pointer-events="none"><path d="M${a[0]} ${a[1]}L${e[0]} ${e[1]}" stroke="#dc2626" stroke-width="${r1(px * 1.5)}" stroke-dasharray="${r1(px * 14)} ${r1(px * 4)} ${r1(px * 3)} ${r1(px * 4)}"/>${arrow(a)}${arrow(e)}</g>`;
+  }).join('');
+}
+
 // Puerta (hoja y giro) o ventana sobre su muro. El hueco se pinta del color del piso.
 function openingSvg(wall, o, px, selected) {
   const { a, b, n } = openingGeometry(wall, o);

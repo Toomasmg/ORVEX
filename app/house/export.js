@@ -1,6 +1,8 @@
 // Planta de un nivel como dibujo técnico neutro (el mismo formato que usan export/dxf.js y export/pdf.js).
 import { fmtM } from '../units.js';
 import { ascii } from '../export/drawing.js';
+import { cutMarks } from '../documents/elevations.js';
+import { effectiveCuts } from '../documents/project.js';
 import { wallRect } from './rooms.js';
 import { openingGeometry } from './model.js';
 import { buildLayout } from './layout.js';
@@ -134,6 +136,7 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
   const rep = mode === 'replanteo' ? layoutEntities(level, b) : null;
   if (rep) entities.push(...rep.entities);
   if (mode === 'plano') entities.push(...chainDims(level, b, 40));
+  if (mode === 'plano' && house && house.levels[0] === level) entities.push(...cutMarks(effectiveCuts(house), b)); // dónde pasan los cortes
   if (mode !== 'replanteo') entities.push(
     poly('COTAS', [[b.x, b.y - off], [b.x + b.w, b.y - off]]),
     poly('COTAS', [[b.x, b.y - off - tick], [b.x, b.y - off + tick]]),

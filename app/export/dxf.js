@@ -29,7 +29,10 @@ export function toDxf({ entities, bounds, lines }) {
   out += pair(0, 'ENDTAB') + pair(0, 'ENDSEC');
 
   out += pair(0, 'SECTION') + pair(2, 'ENTITIES');
-  for (const e of entities) out += e.kind === 'poly' ? polyline(e) : textEntity(e);
+  for (const e of entities) {
+    if (e.fillOnly) continue; // los rellenos son solo para la vista y el PDF
+    out += e.kind === 'poly' ? polyline(e) : textEntity(e);
+  }
   lines.forEach((l, i) => {
     out += textEntity({ layer: 'TEXTOS', x: bounds.minX + 80, y: bounds.maxY + 30 + i * 12, text: l, size: 7 });
   });

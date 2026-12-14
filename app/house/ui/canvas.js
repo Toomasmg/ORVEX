@@ -10,7 +10,9 @@ import {
   GRID, addWall, resizeWall, placeOpening, nextId, isHoriz, addStair, STAIR_DEFAULT,
 } from '../model.js';
 import { INSTALLATIONS } from '../../installations/registry.js';
-import { renderHouse } from '../render.js';
+import { renderHouse, cutLinesSvg } from '../render.js';
+import { effectiveCuts } from '../../documents/project.js';
+import { levelBounds } from '../rooms.js';
 import {
   moveItems, cloneItems, deleteItems, itemsInRect, allItems, unionBounds, rotateStairs, includes, same,
 } from '../edit.js';
@@ -100,6 +102,8 @@ export function draw() {
     const sel = new Set(mine ? hs.sel.map((s) => s.id) : []);
     return `<g opacity="${mine || !active ? 1 : 0.35}"${mine ? '' : ' pointer-events="none"'}>${l.overlay({ level: level(), px, sel, ghost: mine ? ghostPoint : null })}</g>`;
   }).join('');
+  const cutBounds = hs.showCuts ? levelBounds(hs.house.levels[0]) : null;
+  const cutsSvg = cutBounds ? cutLinesSvg(effectiveCuts(hs.house), cutBounds, px) : '';
   const box = hs.sel.length > 1 ? unionBounds(level(), hs.sel, active) : null;
   el.innerHTML = renderHouse({
     level: level(), below, analysis: hs.analysis, view: v, px,
@@ -107,7 +111,7 @@ export function draw() {
     ui: {
       sel: active ? [] : hs.sel, draft, ghostOpening: ghost, ghostStair,
       cursor: ['wall', 'door', 'window'].includes(hs.tool) ? cursor : null,
-      overlay,
+      overlay: overlay + cutsSvg,
       selBox: box && { x: box.x - 6, y: box.y - 6, w: box.w + 12, h: box.h + 12 },
       marquee,
     },

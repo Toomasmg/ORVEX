@@ -12,6 +12,7 @@ import { initCanvas, draw, fitView } from './canvas.js';
 import { initPanel } from './panel.js';
 import { initView3d, draw3d, resetView3d, toggleCut3d, toggleRoof3d, toggleWalk3d, stop3d, setSun3d, hasGl } from './view3d.js';
 import { initSitePanel } from './site-panel.js';
+import { initDocsPanel } from './docs-panel.js';
 import { initEstimatePanel } from './estimate-panel.js';
 import { initToolbar } from './toolbar.js';
 
@@ -89,6 +90,7 @@ export function initHouseUi() {
   $('#h-3droof').addEventListener('click', () => $('#h-3droof').setAttribute('aria-pressed', String(toggleRoof3d())));
   initSitePanel({ exportFile, drawing3d: () => analysesOfHouse() });
   initEstimatePanel({ exportFile, analyses: () => analysesOfHouse() });
+  initDocsPanel({ exportFile, analyses: () => analysesOfHouse() });
   $('#h-3dreset').addEventListener('click', resetView3d);
   $('#h-3dcut').addEventListener('click', () => $('#h-3dcut').setAttribute('aria-pressed', String(toggleCut3d())));
   $('#h-pdf').addEventListener('click', () => exportFile({

@@ -34,6 +34,13 @@ export function wallParts(wall, openings, top) {
  * Prismas de toda la casa (losas, escaleras, muros con sus huecos), en coordenadas del plano y en cm.
  * @param {(rect: {x:number,y:number,w:number,h:number}) => boolean} [cutWall]  (rect del muro) => true si ese muro se corta a la altura de CUT_HEIGHT para ver adentro
  */
+/** Losa de arriba del último nivel (cielorraso): no está en `houseBoxes` para poder mirar la casa por arriba. */
+export function topSlabBoxes(house, per) {
+  const last = house.levels.length - 1;
+  const ztop = elevationOf(house, last) + house.levels[last].height;
+  return per[last].footprint.map((r) => box(r.x, r.y, r.x + r.w, r.y + r.h, ztop - SLAB, ztop, SLAB_COLOR, { lvl: last, slab: true }));
+}
+
 export function houseBoxes(house, per, cutWall = (_rect) => false) {
   const boxes = [];
   house.levels.forEach((level, i) => {

@@ -4,7 +4,8 @@ import { newHouse, newLevel, sanitizeHouse } from '../model.js';
 import '../../installations/registry.js'; // registra las capas de instalaciones antes de leer ninguna casa
 import '../../site/model.js'; // y los datos de toda la casa: terreno
 import '../../roof/model.js'; // y techo
-import '../../finishes/model.js'; // y los acabados de cada nivel
+import '../../finishes/model.js'; // los acabados de cada nivel
+import '../../documents/project.js'; // y los datos del proyecto y los cortes
 import { analyzeLevel } from '../rooms.js';
 import { emit } from '../../state.js';
 import { loadHouse, saveHouse } from '../../storage.js';
@@ -13,6 +14,7 @@ const MAX_HISTORY = 100;
 const SAVE_DELAY_MS = 400;
 
 export const hs = {
+  showCuts: false, // la pestaña Documentos está abierta: se dibujan las líneas de corte
   house: null,
   level: 0,
   layer: 'arq', // capa que se edita: 'arq' (arquitectura) | 'electric' | 'sanitary'

@@ -21,6 +21,11 @@ export const LAYERS = {
   TERRENO: { dxf: 3, rgb: [0.37, 0.54, 0.24], width: 1, },
   RETIRO: { dxf: 5, rgb: [0.15, 0.39, 0.92], width: 0.6, dash: true },
   REPLANTEO: { dxf: 4, rgb: [0.62, 0.18, 0.5], width: 0.4, dash: true },
+  VISTA: { dxf: 8, rgb: [0.45, 0.45, 0.48], width: 0.5 },
+  TECHO: { dxf: 1, rgb: [0.55, 0.22, 0.12], width: 1 },
+  SUELO: { dxf: 3, rgb: [0.2, 0.4, 0.15], width: 1.6 },
+  NIVELES: { dxf: 5, rgb: [0.15, 0.39, 0.92], width: 0.4, dash: true },
+  CORTE: { dxf: 1, rgb: [0.85, 0.1, 0.1], width: 0.9, dash: true },
   COTAS: { dxf: 1, rgb: [0.4, 0.4, 0.4], width: 0.5 },
   TEXTOS: { dxf: 2, rgb: [0.1, 0.1, 0.12], width: 0.5 },
 };
