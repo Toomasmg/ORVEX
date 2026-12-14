@@ -8,6 +8,7 @@ import { analyzeLevel } from '../rooms.js';
 import { INSTALLATIONS } from '../../installations/registry.js';
 import { POINT_TYPES, CIRCUIT_KINDS, assignCircuit } from '../../installations/electric/model.js';
 import { computeQuantities } from '../quantities.js';
+import { NETWORKS } from '../../installations/registry.js';
 import { checkSanitary } from '../../installations/sanitary/check.js';
 import { computeSanitary } from '../../installations/sanitary/compute.js';
 import { POINT_TYPES as SAN_TYPES } from '../../installations/sanitary/model.js';
@@ -222,6 +223,7 @@ function drawChrome() {
   $('#h-thickfield').hidden = hs.layer !== 'arq';
   $('#h-elec').hidden = hs.layer !== 'electric';
   $('#h-san').hidden = hs.layer !== 'sanitary';
+  $('#h-net').hidden = !NETWORKS[hs.layer];
   $('#h-arq').hidden = hs.layer !== 'arq';
   $('#h-undo').disabled = !hs.hist.length;
   $('#h-redo').disabled = !hs.fut.length;
@@ -267,6 +269,23 @@ function drawElec() {
   void CIRCUIT_KINDS;
 }
 
+// Gas, calefacción y pluvial: revisión y cómputo de la capa activa (todas comparten la misma fábrica).
+function drawNet() {
+  const net = NETWORKS[hs.layer];
+  if (!net) return;
+  const analyses = hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
+  $('#h-nchecks').replaceChildren(...net.check(hs.house, analyses).map((c) => el('li', { className: c.severity }, el('span', { text: c.text }))));
+  const comp = net.compute(hs.house);
+  const rows = Object.entries(comp.counts).map(([t, n]) => `${n} × ${net.types[t].label.replace(/^./, (c) => c.toLowerCase())}`);
+  const lines = [
+    ...(rows.length ? [`Puntos: ${rows.join(', ')}`] : []),
+    ...comp.pipes.map((p) => `${p.label}: ~${p.m} m de caño de ${p.diameter} mm`),
+    ...(comp.elbows ? [`Piezas (aprox.): ${comp.elbows} codos y ${comp.tees} uniones T`] : []),
+  ];
+  $('#h-ncompute').replaceChildren(...lines.map((t) => el('div', { text: t })));
+  $('#h-nhelp').textContent = net.summaryHelp;
+}
+
 function drawSan() {
   if (hs.layer !== 'sanitary') return;
   const analyses = hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
@@ -294,9 +313,9 @@ export function initPanel() {
     else drawLevels();
   });
   $('#st-snap').addEventListener('click', toggleSnap);
-  const refresh = () => { drawChrome(); drawSelection(); drawLevels(); drawRooms(); drawQuant(); drawElec(); drawSan(); };
+  const refresh = () => { drawChrome(); drawSelection(); drawLevels(); drawRooms(); drawQuant(); drawElec(); drawSan(); drawNet(); };
   on('house:layer', refresh);
-  on('house:changed', () => { drawChrome(); drawLevels(); drawRooms(); drawQuant(); drawElec(); drawSan(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
+  on('house:changed', () => { drawChrome(); drawLevels(); drawRooms(); drawQuant(); drawElec(); drawSan(); drawNet(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
   on('house:selection', () => { drawChrome(); drawSelection(); if (hs.sel.length) showTab('props'); });
   on('house:view', drawChrome);
   on('house:level', refresh);

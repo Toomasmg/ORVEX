@@ -1,7 +1,7 @@
 // Estado del editor de casas: la casa, el nivel, la herramienta, la selección, la vista y el historial.
 // Es el único lugar donde viven; el resto se entera por eventos (house:changed, house:selection, house:view).
 import { newHouse, newLevel, sanitizeHouse } from '../model.js';
-import '../../installations/registry.js'; // registra las capas de instalaciones antes de leer ninguna casa
+import { INSTALLATIONS } from '../../installations/registry.js'; // registra las capas de instalaciones antes de leer ninguna casa
 import '../../site/model.js'; // y los datos de toda la casa: terreno
 import '../../roof/model.js'; // y techo
 import '../../finishes/model.js'; // los acabados de cada nivel
@@ -34,8 +34,8 @@ export const hs = {
   rot: 0,
   thick: 15,
   snap: true, // imán a la grilla y a las esquinas (Alt lo apaga un momento)
-  visible: { electric: true, sanitary: true }, // capas de instalación que se muestran
-  locked: { arq: false, electric: false, sanitary: false }, // capas bloqueadas: no se pueden elegir ni mover
+  visible: Object.fromEntries(Object.keys(INSTALLATIONS).map((k) => [k, true])), // capas de instalación que se muestran
+  locked: Object.fromEntries(['arq', ...Object.keys(INSTALLATIONS)].map((k) => [k, false])), // capas bloqueadas: no se pueden elegir ni mover
   clip: null, // portapapeles: { level, items, layer, pastes }
 };
 

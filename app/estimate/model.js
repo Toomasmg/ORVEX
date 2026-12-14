@@ -4,6 +4,7 @@ import { metersComma } from '../units.js';
 import { computeQuantities } from '../house/quantities.js';
 import { computeFinishes } from '../finishes/compute.js';
 import { computeElectric } from '../installations/electric/compute.js';
+import { NETWORKS } from '../installations/registry.js';
 import { computeSanitary } from '../installations/sanitary/compute.js';
 import { POINT_TYPES as ELEC } from '../installations/electric/model.js';
 import { POINT_TYPES as SAN } from '../installations/sanitary/model.js';
@@ -60,6 +61,14 @@ export function estimateLines(house, analyses) {
     { id: 'san:elbows', name: 'Codos (aprox.)', qty: san.elbows, unit: 'u' },
     { id: 'san:tees', name: 'Uniones T (aprox.)', qty: san.tees, unit: 'u' },
   ]);
+  for (const net of Object.values(NETWORKS)) {
+    const c = net.compute(house);
+    add(`Instalación de ${net.label.toLowerCase()}`, [
+      ...Object.entries(c.counts).map(([t, n]) => ({ id: `${net.key}:${t}`, name: net.types[t].label, qty: n, unit: 'u' })),
+      ...c.pipes.map((p) => ({ id: `${net.key}:pipe:${p.net}:${p.diameter}`, name: `${p.label} · caño de ${p.diameter} mm`, qty: p.m, unit: 'm' })),
+      { id: `${net.key}:elbows`, name: 'Codos (aprox.)', qty: c.elbows, unit: 'u' },
+    ]);
+  }
   return groups;
 }
 

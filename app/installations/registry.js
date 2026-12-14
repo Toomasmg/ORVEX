@@ -5,6 +5,13 @@ import { electricSvg, iconSvg as electricIcon } from './electric/render.js';
 import * as sanitary from './sanitary/model.js';
 import { sanitarySvg, iconSvg as sanitaryIcon } from './sanitary/render.js';
 
+import { GAS } from './gas/model.js';
+import { PLUVIAL } from './pluvial/model.js';
+import { HEATING } from './heating/model.js';
+
+/** Instalaciones por redes de cañerías hechas con la fábrica común (network.js): gas, pluvial, calefacción. */
+export const NETWORKS = { gas: GAS, pluvial: PLUVIAL, heating: HEATING };
+
 export const INSTALLATIONS = {
   electric: {
     key: 'electric',
@@ -54,3 +61,7 @@ export const INSTALLATIONS = {
     icon: sanitaryIcon,
   },
 };
+
+for (const n of Object.values(NETWORKS)) {
+  INSTALLATIONS[n.key] = { key: n.key, label: n.label, types: n.types, toolKeys: n.toolKeys, hints: n.hints, points: n.points, add: n.add, move: n.move, remove: n.remove, snap: n.snap, overlay: n.overlay, icon: n.icon };
+}

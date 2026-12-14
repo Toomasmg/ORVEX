@@ -11,6 +11,7 @@ import { openingGeometry } from './model.js';
 import { buildLayout } from './layout.js';
 import { electricEntities, ELECTRIC_LEGEND } from '../installations/electric/export.js';
 import { computeElectric } from '../installations/electric/compute.js';
+import { NETWORKS } from '../installations/registry.js';
 import { sanitaryEntities, SANITARY_LEGEND } from '../installations/sanitary/export.js';
 import { computeSanitary } from '../installations/sanitary/compute.js';
 
@@ -140,7 +141,7 @@ function layoutEntities(level, b) {
   return { entities: out, tableHeight: rows.length ? 60 + rows.length * 16 : 0 };
 }
 
-/** @param mode 'plano' (arquitectura completa) | 'replanteo' (ejes y medidas para marcar la obra) | 'electrico' | 'sanitario' (muros + esa capa, sin superficies) */
+/** @param mode 'plano' (arquitectura completa) | 'replanteo' (ejes y medidas para marcar la obra) | 'electrico' | 'sanitario' | 'gas' | 'pluvial' | 'heating' (muros + esa capa, sin superficies) */
 export function buildHouseDrawing({ level, analysis, mode = 'plano', house = null }) {
   const entities = [];
   for (const w of level.walls) entities.push(poly('PAREDES', rectPts(wallRect(w)), true, { fill: true, fillColor: WALL_FILL }));
@@ -154,8 +155,10 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
   if (mode === 'plano' || mode === 'replanteo') for (const d of level.dims ?? []) entities.push(...dimEntities(d));
   if (mode === 'electrico') entities.push(...electricEntities(level));
   if (mode === 'sanitario') entities.push(...sanitaryEntities(level));
+  const net = NETWORKS[mode] ?? null; // gas, pluvial, calefacción
+  if (net) entities.push(...net.entities(level));
   for (const r of analysis.rooms) {
-    const lines = mode === 'electrico' || mode === 'sanitario' || mode === 'replanteo' ? [r.name || 'Ambiente'] : [r.name || 'Ambiente', m2(r.area), ...(r.rect ? [`${fmt(r.bbox.w)} x ${fmt(r.bbox.h)}`] : [])];
+    const lines = mode === 'electrico' || mode === 'sanitario' || mode === 'replanteo' || net ? [r.name || 'Ambiente'] : [r.name || 'Ambiente', m2(r.area), ...(r.rect ? [`${fmt(r.bbox.w)} x ${fmt(r.bbox.h)}`] : [])];
     lines.forEach((l, i) => entities.push(text('TEXTOS', r.cx, r.cy + (i - (lines.length - 1) / 2) * 16, l, { size: i ? 7 : 9, align: 'c', fit: Math.max(60, r.bbox.w - 20) })));
   }
   const b = analysis.bounds || { x: 0, y: 0, w: 100, h: 100 };
@@ -181,8 +184,11 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
     : { minX: b.x - 150, minY: b.y - 150, maxX: b.x + b.w + (hasCuts ? 150 : 40), maxY: b.y + b.h + (hasCuts ? 150 : 40) }; // con cortes, lugar para sus marcas
   const comp = mode === 'electrico' && house ? computeElectric(house) : null;
   const san = mode === 'sanitario' && house ? computeSanitary(house) : null;
+  const netComp = net && house ? net.compute(house) : null;
   const lines = [
-    `ORVEX - ${{ electrico: 'Plano electrico', sanitario: 'Plano sanitario', replanteo: 'Plano de replanteo' }[mode] ?? 'Casa'} - ${ascii(level.name)}`,
+    `ORVEX - ${net ? net.title : ({ electrico: 'Plano electrico', sanitario: 'Plano sanitario', replanteo: 'Plano de replanteo' }[mode] ?? 'Casa')} - ${ascii(level.name)}`,
+    ...(net ? net.legend : []),
+    ...(netComp?.pipes.length ? [`Canos aprox.: ${netComp.pipes.map((p) => `${ascii(p.label)} ${p.diameter} mm: ${p.m} m`).join(' - ')}`] : []),
     ...(mode === 'electrico' ? ELECTRIC_LEGEND : []),
     ...(mode === 'sanitario' ? SANITARY_LEGEND : []),
     ...(san ? [`Canos aprox.: ${san.pipes.map((p) => `${ascii(p.label)} ${p.diameter} mm: ${p.m} m`).join(' - ')}`] : []),

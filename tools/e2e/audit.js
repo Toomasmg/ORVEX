@@ -119,7 +119,7 @@
   // ---- CAPAS INSTALACIONES ----
   q('#h-tabs [data-tab="layers"]').click(); await wait(30);
   const lay = all('#h-layers .st-layer-name');
-  ok('capas listadas (plano, eléctrica, sanitaria)', lay.length === 3, lay.map((b) => b.textContent).join(' | '));
+  ok('capas listadas (plano, eléctrica, sanitaria, gas, pluvial, calefacción)', lay.length === 6, lay.map((b) => b.textContent).join(' | '));
   lay[1].click(); await wait(60);
   ok('capa eléctrica activa', hs.layer === 'electric');
   const eTools = all('#h-tools [data-tool]').map((b) => b.dataset.tool);
@@ -232,6 +232,20 @@
   q('#about-close').click(); await wait(50);
   ok('el diálogo se cierra', !q('#about-dlg').open);
 
+  // ---- GAS, PLUVIAL Y CALEFACCIÓN ----
+  ok('hay 5 capas de instalación además del plano', all('#h-layers .st-layer-name').length === 6, String(all('#h-layers .st-layer-name').length));
+  all('#h-layers .st-layer-name')[3].click(); await wait(80);
+  ok('capa de gas activa con su panel de revisión', hs.layer === 'gas' && !q('#h-net').hidden && /Todavía no hay artefactos a gas/.test(q('#h-nchecks').textContent), q('#h-nchecks').textContent.slice(0, 60));
+  { const gTools = all('#h-tools [data-tool]').map((b) => b.dataset.tool); ok('herramientas de gas', ['medidor', 'cocina', 'calefon', 'estufa'].every((t) => gTools.includes(t)), gTools.join());
+    await tool('medidor'); await click(400, 95); await tool('cocina'); await click(250, 140); await wait(60);
+    ok('se colocan el medidor y la cocina a gas', L0().gas.points.length === 2 && L0().gas.points.some((p) => p.type === 'cocina'), JSON.stringify(L0().gas.points));
+    ok('el panel calcula cañería y avisa lo que corresponde', /caño de \d+ mm/.test(q('#h-ncompute').textContent) && /ventilación/.test(q('#h-nchecks').textContent), q('#h-ncompute').textContent.slice(0, 80)); }
+  all('#h-layers .st-layer-name')[4].click(); await wait(80);
+  ok('capa pluvial con su revisión', hs.layer === 'pluvial' && /bajada|desagües/.test(q('#h-nchecks').textContent), q('#h-nchecks').textContent.slice(0, 80));
+  all('#h-layers .st-layer-name')[5].click(); await wait(80);
+  ok('capa de calefacción con su revisión', hs.layer === 'heating' && /calefacción|caldera/i.test(q('#h-nchecks').textContent), q('#h-nchecks').textContent.slice(0, 80));
+  all('#h-layers .st-layer-name')[0].click(); await wait(80);
+  ok('el plano exporta la hoja de gas', (await import('/documents/sheets.js')).listSheets(hs.house).some((x) => x.id === 'gas:0'));
   // ---- 3D ----
   q('#h-3d').click(); await wait(900);
   const c = q('#h-iso canvas'); 
@@ -253,5 +267,24 @@
     let d; try { d = buildHouseDrawing({ level: level(), analysis: hs.analysis, mode, house: hs.house }); } catch (e) { d = null; ok(`dibujo ${mode}`, false, e.message); continue; }
     ok(`dibujo ${mode} con entidades`, d && (d.entities?.length ?? d.length) > 5, String(d.entities?.length ?? d.length));
   }
+  // ---- ASISTENTE DE CASA Y MIS CASAS ----
+  q('#h-wizard').click(); await wait(200);
+  ok('el asistente se abre con plantillas y vista previa', q('#gen-dlg').open && all('#gen-body .h-row button').length === 4 && !!q('#gen-body svg'), String(all('#gen-body button').length));
+  { const beds = all('#gen-body input[type="number"]')[0]; beds.value = '3'; beds.dispatchEvent(new Event('change', { bubbles: true })); await wait(150);
+    ok('cambiar dormitorios regenera la planta', /3 dormitorios|Planta de/.test(q('#gen-body').textContent) && !!q('#gen-body svg')); }
+  q('#gen-use').click(); await wait(300);
+  ok('Usar esta casa carga la planta generada', !q('#gen-dlg').open && hs.house.levels[0].labels.some((l) => l.text === 'Dormitorio 3') && hs.house.levels[0].walls.length >= 8 && !!hs.house.lot && !!hs.house.roof, JSON.stringify(hs.house.levels[0].labels.map((l) => l.text)));
+  ok('la casa generada tiene ambientes cerrados', hs.analysis.rooms.length === 5, String(hs.analysis.rooms.length));
+  q('#h-mine').click(); await wait(100);
+  q('#myh-name').value = 'Casa e2e'; q('#myh-save').click(); await wait(100);
+  ok('Mis casas guarda la casa con su nombre', /Casa e2e/.test(q('#myh-list').textContent) && /Guardada/.test(q('#myh-msg').textContent), q('#myh-list').textContent.slice(0, 60));
+  { const { undo } = await import('/house/ui/store.js'); q('#myh-close').click(); undo(); await wait(100); }
+  q('#h-mine').click(); await wait(100);
+  all('#myh-list button').find((b) => b.textContent === 'Abrir').click(); await wait(300);
+  ok('abrir una casa guardada la recupera', hs.house.levels[0].labels.some((l) => l.text === 'Dormitorio 3') && !q('#myh-dlg').open);
+  q('#h-mine').click(); await wait(100);
+  all('#myh-list button').find((b) => b.textContent === 'Borrar').click(); await wait(100);
+  ok('borrar la deja fuera de la lista', !/Casa e2e/.test(q('#myh-list').textContent));
+  q('#myh-close').click(); await wait(30);
   return R.join('\n');
 })()

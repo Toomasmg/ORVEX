@@ -205,6 +205,8 @@
     <header class="st-top" aria-label="Barra superior">
       <div class="st-group" role="group" aria-label="Archivo">
         <button type="button" class="st-btn" id="h-new" title="Empezar una casa nueva">Nueva</button>
+        <button type="button" class="st-btn" id="h-wizard" title="Armar una casa a partir de dormitorios, baños y terreno">Asistente</button>
+        <button type="button" class="st-btn" id="h-mine" title="Casas guardadas en esta computadora">Mis casas</button>
         <button type="button" class="st-btn" id="h-import" title="Abrir una casa guardada">Abrir</button>
         <button type="button" class="st-btn" id="h-export" title="Guardar la casa en un archivo">Guardar</button>
       </div>
@@ -301,6 +303,13 @@
             <button type="button" class="btn ghost small" id="h-rdxf">Replanteo en DXF</button>
           </div>
         </section>
+        <section id="h-net" class="h-elec" hidden aria-label="Instalación por redes">
+          <h3>Revisión</h3>
+          <ul class="h-checks" id="h-nchecks"></ul>
+          <h3>Artefactos y materiales</h3>
+          <div id="h-ncompute" class="h-compute"></div>
+          <p class="help" id="h-nhelp"></p>
+        </section>
         <section id="h-san" class="h-elec" hidden aria-label="Instalación sanitaria">
           <h3>Revisión</h3>
           <ul class="h-checks" id="h-schecks"></ul>
@@ -336,6 +345,23 @@
       <span id="st-sel">Nada elegido</span>
       <span id="st-level"></span>
     </footer>
+    <dialog id="gen-dlg" aria-labelledby="gen-t" class="wide">
+      <h2 id="gen-t">Asistente de casa</h2>
+      <div id="gen-body"></div>
+      <div class="dlg-actions">
+        <button type="button" class="btn ghost" id="gen-close">Cancelar</button>
+        <button type="button" class="btn primary" id="gen-use">Usar esta casa</button>
+      </div>
+    </dialog>
+
+    <dialog id="myh-dlg" aria-labelledby="myh-t" class="wide">
+      <h2 id="myh-t">Mis casas</h2>
+      <div class="field"><label for="myh-name">Guardar la casa actual con el nombre</label><input id="myh-name" type="text" maxlength="60" autocomplete="off"></div>
+      <div class="h-row"><button type="button" class="btn primary small" id="myh-save">Guardar</button></div>
+      <p class="help" id="myh-msg" role="status"></p>
+      <ul class="myh-list" id="myh-list"></ul>
+      <div class="dlg-actions"><button type="button" class="btn ghost" id="myh-close">Cerrar</button></div>
+    </dialog>
   </main>
 
   <dialog id="save-dlg" aria-labelledby="save-t">

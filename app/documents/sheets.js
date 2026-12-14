@@ -10,6 +10,7 @@ import { buildEstimate, sanitizeEstimateSettings } from '../estimate/model.js';
 import { buildElevation, buildSection, SIDE_NAME } from './elevations.js';
 import { effectiveCuts } from './project.js';
 import { openingSchedule, typeName } from './schedule.js';
+import { NETWORKS } from '../installations/registry.js';
 
 const nf = (v, d = 1) => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',');
 const money = (v) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(v);
@@ -24,6 +25,7 @@ export function listSheets(house) {
   house.levels.forEach((l, i) => {
     if (l.electric?.points?.length) out.push({ id: `electric:${i}`, group: 'Instalaciones', title: `Instalacion electrica - ${l.name}` });
     if (l.sanitary?.points?.length) out.push({ id: `sanitary:${i}`, group: 'Instalaciones', title: `Instalacion sanitaria - ${l.name}` });
+    for (const n of Object.values(NETWORKS)) if (l[n.key]?.points?.length) out.push({ id: `${n.key}:${i}`, group: 'Instalaciones', title: `${n.title.replace(' (esquema)', '')} - ${l.name}` });
   });
   if (house.lot) out.push({ id: 'site', group: 'Terreno', title: 'Implantacion' });
   out.push({ id: 'schedule', group: 'Tablas', title: 'Planilla de aberturas' }, { id: 'quantities', group: 'Tablas', title: 'Computo de obra' }, { id: 'estimate', group: 'Tablas', title: 'Presupuesto' });
@@ -76,6 +78,7 @@ export function buildSheet(house, analyses, id, ctx = {}) {
     case 'layout': page = buildHouseDrawing({ level: house.levels[+arg], analysis: an(+arg), mode: 'replanteo', house }); break;
     case 'electric': page = buildHouseDrawing({ level: house.levels[+arg], analysis: an(+arg), mode: 'electrico', house }); break;
     case 'sanitary': page = buildHouseDrawing({ level: house.levels[+arg], analysis: an(+arg), mode: 'sanitario', house }); break;
+    case 'gas': case 'pluvial': case 'heating': page = buildHouseDrawing({ level: house.levels[+arg], analysis: an(+arg), mode: kind, house }); break;
     case 'elev': page = buildElevation(house, house.levels.map((_, i) => an(i)), arg); break;
     case 'cut': { const cut = effectiveCuts(house).find((c) => c.id === arg); if (!cut) return null; page = buildSection(house, house.levels.map((_, i) => an(i)), cut); break; }
     case 'site': page = house.lot ? buildImplantacion(house, house.levels.map((_, i) => an(i))) : null; break;

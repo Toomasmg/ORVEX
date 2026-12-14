@@ -8,6 +8,7 @@ import { newHouse, houseToFileText, houseFromFileText, assetsFromFileText } from
 import { bundleAssets, restoreAssets, pruneAssets } from '../../underlay/assets.js';
 import { isLicensed } from '../../license/state.js';
 import { initUnderlayPanel } from './underlay-panel.js';
+import { initWizard } from './wizard.js';
 import { buildHouseDrawing } from '../export.js';
 import { analyzeLevel } from '../rooms.js';
 import { hs, level, edit, initStore } from './store.js';
@@ -48,8 +49,8 @@ async function exportFile({ ext, filterName, mime, make, name }) {
 }
 
 // Qué plano se exporta según la capa que se está mirando.
-const MODE_OF = { arq: 'plano', electric: 'electrico', sanitary: 'sanitario' };
-const NAME_OF = { arq: 'casa', electric: 'electrico', sanitary: 'sanitario' };
+const MODE_OF = { arq: 'plano', electric: 'electrico', sanitary: 'sanitario', gas: 'gas', pluvial: 'pluvial', heating: 'heating' };
+const NAME_OF = { arq: 'casa', electric: 'electrico', sanitary: 'sanitario', gas: 'gas', pluvial: 'pluvial', heating: 'calefaccion' };
 const analysesOfHouse = () => hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
 const drawing = (mode = MODE_OF[hs.layer]) => buildHouseDrawing({ level: level(), analysis: hs.analysis, mode, house: hs.house });
 
@@ -96,6 +97,7 @@ export function initHouseUi() {
   initSitePanel({ exportFile, drawing3d: () => analysesOfHouse() });
   initEstimatePanel({ exportFile, analyses: () => analysesOfHouse() });
   initFurnPanel();
+  initWizard({ replaceHouse });
   initUnderlayPanel();
   pruneAssets(hs.house);
   initDocsPanel({ exportFile, analyses: () => analysesOfHouse() });

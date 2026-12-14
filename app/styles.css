@@ -253,6 +253,11 @@ input:user-invalid { border-color: var(--danger); background: var(--danger-soft)
 .sheet .pc:focus, .sheet .pc:focus-visible { outline: none; }
 
 /* Diálogo */
+dialog.wide { inline-size: min(46rem, 94vw); max-block-size: 92vh; overflow: auto; }
+.myh-list { list-style: none; padding: 0; margin: 0.6rem 0; display: grid; gap: 0.3rem; }
+.myh-item { display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.5rem; align-items: center; padding: 0.3rem 0; border-block-end: 1px solid var(--st-line, #2c2c3a); }
+.help.warn { color: #fbbf24; }
+.h-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
 #about-btn { margin-inline-start: auto; align-self: center; }
 #about-btn[data-licensed="true"]::after { content: " ✓"; color: #4ade80; }
 #about-body h3 { margin-block: 1rem 0.4rem; font-size: 0.95rem; }
