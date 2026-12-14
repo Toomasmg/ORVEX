@@ -8,7 +8,8 @@ import { analyzeLevel } from '../rooms.js';
 import { INSTALLATIONS } from '../../installations/registry.js';
 import { POINT_TYPES, CIRCUIT_KINDS, assignCircuit } from '../../installations/electric/model.js';
 import { computeQuantities } from '../quantities.js';
-import { NETWORKS } from '../../installations/registry.js';
+import { LAYERS } from '../../installations/registry.js';
+import { STRUCT_DEFAULT, FOUNDATIONS, setStructure } from '../../structure/model.js';
 import { checkSanitary } from '../../installations/sanitary/check.js';
 import { computeSanitary } from '../../installations/sanitary/compute.js';
 import { POINT_TYPES as SAN_TYPES } from '../../installations/sanitary/model.js';
@@ -223,7 +224,7 @@ function drawChrome() {
   $('#h-thickfield').hidden = hs.layer !== 'arq';
   $('#h-elec').hidden = hs.layer !== 'electric';
   $('#h-san').hidden = hs.layer !== 'sanitary';
-  $('#h-net').hidden = !NETWORKS[hs.layer];
+  $('#h-net').hidden = !LAYERS[hs.layer];
   $('#h-arq').hidden = hs.layer !== 'arq';
   $('#h-undo').disabled = !hs.hist.length;
   $('#h-redo').disabled = !hs.fut.length;
@@ -269,9 +270,21 @@ function drawElec() {
   void CIRCUIT_KINDS;
 }
 
+// Criterios generales de la estructura (fundación, espesor de losa y suelo).
+function structureForm() {
+  const cfg = hs.house.structure ?? STRUCT_DEFAULT;
+  const found = selectInput(Object.entries(FOUNDATIONS), cfg.foundation);
+  found.addEventListener('change', () => edit((h) => setStructure(h, { foundation: found.value })));
+  const slab = numberInput(cfg.slabCm, { step: 1, min: 8, max: 30 });
+  slab.addEventListener('change', () => edit((h) => setStructure(h, { slabCm: slab.value })));
+  const soil = numberInput(String(cfg.soil), { step: 0.1, min: 0.3, max: 6 });
+  soil.addEventListener('change', () => edit((h) => setStructure(h, { soil: soil.value })));
+  return [field('Fundación', found), el('div', { className: 'pair' }, field('Losa (cm)', slab), field('Suelo (kg/cm²)', soil))];
+}
+
 // Gas, calefacción y pluvial: revisión y cómputo de la capa activa (todas comparten la misma fábrica).
 function drawNet() {
-  const net = NETWORKS[hs.layer];
+  const net = LAYERS[hs.layer];
   if (!net) return;
   const analyses = hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
   $('#h-nchecks').replaceChildren(...net.check(hs.house, analyses).map((c) => el('li', { className: c.severity }, el('span', { text: c.text }))));
@@ -281,7 +294,9 @@ function drawNet() {
     ...(rows.length ? [`Puntos: ${rows.join(', ')}`] : []),
     ...comp.pipes.map((p) => `${p.label}: ~${p.m} m de caño de ${p.diameter} mm`),
     ...(comp.elbows ? [`Piezas (aprox.): ${comp.elbows} codos y ${comp.tees} uniones T`] : []),
+    ...(comp.lines ?? []),
   ];
+  $('#h-nextra').replaceChildren(...(net.actions ?? []).map((a) => small(a.label, () => edit((h) => a.run(h, h.levels[hs.level])))), ...(hs.layer === 'structure' ? structureForm() : []));
   $('#h-ncompute').replaceChildren(...lines.map((t) => el('div', { text: t })));
   $('#h-nhelp').textContent = net.summaryHelp;
 }

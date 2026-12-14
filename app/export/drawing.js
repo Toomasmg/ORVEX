@@ -18,6 +18,8 @@ export const LAYERS = {
   SAN_CLOACA: { dxf: 6, rgb: [0.47, 0.2, 0.04], width: 1.1, dash: true },
   ELEC_PUNTOS: { dxf: 1, rgb: [0.8, 0.1, 0.1], width: 0.9 },
   ELEC_CANALIZACION: { dxf: 1, rgb: [0.8, 0.1, 0.1], width: 0.6, dash: true },
+  EST_VIGAS: { dxf: 8, rgb: [0.4, 0.4, 0.45], width: 1.2, dash: true },
+  EST_COLUMNAS: { dxf: 7, rgb: [0.1, 0.1, 0.15], width: 1 },
   GAS_CANERIA: { dxf: 2, rgb: [0.79, 0.54, 0.02], width: 1, },
   GAS_PUNTOS: { dxf: 2, rgb: [0.7, 0.33, 0.04], width: 0.8 },
   PLU_CANERIA: { dxf: 4, rgb: [0.03, 0.57, 0.7], width: 1, dash: true },

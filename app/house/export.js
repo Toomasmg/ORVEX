@@ -11,7 +11,7 @@ import { openingGeometry } from './model.js';
 import { buildLayout } from './layout.js';
 import { electricEntities, ELECTRIC_LEGEND } from '../installations/electric/export.js';
 import { computeElectric } from '../installations/electric/compute.js';
-import { NETWORKS } from '../installations/registry.js';
+import { LAYERS } from '../installations/registry.js';
 import { sanitaryEntities, SANITARY_LEGEND } from '../installations/sanitary/export.js';
 import { computeSanitary } from '../installations/sanitary/compute.js';
 
@@ -141,7 +141,7 @@ function layoutEntities(level, b) {
   return { entities: out, tableHeight: rows.length ? 60 + rows.length * 16 : 0 };
 }
 
-/** @param mode 'plano' (arquitectura completa) | 'replanteo' (ejes y medidas para marcar la obra) | 'electrico' | 'sanitario' | 'gas' | 'pluvial' | 'heating' (muros + esa capa, sin superficies) */
+/** @param mode 'plano' (arquitectura completa) | 'replanteo' (ejes y medidas para marcar la obra) | 'electrico' | 'sanitario' | 'gas' | 'pluvial' | 'heating' | 'structure' (muros + esa capa, sin superficies) */
 export function buildHouseDrawing({ level, analysis, mode = 'plano', house = null }) {
   const entities = [];
   for (const w of level.walls) entities.push(poly('PAREDES', rectPts(wallRect(w)), true, { fill: true, fillColor: WALL_FILL }));
@@ -155,7 +155,7 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
   if (mode === 'plano' || mode === 'replanteo') for (const d of level.dims ?? []) entities.push(...dimEntities(d));
   if (mode === 'electrico') entities.push(...electricEntities(level));
   if (mode === 'sanitario') entities.push(...sanitaryEntities(level));
-  const net = NETWORKS[mode] ?? null; // gas, pluvial, calefacción
+  const net = LAYERS[mode] ?? null; // gas, pluvial, calefacción, estructura
   if (net) entities.push(...net.entities(level));
   for (const r of analysis.rooms) {
     const lines = mode === 'electrico' || mode === 'sanitario' || mode === 'replanteo' || net ? [r.name || 'Ambiente'] : [r.name || 'Ambiente', m2(r.area), ...(r.rect ? [`${fmt(r.bbox.w)} x ${fmt(r.bbox.h)}`] : [])];

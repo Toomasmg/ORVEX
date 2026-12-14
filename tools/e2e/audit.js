@@ -119,7 +119,7 @@
   // ---- CAPAS INSTALACIONES ----
   q('#h-tabs [data-tab="layers"]').click(); await wait(30);
   const lay = all('#h-layers .st-layer-name');
-  ok('capas listadas (plano, eléctrica, sanitaria, gas, pluvial, calefacción)', lay.length === 6, lay.map((b) => b.textContent).join(' | '));
+  ok('capas listadas (plano, eléctrica, sanitaria, gas, pluvial, calefacción, estructura)', lay.length === 7, lay.map((b) => b.textContent).join(' | '));
   lay[1].click(); await wait(60);
   ok('capa eléctrica activa', hs.layer === 'electric');
   const eTools = all('#h-tools [data-tool]').map((b) => b.dataset.tool);
@@ -233,7 +233,7 @@
   ok('el diálogo se cierra', !q('#about-dlg').open);
 
   // ---- GAS, PLUVIAL Y CALEFACCIÓN ----
-  ok('hay 5 capas de instalación además del plano', all('#h-layers .st-layer-name').length === 6, String(all('#h-layers .st-layer-name').length));
+  ok('hay 6 capas de instalación además del plano', all('#h-layers .st-layer-name').length === 7, String(all('#h-layers .st-layer-name').length));
   all('#h-layers .st-layer-name')[3].click(); await wait(80);
   ok('capa de gas activa con su panel de revisión', hs.layer === 'gas' && !q('#h-net').hidden && /Todavía no hay artefactos a gas/.test(q('#h-nchecks').textContent), q('#h-nchecks').textContent.slice(0, 60));
   { const gTools = all('#h-tools [data-tool]').map((b) => b.dataset.tool); ok('herramientas de gas', ['medidor', 'cocina', 'calefon', 'estufa'].every((t) => gTools.includes(t)), gTools.join());
@@ -244,6 +244,12 @@
   ok('capa pluvial con su revisión', hs.layer === 'pluvial' && /bajada|desagües/.test(q('#h-nchecks').textContent), q('#h-nchecks').textContent.slice(0, 80));
   all('#h-layers .st-layer-name')[5].click(); await wait(80);
   ok('capa de calefacción con su revisión', hs.layer === 'heating' && /calefacción|caldera/i.test(q('#h-nchecks').textContent), q('#h-nchecks').textContent.slice(0, 80));
+  all('#h-layers .st-layer-name')[6].click(); await wait(80);
+  { const btn = [...document.querySelectorAll('#h-nextra button')].find((b) => /Sugerir columnas/.test(b.textContent));
+    ok('capa de estructura con su botón de sugerencia', hs.layer === 'structure' && !!btn && /Todavía no hay columnas/.test(q('#h-nchecks').textContent), q('#h-nchecks').textContent.slice(0, 80));
+    btn.click(); await wait(150);
+    ok('se sugieren columnas y se calcula el hormigón', hs.house.levels[hs.level].structure.points.length >= 4 && /Hormigón total/.test(q('#h-ncompute').textContent) && /Acero/.test(q('#h-ncompute').textContent), q('#h-ncompute').textContent.slice(0, 120));
+    { const aL = (await import('/house/rooms.js')).analyzeLevel; ok('la estructura entra en el presupuesto', (await import('/estimate/model.js')).estimateLines(hs.house, hs.house.levels.map((l) => aL(l))).some((g) => g.name === 'Estructura de hormigón')); } }
   all('#h-layers .st-layer-name')[0].click(); await wait(80);
   ok('el plano exporta la hoja de gas', (await import('/documents/sheets.js')).listSheets(hs.house).some((x) => x.id === 'gas:0'));
   // ---- 3D ----

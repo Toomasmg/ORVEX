@@ -146,3 +146,15 @@ Los muebles (`app/furniture/`) y las cotas manuales (`app/dims/`) son *elementos
 - El contenido pesado (imagen reducida a JPEG ≤ 1800 px, o las líneas del DXF) vive en `assets.js`, **fuera del historial** de deshacer, en localStorage; viaja dentro del archivo `.orvexcasa` (campo `assets`) y se valida al abrir (solo JPEG/PNG en base64 o números).
 - `import.js`: lector de DXF de texto (LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC; unidades por `$INSUNITS`) y reductor de imágenes.
 - Calibrar = dos puntos + distancia real; el primer punto queda quieto (`calibrate`). El fondo no se imprime ni se exporta.
+
+## Instalaciones por redes (`app/installations/network.js`)
+Gas, calefacción y desagüe pluvial se crean con `defineNetwork(config)`: la config declara tipos de punto, redes (color, capa DXF), diámetros y `check`; la fábrica entrega modelo (extensión de nivel), recorrido sugerido, cómputo, dibujo y entidades de exportación. Para sumar otra red alcanza con un archivo `model.js` con su config y agregarla a `NETWORKS` en `registry.js`: aparece sola en la lista de capas, el panel, la exportación, las hojas del documento y el presupuesto. La sanitaria y la eléctrica siguen con su código propio.
+
+## Estructura (`app/structure/`)
+`model.js` (columnas como puntos del nivel + criterios `house.structure`: fundación, espesor de losa, suelo), `compute.js` (hormigón, acero, cemento, arena, piedra y zapatas; las cuantías son constantes con nombre) y `layer.js` (verificaciones, dibujo y botones de la capa). Los encadenados no se dibujan a mano: van sobre todos los muros. Es un pre-dimensionado para presupuestar, no un cálculo estructural.
+
+## Asistente y proyectos guardados
+`app/house/generate.js` arma una casa desde un programa (dormitorios, baños, terreno, calle) con reglas, sin IA; `app/projects/houses.js` guarda hasta 30 casas en el almacenamiento local como archivos `.orvexcasa`. La interfaz está en `app/house/ui/wizard.js`.
+
+## Techos complejos y terreno en pendiente
+`roof/geometry.js` suma el techo quebrado (mansarda), el alero de frentes independiente y las lucarnas (que solo entran con pendiente suficiente). `lot.slope` guarda la pendiente del terreno; `site/check.js#earthworks` estima excavación, relleno y muro de contención y el 3D inclina el terreno.

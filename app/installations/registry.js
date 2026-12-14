@@ -8,9 +8,12 @@ import { sanitarySvg, iconSvg as sanitaryIcon } from './sanitary/render.js';
 import { GAS } from './gas/model.js';
 import { PLUVIAL } from './pluvial/model.js';
 import { HEATING } from './heating/model.js';
+import { STRUCTURE } from '../structure/layer.js';
 
 /** Instalaciones por redes de cañerías hechas con la fábrica común (network.js): gas, pluvial, calefacción. */
 export const NETWORKS = { gas: GAS, pluvial: PLUVIAL, heating: HEATING };
+/** Capas de puntos con panel y plano propios: las redes más la estructura (que calcula distinto). */
+export const LAYERS = { ...NETWORKS, structure: STRUCTURE };
 
 export const INSTALLATIONS = {
   electric: {
@@ -62,6 +65,6 @@ export const INSTALLATIONS = {
   },
 };
 
-for (const n of Object.values(NETWORKS)) {
+for (const n of Object.values(LAYERS)) {
   INSTALLATIONS[n.key] = { key: n.key, label: n.label, types: n.types, toolKeys: n.toolKeys, hints: n.hints, points: n.points, add: n.add, move: n.move, remove: n.remove, snap: n.snap, overlay: n.overlay, icon: n.icon };
 }

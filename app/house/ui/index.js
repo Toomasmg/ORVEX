@@ -49,8 +49,8 @@ async function exportFile({ ext, filterName, mime, make, name }) {
 }
 
 // Qué plano se exporta según la capa que se está mirando.
-const MODE_OF = { arq: 'plano', electric: 'electrico', sanitary: 'sanitario', gas: 'gas', pluvial: 'pluvial', heating: 'heating' };
-const NAME_OF = { arq: 'casa', electric: 'electrico', sanitary: 'sanitario', gas: 'gas', pluvial: 'pluvial', heating: 'calefaccion' };
+const MODE_OF = { arq: 'plano', electric: 'electrico', sanitary: 'sanitario', gas: 'gas', pluvial: 'pluvial', heating: 'heating', structure: 'structure' };
+const NAME_OF = { arq: 'casa', electric: 'electrico', sanitary: 'sanitario', gas: 'gas', pluvial: 'pluvial', heating: 'calefaccion', structure: 'estructura' };
 const analysesOfHouse = () => hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
 const drawing = (mode = MODE_OF[hs.layer]) => buildHouseDrawing({ level: level(), analysis: hs.analysis, mode, house: hs.house });
 
