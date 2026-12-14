@@ -83,6 +83,7 @@ const DETAILS = {
 };
 
 // Qué detalle lleva cada mueble.
+/** @type {[(p: any) => any, string][]} */
 const DETAIL_OF = [
   [(p) => p.id === 'sofaL', 'sofaL'],
   [(p) => p.id.startsWith('sofa'), 'sofa'],

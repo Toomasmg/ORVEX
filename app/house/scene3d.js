@@ -64,7 +64,7 @@ function roofGroup(house, mat) {
 
 /**
  * @param cut  corta todos los muros a 1,10 m para ver el interior (y no dibuja el techo)
- * @returns { root, roof, center:[x,y,z] m, radius m, sun, hemi, setSunTime(t), dispose() }
+ * @returns `{ root, roof, center:[x,y,z] m, radius m, sun, hemi, setSunTime(t), dispose() }`
  *   root = todo lo que se dibuja; roof = el techo (se puede ocultar); sun = luz con sombras.
  */
 export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
@@ -141,7 +141,7 @@ export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
   Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.5, far: radius * 8 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
-  sun.target.position.set(...center);
+  sun.target.position.fromArray(center);
   root.add(hemi, sun, sun.target);
   const setSunTime = (t) => {
     const d = sunDirection(t);
@@ -151,6 +151,6 @@ export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
   };
   setSunTime(0.5);
 
-  const dispose = () => root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  const dispose = () => root.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
   return { root, roof, center, radius, sun, hemi, setSunTime, dispose };
 }

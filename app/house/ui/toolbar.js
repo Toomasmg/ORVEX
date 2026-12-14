@@ -40,6 +40,7 @@ function drawTools() {
   }));
 }
 
+/** @type {{key: string, label: string, fixed?: boolean}[]} */
 const LAYER_ROWS = [{ key: 'arq', label: 'Plano (muros, aberturas, escaleras)', fixed: true }, ...Object.values(INSTALLATIONS).map((l) => ({ key: l.key, label: l.label }))];
 const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';

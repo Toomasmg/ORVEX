@@ -67,7 +67,7 @@ function showNotch(on) {
   $('#l-shape').setAttribute('aria-expanded', String(on));
   $('#l-fields').hidden = !on;
   // Los campos ocultos se deshabilitan para que no bloqueen el envío del formulario.
-  ['#nw', '#nl', '#corners input'].forEach((sel) => document.querySelectorAll(sel).forEach((el) => { el.disabled = !on; }));
+  ['#nw', '#nl', '#corners input'].forEach((sel) => document.querySelectorAll(sel).forEach((el) => { /** @type {HTMLInputElement} */ (el).disabled = !on; }));
 }
 
 // `room` viene validado (sanitizeConfig); medidas en cm.

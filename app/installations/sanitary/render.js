@@ -50,7 +50,7 @@ export const iconSvg = (type) => `<svg viewBox="0 0 40 40" aria-hidden="true">${
  * @param level  nivel con su capa `sanitary`
  * @param px     cm por píxel
  * @param sel    Set con los ids de los puntos elegidos
- * @param ghost  { type, x, y } de vista previa o null
+ * @param ghost  `{ type, x, y } de vista previa o null`
  */
 export function sanitarySvg({ level, px, sel = new Set(), ghost = null }) {
   const out = [];

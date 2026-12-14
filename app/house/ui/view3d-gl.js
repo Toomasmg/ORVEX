@@ -12,6 +12,7 @@ const ORBIT_DEFAULT = { yaw: (35 * Math.PI) / 180, pitch: (30 * Math.PI) / 180 }
 const WALK_SPEED = 150; // cm por segundo
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+/** @param {HTMLElement} container  @param {{ onWalkChange?: (on: boolean) => void, compass?: HTMLElement|null }} [opts] */
 export function createGlView(container, { onWalkChange = () => {}, compass = null } = {}) {
   let renderer;
   try {
@@ -35,7 +36,7 @@ export function createGlView(container, { onWalkChange = () => {}, compass = nul
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 800);
   camera.rotation.order = 'YXZ';
 
-  const o = { ...ORBIT_DEFAULT, dist: 10, target: new THREE.Vector3() };
+  const o = { ...ORBIT_DEFAULT, dist: 10, target: new THREE.Vector3(), fitted: false };
   const opts = { roof: true, cut: false, sun: 0.45 };
   let built = null, world = null, dirty = true, frame = 0, walking = false, last = 0;
   const walk = { x: 0, y: 0, z: 0, eye: EYE, yaw: 0, pitch: 0 };
@@ -55,7 +56,7 @@ export function createGlView(container, { onWalkChange = () => {}, compass = nul
 
   function fitOrbit(reset) {
     if (!built) return;
-    o.target.set(...built.center);
+    o.target.fromArray(built.center);
     if (reset || !o.fitted) { o.dist = built.radius * 3.3; o.fitted = true; }
   }
 

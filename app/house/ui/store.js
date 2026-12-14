@@ -41,7 +41,7 @@ function reanalyze() {
 let saveTimer = 0;
 function scheduleSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => saveHouse(hs.house), SAVE_DELAY_MS);
+  saveTimer = /** @type {any} */ (setTimeout)(() => saveHouse(hs.house), SAVE_DELAY_MS);
 }
 
 function changed() {

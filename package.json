@@ -8,9 +8,14 @@
     "start": "node serve.mjs",
     "test": "node --test test/*.test.js",
     "desktop:dev": "tauri dev",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "typecheck": "tsc -p .",
+    "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2"
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2"
   }
 }

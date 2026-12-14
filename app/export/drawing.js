@@ -33,7 +33,9 @@ export function ascii(s) {
 }
 
 const rectPts = ({ x, y, w, h }) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+/** @returns {Record<string, any>} */
 export const poly = (layer, pts, closed = false, extra = {}) => ({ kind: 'poly', layer, pts, closed, ...extra });
+/** @returns {Record<string, any>} */
 export const text = (layer, x, y, str, extra = {}) => ({ kind: 'text', layer, x, y, text: ascii(str), ...extra });
 const fmt = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
 

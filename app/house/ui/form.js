@@ -11,6 +11,7 @@ export function field(label, input) {
 }
 
 export const numberInput = (value, props = {}) => Object.assign(document.createElement('input'), { type: 'number', value, ...props });
+/** @param {string} text  @param {(e: MouseEvent) => void} [onclick] */
 export const small = (text, onclick) => el('button', { type: 'button', className: 'btn ghost small', text, onclick });
 
 export function selectInput(options, value) {

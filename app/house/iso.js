@@ -32,9 +32,9 @@ export function wallParts(wall, openings, top) {
 
 /**
  * Prismas de toda la casa (losas, escaleras, muros con sus huecos), en coordenadas del plano y en cm.
- * @param cutWall  (rect del muro) => true si ese muro se corta a la altura de CUT_HEIGHT para ver adentro
+ * @param {(rect: {x:number,y:number,w:number,h:number}) => boolean} [cutWall]  (rect del muro) => true si ese muro se corta a la altura de CUT_HEIGHT para ver adentro
  */
-export function houseBoxes(house, per, cutWall = () => false) {
+export function houseBoxes(house, per, cutWall = (_rect) => false) {
   const boxes = [];
   house.levels.forEach((level, i) => {
     const z = elevationOf(house, i);

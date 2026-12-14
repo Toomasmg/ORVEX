@@ -16,6 +16,7 @@ export function frontOf(S, anchor, id, gaps, ideal = 40) {
     const dc = g + piece.d / 2;
     const cx = f === 'E' ? edge + dc : f === 'W' ? edge - dc : anchor.cx;
     const cy = f === 'S' ? edge + dc : f === 'N' ? edge - dc : anchor.cy;
+    /** @type {any} */
     const c = { ...place(piece, cx, cy, f), key: String(g) };
     if (!hardOk(c, S)) continue;
     c.score = -Math.abs(g - ideal);

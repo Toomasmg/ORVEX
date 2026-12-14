@@ -55,6 +55,7 @@ export function makeSolver(cfg, seedIdx) {
       for (let t = seg.from + half; t <= seg.to - half + 0.01; t += STEP) ts.push(t);
       ts.push(seg.to - half);
       for (const t of ts) {
+        /** @type {any} */
         const c = { ...wallAnchor(piece, seg, t), wall: seg.wall, seg, t, key: seg.id };
         if (piece.side) c.zone = sideZone(c.body, seg.wall, piece.side);
         if (!hardOk(c, S)) continue;

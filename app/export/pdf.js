@@ -3,12 +3,14 @@
 import { LAYERS, ascii } from './drawing.js';
 
 const MM = 72 / 25.4; // puntos por milímetro
+/** @type {[string, number, number][]} */
 const PAPERS = [['A4', 210, 297], ['A3', 297, 420], ['A2', 420, 594]];
 export const SCALES = [20, 25, 50, 75, 100, 150, 200];
 const MARGIN = 14 * MM;
 const BLOCK = 24 * MM; // cuadro de rótulo al pie
 
 // Elige el papel más chico y la escala más grande en la que entra el dibujo, y su orientación.
+/** @param {{minX:number,minY:number,maxX:number,maxY:number}} bounds */
 export function choosePage(bounds) {
   const wCm = bounds.maxX - bounds.minX;
   const hCm = bounds.maxY - bounds.minY;

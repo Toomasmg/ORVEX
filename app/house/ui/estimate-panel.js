@@ -7,6 +7,7 @@ import { hs } from './store.js';
 import { field, numberInput, small } from './form.js';
 
 let analysesOf = () => [];
+/** @type {(opts: object) => unknown} */
 let exportFile = () => {};
 let settings = sanitizeEstimateSettings(null);
 let dirty = true;

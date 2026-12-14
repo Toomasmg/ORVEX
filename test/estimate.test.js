@@ -50,8 +50,8 @@ test('acabados: superficies de piso y de paredes (con las aberturas descontadas)
   for (const r of an.rooms) setFinish(h, l, an, r, { floor: 'ceramico', wall: 'pintura' });
   const fin = computeFinishes(h, per(h));
   assert.equal(fin.floors[0].key, 'ceramico');
-  assert.ok(Math.abs(fin.floors[0].m2 - an.rooms.reduce((s, r) => s + r.area, 0)) < 0.2);
-  const gross = an.rooms.reduce((s, r) => s + (r.perimeter / 100) * 2.4, 0);
+  assert.ok(Math.abs(fin.floors[0].m2 - an.rooms.map((r) => r.area).reduce((s, v) => s + v, 0)) < 0.2);
+  const gross = an.rooms.map((r) => (r.perimeter / 100) * 2.4).reduce((s, v) => s + v, 0);
   assert.ok(fin.walls[0].m2 < gross, 'las puertas y ventanas se descuentan');
   assert.ok(fin.walls[0].m2 > gross - 6);
   assert.deepEqual(fin.unassigned, { floorM2: 0, wallM2: 0 });

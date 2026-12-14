@@ -8,6 +8,7 @@ const MAX_PIECES = 40;
 const ROOM_CM = [150, 1200];
 const OPENING_WIDTH_CM = [50, 400];
 
+/** @param {unknown} v  @param {number[]} range  [mínimo, máximo] */
 const int = (v, [lo, hi]) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) && n >= lo && n <= hi ? n : null;

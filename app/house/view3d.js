@@ -47,6 +47,7 @@ function chunks(b) {
 }
 
 // Caras de una caja: normal hacia afuera (en el plano de la casa, y hacia el sur) y sus cuatro esquinas.
+/** @returns {any[]} */
 function facesOf(b) {
   const { x0, x1, y0, y1, z0, z1 } = b;
   return [
@@ -61,8 +62,8 @@ function facesOf(b) {
 /**
  * @param house    la casa
  * @param analyses análisis de cada nivel (opcional)
- * @param opts     { yaw, pitch, cut } — cut: corta a 1,10 m los muros del lado de la cámara para ver el interior
- * @returns { faces: {pts:[[sx,sy]...], color}[], radius, center }  sx hacia la derecha y sy hacia arriba, en cm
+ * @param opts     `{ yaw, pitch, cut } — cut: corta a 1,10 m los muros del lado de la cámara para ver el interior`
+ * @returns `{ faces: {pts:[[sx,sy]...], color}[], radius, center }  sx hacia la derecha y sy hacia arriba, en cm`
  */
 export function projectScene(house, analyses, { yaw = DEFAULT_VIEW.yaw, pitch = DEFAULT_VIEW.pitch, cut = true, roof = true } = {}) {
   const per = house.levels.map((l, i) => analyses?.[i] ?? analyzeLevel(l));
@@ -74,6 +75,7 @@ export function projectScene(house, analyses, { yaw = DEFAULT_VIEW.yaw, pitch = 
   const center = [(x0 + x1) / 2, -(y0 + y1) / 2, height / 2]; // en coordenadas del mundo (y hacia el norte)
   const radius = Math.hypot(x1 - x0, y1 - y0, height) / 2;
   const { c, r, u } = viewVectors(yaw, pitch);
+  /** @param {number[]} p */
   const toWorld = ([x, y, z]) => [x - center[0], -y - center[1], z - center[2]];
   const cutWall = (rect) => {
     const w = toWorld([rect.x + rect.w / 2, rect.y + rect.h / 2, 0]);

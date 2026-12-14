@@ -41,7 +41,7 @@ test('una casa cerrada con un tabique tiene dos ambientes con la superficie desc
   assert.ok(Math.abs(big.bbox.w - 477.5) <= 2.5 && Math.abs(big.bbox.h - 570) <= 2.5);
   // cubierta total = 8,30 × 6,30 = 52,29 m² (con los muros)
   assert.ok(Math.abs(a.coveredM2 - 52.29) < 0.15, `cubierta ${a.coveredM2}`);
-  const footprint = a.footprint.reduce((s, r) => s + (r.w * r.h) / 10000, 0);
+  const footprint = a.footprint.map((r) => (r.w * r.h) / 10000).reduce((s, v) => s + v, 0);
   assert.ok(Math.abs(footprint - a.coveredM2) < 0.01);
 });
 

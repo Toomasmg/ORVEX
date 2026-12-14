@@ -22,7 +22,7 @@ function openingsM2(level, analysis, room) {
 }
 
 /**
- * @returns { floors: [{key,label,m2}], walls: [{key,label,m2}], unassigned: { floorM2, wallM2 } }
+ * @returns `{ floors: [{key,label,m2}], walls: [{key,label,m2}], unassigned: { floorM2, wallM2 } }`
  */
 export function computeFinishes(house, analyses) {
   const floors = new Map(), walls = new Map();

@@ -8,6 +8,7 @@ import { notchRect, openingRect, overlap } from './engine/geometry.js';
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const has = (t, re) => re.test(t);
 
+/** @type {[string, RegExp][]} */
 const USE_WORDS = [
   ['lavadero', /\blavadero\b/],
   ['bano', /\bbanos?\b|\btoilette?\b/],
@@ -86,6 +87,7 @@ const negated = (t, re) => {
   return /\bsin\s+(?:\w+\s+)?$|\bno\s+(?:quiero|necesito|hace falta)\s+(?:\w+\s+)?$/.test(before);
 };
 
+/** @type {[string, RegExp][]} */
 const STYLE_WORDS = [
   ['nordico', /\bnordic|\bescandinav|\bclaro\b|\bluminos/],
   ['moderno', /\bmoderno|\bminimalista|\bcontemporane/],

@@ -6,7 +6,7 @@ export function hideContextMenu() {
   if (m) m.hidden = true;
 }
 
-/** @param ctx { count, hasStair, canPaste, actions: { duplicateSelected, copySelected, ... } } */
+/** @param ctx `{ count, hasStair, canPaste, actions: { duplicateSelected, copySelected, ... } }` */
 export function showContextMenu(x, y, { count, hasStair, canPaste, actions }) {
   const m = $('#st-menu');
   const rows = [];
@@ -25,4 +25,4 @@ export function showContextMenu(x, y, { count, hasStair, canPaste, actions }) {
   m.style.top = `${Math.max(4, Math.min(y, innerHeight - height - 4))}px`;
 }
 
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('#st-menu')) hideContextMenu(); });
+document.addEventListener('pointerdown', (e) => { if (!/** @type {Element} */ (e.target).closest?.('#st-menu')) hideContextMenu(); });

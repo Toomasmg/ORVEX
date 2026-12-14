@@ -17,6 +17,7 @@ function symbol(p) {
       return [poly(L, circle(x, y, R * 0.6), true), poly(L, [[x, y - R * 0.6], [x + R * 0.9, y - R * 1.5]])];
     case 'toma':
     case 'toma20': {
+      /** @type {Record<string, any>[]} */
       const out = [poly(L, circle(x, y, R * 0.8), true), poly(L, [[x - R * 0.5, y], [x + R * 0.5, y]]), poly(L, [[x, y - R * 0.5], [x, y + R * 0.5]])];
       if (p.type === 'toma20') out.push({ kind: 'text', layer: L, x, y: y + R * 2.2, text: '20A', size: 7, align: 'c' });
       return out;

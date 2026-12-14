@@ -7,6 +7,7 @@ let gl = null;
 
 export const hasGl = () => gl != null;
 
+/** @param {{ onWalkChange?: (on: boolean) => void }} [opts] */
 export function initView3d({ onWalkChange } = {}) {
   gl = createGlView($('#h-iso'), { onWalkChange, compass: $('#h-compass') });
   if (!gl) canvasView.initView3d();

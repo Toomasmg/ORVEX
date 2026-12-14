@@ -1,7 +1,7 @@
 // Adaptador de plataforma: lo que cambia entre la app de escritorio (Tauri) y el navegador de desarrollo.
 // El resto del código no pregunta dónde corre; solo usa estas funciones.
 
-const tauri = () => window.__TAURI__;
+const tauri = () => /** @type {any} */ (window).__TAURI__;
 
 export const isDesktop = () => Boolean(tauri()?.dialog && tauri()?.fs);
 

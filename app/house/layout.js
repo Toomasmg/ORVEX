@@ -13,7 +13,7 @@ export function alpha(i) {
 const merge = (list) => [...new Set(list)].sort((p, q) => p - q).reduce((acc, v) => (acc.length && v - acc.at(-1) <= MERGE ? acc : [...acc, v]), []);
 
 /**
- * @returns {{ xs: {pos:number,label:string}[], ys: {pos:number,label:string}[], openings: object[] }}
+ * @returns {{ xs: {pos:number,label:string}[], ys: {pos:number,label:string}[], openings: any[] }}
  *   xs = ejes verticales (letras, de izquierda a derecha); ys = ejes horizontales (números, de arriba hacia abajo).
  *   Cada abertura trae `tag` (P1, V1…), el eje de referencia más cercano `ref` y su distancia `from` (cm) hasta el borde cercano.
  */

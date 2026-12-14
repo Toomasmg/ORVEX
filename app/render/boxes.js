@@ -53,7 +53,7 @@ export function sortBoxes(boxes) {
 /**
  * Dibuja las cajas en SVG.
  * @param boxes   cajas en coordenadas del plano
- * @param size    { W, L } tamaño del plano (para girar la vista)
+ * @param size    `{ W, L } tamaño del plano (para girar la vista)`
  * @param rot     vista 0..3
  * @param ground  polígonos del suelo [[x,y],...] en coordenadas del plano, con su color: { pts, color }
  */

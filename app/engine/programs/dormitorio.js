@@ -23,6 +23,7 @@ export function programDormitorio(cfg, S) {
     let n = 0;
     for (const dir of order) {
       const t = bed.t + dir * (bed.piece.w / 2 + 3 + mesa.w / 2);
+      /** @type {any} */
       const c = { ...wallAnchor(mesa, bed.seg, t), wall: bed.wall, seg: bed.seg, t, key: String(dir), score: 5 };
       if (mesa.side) c.zone = sideZone(c.body, bed.wall, mesa.side);
       if (hardOk(c, S)) { S.placed.push(c); S.score += 5; n++; }

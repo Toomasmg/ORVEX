@@ -1,5 +1,7 @@
 // Helpers de DOM compartidos por los módulos de interfaz.
+/** @param {string} sel  @param {ParentNode} [root]  @returns {any} el elemento (la interfaz lo usa como input, botón, etc. según el id) */
 export const $ = (sel, root = document) => root.querySelector(sel);
+/** @param {string} sel  @param {ParentNode} [root]  @returns {any[]} */
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 export const nf = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
@@ -8,6 +10,7 @@ export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)')
 export const isNarrow = () => matchMedia('(max-width: 63.99rem)').matches;
 
 // Crea un elemento sin pasar por innerHTML: el texto siempre se inserta como texto.
+/** @param {string} tag  @param {Record<string, any>} [props]  @param {...(Node|string)} children  @returns {any} */
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   const { text, ...rest } = props;
