@@ -97,3 +97,10 @@ Las pruebas con la aplicación real se hacen con una variante de `tauri build` q
 - `house/quantities.js`: obra gruesa (muros netos de aberturas, revoque en dos caras, ladrillos con 10 % de desperdicio, aberturas, pisos, escaleras). Los rendimientos son criterios de ORVEX, no una norma.
 - `house/view3d.js` (sin DOM): cámara ortográfica orbital; devuelve caras proyectadas y ordenadas de atrás hacia adelante (nivel por nivel, pisos primero, cajas partidas en trozos de 1,2 m para que el orden sea correcto). `house/ui/view3d.js` pinta en `<canvas>` y maneja el mouse (girar, Shift = mover, rueda = zoom). No se usan librerías: la política de contenido de la app sigue siendo estricta.
 - Si más adelante hace falta iluminación real, sombras o recorrido en primera persona, ahí conviene pasar a Three.js empaquetado localmente; la geometría (`houseBoxes`) ya está separada del dibujo.
+
+### Terreno y techo
+
+- `house/model.js` ahora admite datos de toda la casa (`registerHouseExtension`), igual que las capas por nivel: `site/model.js` registra `house.lot` y `roof/model.js` registra `house.roof`. Ambos se validan al abrir un archivo y viajan en el historial de deshacer sin código extra.
+- `site/`: terreno con retiros (frente, fondo y laterales según de qué lado está la calle), verificación (`check.js`: invasión de retiros, salirse del lote, FOS y FOT con los máximos que cargue el usuario), dibujo en el plano (`render.js`) y plano de implantación (`export.js`). Los retiros iniciales son de ejemplo: los valores reales los fija cada municipio.
+- `roof/`: techo plano, a un agua, a dos aguas y a cuatro aguas sobre el último nivel (`geometry.js` devuelve caras 3D, superficie inclinada y alturas). La vista 3D lo dibuja y el cómputo suma su cubierta.
+- `test/syntax.test.js` compila todos los archivos de `app/`: los módulos de la interfaz no se importan en los tests y un error de sintaxis pasaba sin avisar.

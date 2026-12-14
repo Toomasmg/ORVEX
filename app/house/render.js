@@ -1,6 +1,7 @@
 // Dibujo 2D de una planta de casa como SVG (para el editor). `px` = cm de plano por píxel de pantalla,
 // así los textos, manijas y líneas guía mantienen su tamaño al acercar o alejar.
 import { esc, r1, fmtM } from '../render/format.js';
+import { lotSvg } from '../site/render.js';
 import { INK, WALL, SOFT, PAPER, ACCENT } from '../render/theme.js';
 import { wallRect } from './rooms.js';
 import { openingGeometry, wallLength } from './model.js';
@@ -97,8 +98,8 @@ function wallDim(w, px) {
  * @param px         cm por píxel
  * @param ui         { sel: {type,id}|null, draft: {x1,y1,x2,y2,thick}|null, ghostOpening: {...}|null, handles: bool }
  */
-export function renderHouse({ level, below, analysis, view, px, ui = {} }) {
-  const out = [`<rect x="${r1(view.x)}" y="${r1(view.y)}" width="${r1(view.w)}" height="${r1(view.h)}" fill="${PAPER}"/>`, gridSvg(view, px)];
+export function renderHouse({ level, below, analysis, view, px, ui = {}, lot = null, lotDist = null }) {
+  const out = [`<rect x="${r1(view.x)}" y="${r1(view.y)}" width="${r1(view.w)}" height="${r1(view.h)}" fill="${PAPER}"/>`, gridSvg(view, px), lotSvg(lot, px, lotDist)];
   if (below) out.push(`<g fill="${GHOST}" opacity="0.55">${below.walls.map((w) => `<rect ${rectAttrs(wallRect(w))}/>`).join('')}</g>`);
   out.push(`<g fill="${FLOOR}">${analysis.footprint.map((r) => `<rect ${rectAttrs(r)}/>`).join('')}</g>`);
 

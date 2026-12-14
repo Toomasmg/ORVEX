@@ -17,6 +17,8 @@ export const LAYERS = {
   SAN_CLOACA: { dxf: 6, rgb: [0.47, 0.2, 0.04], width: 1.1, dash: true },
   ELEC_PUNTOS: { dxf: 1, rgb: [0.8, 0.1, 0.1], width: 0.9 },
   ELEC_CANALIZACION: { dxf: 1, rgb: [0.8, 0.1, 0.1], width: 0.6, dash: true },
+  TERRENO: { dxf: 3, rgb: [0.37, 0.54, 0.24], width: 1, },
+  RETIRO: { dxf: 5, rgb: [0.15, 0.39, 0.92], width: 0.6, dash: true },
   REPLANTEO: { dxf: 4, rgb: [0.62, 0.18, 0.5], width: 0.4, dash: true },
   COTAS: { dxf: 1, rgb: [0.4, 0.4, 0.4], width: 0.5 },
   TEXTOS: { dxf: 2, rgb: [0.1, 0.1, 0.12], width: 0.5 },
@@ -31,8 +33,8 @@ export function ascii(s) {
 }
 
 const rectPts = ({ x, y, w, h }) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-const poly = (layer, pts, closed = false, extra = {}) => ({ kind: 'poly', layer, pts, closed, ...extra });
-const text = (layer, x, y, str, extra = {}) => ({ kind: 'text', layer, x, y, text: ascii(str), ...extra });
+export const poly = (layer, pts, closed = false, extra = {}) => ({ kind: 'poly', layer, pts, closed, ...extra });
+export const text = (layer, x, y, str, extra = {}) => ({ kind: 'text', layer, x, y, text: ascii(str), ...extra });
 const fmt = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
 
 // Extremos A y B de una abertura sobre su pared y la normal n hacia adentro del ambiente.

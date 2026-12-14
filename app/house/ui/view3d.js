@@ -5,7 +5,7 @@ import { hs } from './store.js';
 import { analyzeLevel } from '../rooms.js';
 import { projectScene, viewVectors, clampPitch, DEFAULT_VIEW } from '../view3d.js';
 
-const view = { ...DEFAULT_VIEW, zoom: 1, px: 0, py: 0, cut: true };
+const view = { ...DEFAULT_VIEW, zoom: 1, px: 0, py: 0, cut: true, roof: true };
 const PAPER = '#f4f1ea';
 let canvas = null;
 let pending = 0;
@@ -19,6 +19,12 @@ export function toggleCut3d() {
   view.cut = !view.cut;
   draw3d();
   return view.cut;
+}
+
+export function toggleRoof3d() {
+  view.roof = !view.roof;
+  draw3d();
+  return view.roof;
 }
 
 // Se pide un cuadro y se dibuja una sola vez por cuadro aunque lleguen muchos eventos del mouse.

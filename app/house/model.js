@@ -1,7 +1,7 @@
 // Modelo de una casa: niveles con muros rectos (horizontales o verticales), aberturas y rótulos.
 // Todo en cm, origen arriba a la izquierda. Sin DOM: lo usan el editor, el 3D, la exportación y los tests.
 //
-//   house  = { seq, levels: [level] }
+//   house  = { seq, levels: [level], ...datos de la casa (lot, roof…) }
 //   level  = { id, name, height, walls: [wall], openings: [opening], labels: [{ id, x, y, text }], stairs: [stair], ...capas }
 //   wall   = { id, x1, y1, x2, y2, thick }          (x1 <= x2, y1 <= y2: siempre normalizado)
 //   stair  = { id, x, y, w, h, dir }                (rectángulo en planta; dir = hacia dónde se sube: N|S|E|W)
@@ -27,6 +27,11 @@ const EXTENSIONS = [];
 export function registerLevelExtension(ext) {
   if (!EXTENSIONS.some((e) => e.key === ext.key)) EXTENSIONS.push(ext);
 }
+// Datos de toda la casa que agregan otros dominios (terreno, techo…): { key, empty(), sanitize(raw, { house, num }) }.
+const HOUSE_EXTENSIONS = [];
+export function registerHouseExtension(ext) {
+  if (!HOUSE_EXTENSIONS.some((e) => e.key === ext.key)) HOUSE_EXTENSIONS.push(ext);
+}
 const SNAP_OPENING = 5;
 
 const num = (v, lo, hi) => {
@@ -47,6 +52,7 @@ export function newLevel(house, name = 'Planta baja') {
 export function newHouse() {
   const house = { seq: 0, levels: [] };
   house.levels.push(newLevel(house));
+  for (const ext of HOUSE_EXTENSIONS) house[ext.key] = ext.empty();
   return house;
 }
 
@@ -251,6 +257,7 @@ export function sanitizeHouse(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.levels) || !raw.levels.length) return null;
   const house = { seq: 0, levels: [] };
   for (const l of raw.levels.slice(0, LIMITS.levels)) house.levels.push(sanitizeLevel(l, house));
+  for (const ext of HOUSE_EXTENSIONS) house[ext.key] = ext.sanitize(raw[ext.key], { house, num });
   return house;
 }
 

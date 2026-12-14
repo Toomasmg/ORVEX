@@ -2,6 +2,7 @@
 // Elegir (clic, Shift, recuadro), mover, duplicar, copiar y pegar, borrar, girar, dibujar muros, poner aberturas,
 // escaleras, nombres y los puntos de cada instalación.
 import { $, say } from '../../ui/dom.js';
+import { siteDistances } from '../../site/check.js';
 import { on } from '../../state.js';
 import {
   GRID, addWall, resizeWall, placeOpening, nextId, isHoriz, addStair, STAIR_DEFAULT,
@@ -100,6 +101,7 @@ export function draw() {
   const box = hs.sel.length > 1 ? unionBounds(level(), hs.sel, active) : null;
   el.innerHTML = renderHouse({
     level: level(), below, analysis: hs.analysis, view: v, px,
+    lot: hs.house.lot ?? null, lotDist: siteDistances(hs.house),
     ui: {
       sel: active ? [] : hs.sel, draft, ghostOpening: ghost, ghostStair,
       cursor: ['wall', 'door', 'window'].includes(hs.tool) ? cursor : null,
@@ -112,8 +114,9 @@ export function draw() {
 }
 
 // Centra y acerca la vista para que entre toda la planta.
-export function fitView() {
-  const b = hs.analysis?.bounds;
+// Encuadra la casa, o el rectángulo que se pida (por ejemplo, todo el terreno).
+export function fitView(target = null) {
+  const b = target?.w ? target : hs.analysis?.bounds;
   const el = svg();
   const r = el.getBoundingClientRect();
   if (!r.width) return;
@@ -455,7 +458,7 @@ export function initCanvas() {
   new ResizeObserver(() => draw()).observe(el);
   $('#st-zoomin').addEventListener('click', () => zoomBy(1 / 1.25));
   $('#st-zoomout').addEventListener('click', () => zoomBy(1.25));
-  $('#h-fit').addEventListener('click', fitView);
+  $('#h-fit').addEventListener('click', () => fitView());
   on('house:changed', draw);
   on('house:selection', draw);
   on('house:view', draw);

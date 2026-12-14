@@ -195,7 +195,11 @@
           <button type="button" class="btn ghost" id="print">Imprimir o guardar PDF</button>
         </div>
 
-        <p class="disclaimer">Esquema orientativo. No apto para obra ni trámites; consultá a un profesional matriculado.</p>
+        <div class="st-panel" data-panel="site" hidden>
+        <section aria-label="Terreno"><h3>Terreno</h3><div id="h-lot" class="h-form"></div></section>
+        <section aria-label="Techo"><h3>Techo</h3><div id="h-roof" class="h-form"></div></section>
+      </div>
+      <p class="disclaimer">Esquema orientativo. No apto para obra ni trámites; consultá a un profesional matriculado.</p>
       </div>
     </section>
   </main>
@@ -218,6 +222,7 @@
       <div class="st-group st-right" role="group" aria-label="Vista y exportación">
         <button type="button" class="st-btn" id="h-3d" aria-pressed="false">Ver en 3D</button>
         <button type="button" class="st-btn" id="h-3dcut" aria-pressed="true" hidden title="Corta los muros del lado de la cámara para ver el interior">Cortar muros del frente</button>
+        <button type="button" class="st-btn" id="h-3droof" aria-pressed="true" hidden title="Muestra u oculta el techo">Techo</button>
         <button type="button" class="st-btn" id="h-3dreset" hidden title="Vuelve a la vista inicial (doble clic en la casa)">Vista inicial</button>
         <button type="button" class="st-btn" id="h-pdf" title="Plano a escala de la capa que estás viendo">Exportar PDF</button>
         <button type="button" class="st-btn" id="h-dxf" title="Dibujo para programas de CAD">Exportar DXF</button>
@@ -244,6 +249,7 @@
         <button type="button" role="tab" data-tab="layers" aria-selected="false">Capas</button>
         <button type="button" role="tab" data-tab="rooms" aria-selected="false">Ambientes</button>
         <button type="button" role="tab" data-tab="install" aria-selected="false">Revisión</button>
+        <button type="button" role="tab" data-tab="site" aria-selected="false">Terreno y techo</button>
       </div>
 
       <div class="st-panel" data-panel="props">

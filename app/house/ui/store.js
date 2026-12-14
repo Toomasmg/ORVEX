@@ -2,6 +2,8 @@
 // Es el único lugar donde viven; el resto se entera por eventos (house:changed, house:selection, house:view).
 import { newHouse, newLevel, sanitizeHouse } from '../model.js';
 import '../../installations/registry.js'; // registra las capas de instalaciones antes de leer ninguna casa
+import '../../site/model.js'; // y los datos de toda la casa: terreno
+import '../../roof/model.js'; // y techo
 import { analyzeLevel } from '../rooms.js';
 import { emit } from '../../state.js';
 import { loadHouse, saveHouse } from '../../storage.js';

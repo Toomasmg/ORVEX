@@ -16,18 +16,9 @@ import { hs, level, edit, one, toggleSnap, setLevel, undo, redo, nextLevel, remo
 import { removeSelected, duplicateSelected, rotateSelected } from './canvas.js';
 import { moveItems } from '../edit.js';
 import { showTab } from './toolbar.js';
+import { field, numberInput, small, metersToCm } from './form.js';
 
 const m2 = (v) => `${v.toFixed(1).replace('.', ',')} m²`;
-const metersToCm = (v) => Math.round(Number(v) * 100);
-
-function field(label, input) {
-  const id = `f${Math.random().toString(36).slice(2, 7)}`;
-  input.id = id;
-  return el('div', { className: 'field' }, el('label', { htmlFor: id, text: label }), input);
-}
-
-const numberInput = (value, props = {}) => Object.assign(document.createElement('input'), { type: 'number', value, ...props });
-const small = (text, onclick) => el('button', { type: 'button', className: 'btn ghost small', text, onclick });
 
 function notice(msg) {
   $('#h-hint').textContent = msg;
@@ -222,6 +213,7 @@ function drawQuant() {
     ...q.masonry.map((m) => `Ladrillo ${m.kind}: ~${m.units} u (${kg(m.netM2)} m²)`),
     ...q.openings.map((o) => `${o.count} × ${o.type === 'door' ? (o.count === 1 ? 'puerta' : 'puertas') : (o.count === 1 ? 'ventana' : 'ventanas')} de ${fmtM(o.width)} × ${fmtM(o.h)}`),
     `Pisos: ${kg(t.floorM2)} m² útiles · losa o cubierta: ${kg(t.slabM2)} m²`,
+    ...(t.roofM2 ? [`Techo: ${kg(t.roofM2)} m² de cubierta`] : []),
     ...(t.stairs ? [`Escaleras: ${t.stairs}`] : []),
   ];
   $('#h-quant').replaceChildren(...(t.wallLengthM ? lines : ['Dibujá muros y acá aparece el cómputo.']).map((x) => el('div', { text: x })));

@@ -2,6 +2,7 @@
 // Son cantidades orientativas para presupuestar: los coeficientes son criterios de ORVEX que hay que verificar con el proveedor.
 import { analyzeLevel } from './rooms.js';
 import { wallLength } from './model.js';
+import { roofGeometry } from '../roof/geometry.js';
 
 export const SLAB_CM = 20;
 export const WASTE = 0.1;
@@ -43,6 +44,7 @@ export function computeQuantities(house, analyses = null) {
     floorM2 += useful; slabM2 += an.coveredM2;
     levels.push({ name: level.name, wallLengthM: round1(lenM), wallNetM2: round1(netM2), floorM2: round1(useful), coveredM2: round1(an.coveredM2) });
   });
+  const roof = roofGeometry(house);
   const masonry = [...kinds.values()].map((r) => ({ kind: r.kind, lengthM: round1(r.lengthM), netM2: round1(r.netM2), units: Math.ceil(r.units * (1 + WASTE)) }));
   const netM2 = masonry.reduce((s, r) => s + r.netM2, 0);
   return {
@@ -54,6 +56,7 @@ export function computeQuantities(house, analyses = null) {
       plasterM2: round1(netM2 * 2), // revoque en las dos caras
       bricks: masonry.reduce((s, r) => s + r.units, 0),
       floorM2: round1(floorM2), slabM2: round1(slabM2), stairs: stairs.count,
+      roofM2: roof ? round1(roof.slopeM2) : 0,
       doors: [...openings.values()].filter((o) => o.type === 'door').reduce((s, o) => s + o.count, 0),
       windows: [...openings.values()].filter((o) => o.type === 'window').reduce((s, o) => s + o.count, 0),
     },

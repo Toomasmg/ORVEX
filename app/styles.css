@@ -368,6 +368,9 @@ body:has(.studio:not([hidden])) .site-head h1 img { height: 20px; width: auto; }
 
 .st-side { grid-area: side; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 0 0.9rem 0.9rem; background: var(--surface); border-inline-start: 1px solid var(--st-line); }
 .st-side h3 { margin: 0.75rem 0 0.35rem; font-size: 0.95rem; }
+.st-tabs { flex-wrap: wrap; }
+.h-form { display: grid; gap: 0.6rem; }
+.h-form .pair3 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .st-tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 2px; margin-inline: -0.9rem; padding: 0.4rem 0.9rem 0; background: var(--surface); border-block-end: 1px solid var(--st-line); }
 .st-tabs button { padding: 0.45rem 0.55rem; font: inherit; font-size: 0.8rem; color: var(--muted); background: transparent; border: 0; border-block-end: 2px solid transparent; cursor: pointer; }
 .st-tabs button[aria-selected="true"] { color: var(--ink); border-block-end-color: var(--accent); }

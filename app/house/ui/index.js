@@ -6,10 +6,12 @@ import { toPdf } from '../../export/pdf.js';
 import { toDxf } from '../../export/dxf.js';
 import { newHouse, houseToFileText, houseFromFileText } from '../model.js';
 import { buildHouseDrawing } from '../export.js';
+import { analyzeLevel } from '../rooms.js';
 import { hs, level, edit, initStore } from './store.js';
 import { initCanvas, draw, fitView } from './canvas.js';
 import { initPanel } from './panel.js';
-import { initView3d, draw3d, resetView3d, toggleCut3d } from './view3d.js';
+import { initView3d, draw3d, resetView3d, toggleCut3d, toggleRoof3d } from './view3d.js';
+import { initSitePanel } from './site-panel.js';
 import { initToolbar } from './toolbar.js';
 
 const stamp = () => level().name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'planta';
@@ -17,7 +19,7 @@ const stamp = () => level().name.toLowerCase().replace(/[^a-z0-9]+/g, '-').repla
 function sync3d() {
   $('#h-3d').setAttribute('aria-pressed', String(hs.is3d));
   $('#h-3d').textContent = hs.is3d ? 'Volver al plano 2D' : 'Ver en 3D';
-  $('#h-3dcut').hidden = $('#h-3dreset').hidden = !hs.is3d;
+  $('#h-3dcut').hidden = $('#h-3dreset').hidden = $('#h-3droof').hidden = !hs.is3d;
   $('.st-zoom').hidden = hs.is3d;
   $('#h-svg').hidden = hs.is3d;
   $('#h-iso').hidden = !hs.is3d;
@@ -37,6 +39,7 @@ async function exportFile({ ext, filterName, mime, make, name }) {
 // Qué plano se exporta según la capa que se está mirando.
 const MODE_OF = { arq: 'plano', electric: 'electrico', sanitary: 'sanitario' };
 const NAME_OF = { arq: 'casa', electric: 'electrico', sanitary: 'sanitario' };
+const analysesOfHouse = () => hs.house.levels.map((l, i) => (i === hs.level ? hs.analysis : analyzeLevel(l)));
 const drawing = (mode = MODE_OF[hs.layer]) => buildHouseDrawing({ level: level(), analysis: hs.analysis, mode, house: hs.house });
 
 function replaceHouse(next) {
@@ -64,6 +67,8 @@ export function initHouseUi() {
   initToolbar();
   $('#h-3d').addEventListener('click', () => { hs.is3d = !hs.is3d; sync3d(); });
   initView3d();
+  $('#h-3droof').addEventListener('click', () => $('#h-3droof').setAttribute('aria-pressed', String(toggleRoof3d())));
+  initSitePanel({ exportFile, drawing3d: () => analysesOfHouse() });
   $('#h-3dreset').addEventListener('click', resetView3d);
   $('#h-3dcut').addEventListener('click', () => $('#h-3dcut').setAttribute('aria-pressed', String(toggleCut3d())));
   $('#h-pdf').addEventListener('click', () => exportFile({
