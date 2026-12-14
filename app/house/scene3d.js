@@ -59,6 +59,21 @@ function slopedLot(l, slope, center, std) {
   return mesh;
 }
 
+// Prisma vertical sobre un cuadrilátero del plano (muros en diagonal o curvos), entre las alturas z0 y z1 (cm).
+function prismMesh(quad, z0, z1, material) {
+  const pos = [];
+  const P = (p, z) => [p[0] * M, z * M, p[1] * M];
+  const tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  const lo = quad.map((p) => P(p, z0)), hi = quad.map((p) => P(p, z1));
+  tri(hi[0], hi[1], hi[2]); tri(hi[0], hi[2], hi[3]); // tapa
+  tri(lo[0], lo[2], lo[1]); tri(lo[0], lo[3], lo[2]);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; tri(lo[i], lo[j], hi[j]); tri(lo[i], hi[j], hi[i]); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, material);
+}
+
 function roofGroup(house, mat) {
   const g = roofGeometry(house);
   const group = new THREE.Group();
@@ -100,7 +115,7 @@ export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
       const tex = floorTexture(b.floorKey);
       material = tex ? mat(`floor:${b.floorKey}`, () => new THREE.MeshStandardMaterial({ map: tex, roughness: b.floorKey === 'madera' ? 0.6 : 0.4 })) : std(b.color);
     }
-    const mesh = boxMesh(b, material);
+    const mesh = b.free ? prismMesh(b.free, b.z0, b.z1, material) : boxMesh(b, material); // los muros libres son prismas, no cajas
     if (b.floorKey && floorTexture(b.floorKey)) tileTopUv(mesh.geometry, b.x1 - b.x0, b.y1 - b.y0, TILE_CM[b.floorKey]);
     mesh.castShadow = !b.floor;
     mesh.receiveShadow = true;

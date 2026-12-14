@@ -8,6 +8,7 @@ import { floorColors } from '../../finishes/model.js';
 import { ELEMENTS } from '../elements.js';
 import { addFurniture } from '../../furniture/model.js';
 import { addDim, DEFAULT_OFF, MIN_DIM } from '../../dims/model.js';
+import { addFreeWall, MIN_LENGTH } from '../../freewalls/model.js';
 import { underlaySvg, patchUnderlay, KEY as UNDERLAY } from '../../underlay/model.js';
 import { getAsset } from '../../underlay/assets.js';
 import { on, emit } from '../../state.js';
@@ -41,6 +42,7 @@ let ghostStair = null;
 let ghostPoint = null;
 let ghostElement = null; // mueble de vista previa
 let dimDraft = null; // cota que se está midiendo (dos clics)
+let freeDraft = null; // muro libre que se está trazando: { x1, y1, x2, y2, sag, stage, curved }
 let cursor = null;
 let drag = null; // movimiento o estiramiento en curso
 let pan = null;
@@ -118,7 +120,7 @@ export function draw() {
     lot: hs.house.lot ?? null, lotDist: siteDistances(hs.house), floors: floorColors(level(), hs.analysis),
     ui: {
       sel: active ? [] : hs.sel, draft, ghostOpening: ghost, ghostStair,
-      ghostElement: dimDraft ? { type: 'dim', item: { id: 'g', ...dimDraft } } : ghostElement,
+      ghostElement: dimDraft ? { type: 'dim', item: { id: 'g', ...dimDraft } } : freeDraft ? { type: 'fwall', item: { id: 'g', thick: hs.thick, ...freeDraft } } : ghostElement,
       cursor: ['wall', 'door', 'window', 'dim'].includes(hs.tool) ? cursor : null,
       overlay: overlay + cutsSvg + calibSvg(px),
       selBox: box && { x: box.x - 6, y: box.y - 6, w: box.w + 12, h: box.h + 12 },
@@ -165,6 +167,8 @@ const HINTS = {
   furn: 'Elegí un mueble en el panel y hacé clic donde va. Con R lo girás. Después podés moverlo, girarlo o borrarlo como cualquier elemento.',
   calco: 'Arrastrá para mover el plano de fondo. Esc o Elegir cuando termines.',
   calib: 'Hacé clic en dos puntos del dibujo de fondo cuya distancia real conozcas; después escribila en el panel Capas.',
+  fwall: 'Muro en diagonal: hacé clic donde empieza y donde termina, en cualquier ángulo. Esc cancela. Por ahora no lleva puertas ni ventanas: esas van en muros rectos.',
+  arc: 'Muro curvo: clic donde empieza, clic donde termina y un tercer clic hacia el lado y hasta donde querés que se curve. Esc cancela. Después podés ajustar la curva en el panel.',
   dim: 'Hacé clic en el primer punto y en el segundo: la cota mide la distancia en línea recta. Esc cancela. Para pasarla al otro lado, elegila y apretá R.',
 };
 const calibSvg = (px) => (hs.calib?.length ? `<g pointer-events="none" stroke="#dc2626" fill="#dc2626" stroke-width="${Math.round(px * 15) / 10}">${hs.calib.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${Math.round(px * 50) / 10}"/>`).join('')}${hs.calib.length === 2 ? `<line x1="${hs.calib[0].x}" y1="${hs.calib[0].y}" x2="${hs.calib[1].x}" y2="${hs.calib[1].y}"/>` : ''}</g>` : '');
@@ -291,6 +295,21 @@ function clickFurniture(p) {
   if (id) say('Mueble colocado. Seguí haciendo clic para poner más, o elegí otra herramienta.');
 }
 
+// Muro libre: dos clics (diagonal) o tres (curvo: el tercero marca la flecha del arco).
+function clickFree(s, curved) {
+  if (!freeDraft) { freeDraft = { x1: s.x, y1: s.y, x2: s.x, y2: s.y, sag: 0, stage: 1, curved }; return; }
+  if (freeDraft.stage === 1) {
+    if (Math.hypot(s.x - freeDraft.x1, s.y - freeDraft.y1) < MIN_LENGTH) return;
+    freeDraft.x2 = s.x; freeDraft.y2 = s.y;
+    if (curved) { freeDraft.stage = 2; freeDraft.sag = Math.round(Math.hypot(s.x - freeDraft.x1, s.y - freeDraft.y1) / 5); return; }
+  }
+  const d = { ...freeDraft, thick: hs.thick };
+  let id = null;
+  edit((house, lvl) => { id = addFreeWall(house, lvl, d)?.id; return !!id; });
+  freeDraft = null;
+  if (id) { setTool('select'); select({ type: 'fwall', id }); }
+}
+
 function clickDim(s) {
   if (!dimDraft) { dimDraft = { x1: s.x, y1: s.y, x2: s.x, y2: s.y, off: DEFAULT_OFF }; return; }
   if (Math.hypot(s.x - dimDraft.x1, s.y - dimDraft.y1) < MIN_DIM) return;
@@ -387,6 +406,7 @@ function onDown(e) {
   else if (hs.tool === 'stair') clickStair(s);
   else if (hs.tool === 'furn') clickFurniture(snap(p, e));
   else if (hs.tool === 'dim') clickDim(s);
+  else if (hs.tool === 'fwall' || hs.tool === 'arc') clickFree(s, hs.tool === 'arc');
   else if (hs.tool === 'calco') startUnderlayMove(e, s);
   else if (hs.tool === 'calib') clickCalib(s);
   else if (isPointTool(hs.tool)) clickPoint(p);
@@ -427,6 +447,13 @@ function onMove(e) {
   }
   ghost = null; ghostStair = null; ghostPoint = null; ghostElement = null;
   if (dimDraft) { dimDraft.x2 = s.x; dimDraft.y2 = s.y; }
+  if (freeDraft?.stage === 1) { freeDraft.x2 = s.x; freeDraft.y2 = s.y; }
+  else if (freeDraft?.stage === 2) {
+    const c = Math.hypot(freeDraft.x2 - freeDraft.x1, freeDraft.y2 - freeDraft.y1) || 1;
+    const lx = (freeDraft.y2 - freeDraft.y1) / c, ly = -(freeDraft.x2 - freeDraft.x1) / c; // normal izquierda de la cuerda
+    const raw = (s.x - (freeDraft.x1 + freeDraft.x2) / 2) * lx + (s.y - (freeDraft.y1 + freeDraft.y2) / 2) * ly;
+    freeDraft.sag = Math.round(Math.max(-c / 2, Math.min(c / 2, raw)) / 5) * 5;
+  }
   if (!hs.locked[hs.layer]) {
     if (hs.tool === 'furn') ghostElement = { type: 'furn', item: { id: 'g', type: hs.furnType, x: s.x, y: s.y, rot: hs.furnRot } };
     if (hs.tool === 'stair') ghostStair = { id: 'g', x: s.x - STAIR_DEFAULT.w / 2, y: s.y - STAIR_DEFAULT.h / 2, ...STAIR_DEFAULT, dir: 'N' };
@@ -453,7 +480,7 @@ function onWheel(e) {
 function onContext(e) {
   e.preventDefault();
   if (draft) { endChain(); return; }
-  if (dimDraft) { dimDraft = null; draw(); return; }
+  if (dimDraft || freeDraft) { dimDraft = null; freeDraft = null; draw(); return; }
   const hit = hitTest(e.target);
   if (hit && !includes(hs.sel, hit)) select(hit);
   showContextMenu(e.clientX, e.clientY, {
@@ -466,7 +493,7 @@ function onContext(e) {
 
 /* ---------- Teclado ---------- */
 
-const ARQ_KEYS = { v: 'select', h: 'hand', m: 'wall', p: 'door', w: 'window', n: 'label', e: 'stair', f: 'furn', c: 'dim' };
+const ARQ_KEYS = { v: 'select', h: 'hand', d: 'fwall', u: 'arc', m: 'wall', p: 'door', w: 'window', n: 'label', e: 'stair', f: 'furn', c: 'dim' };
 const toolKey = (k) => (hs.layer === 'arq' ? ARQ_KEYS[k] : k === 'v' ? 'select' : k === 'h' ? 'hand' : inst().toolKeys[k]);
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
@@ -488,7 +515,7 @@ function onKey(e) {
   else if (mod && k === 'c') { e.preventDefault(); copySelected(); }
   else if (mod && k === 'v') { e.preventDefault(); pasteClipboard(); }
   else if (mod && k === 'd') { e.preventDefault(); duplicateSelected(); }
-  else if (e.key === 'Escape') { hideContextMenu(); if (dimDraft) { dimDraft = null; draw(); } else if (draft) endChain(); else select(null); }
+  else if (e.key === 'Escape') { hideContextMenu(); if (dimDraft || freeDraft) { dimDraft = null; freeDraft = null; draw(); } else if (draft) endChain(); else select(null); }
   else if (e.key === 'Delete' || e.key === 'Backspace') removeSelected();
   else if (ARROWS[e.key] && hs.sel.length) {
     e.preventDefault();
@@ -521,8 +548,8 @@ export function initCanvas() {
   on('house:changed', draw);
   on('house:selection', draw);
   on('house:view', draw);
-  on('house:tool', () => { draft = null; dimDraft = null; ghost = null; ghostStair = null; ghostPoint = null; ghostElement = null; setHint(); draw(); });
-  on('house:layer', () => { draft = null; dimDraft = null; ghostElement = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
+  on('house:tool', () => { draft = null; dimDraft = null; freeDraft = null; ghost = null; ghostStair = null; ghostPoint = null; ghostElement = null; setHint(); draw(); });
+  on('house:layer', () => { draft = null; dimDraft = null; freeDraft = null; ghostElement = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
   on('house:level', () => fitView());
   setHint();
 }

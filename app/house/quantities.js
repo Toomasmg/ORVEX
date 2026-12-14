@@ -2,6 +2,7 @@
 // Son cantidades orientativas para presupuestar: los coeficientes son criterios de ORVEX que hay que verificar con el proveedor.
 import { analyzeLevel } from './rooms.js';
 import { wallLength } from './model.js';
+import { lengthOf } from '../freewalls/geometry.js';
 import { roofGeometry } from '../roof/geometry.js';
 
 export const SLAB_CM = 20;
@@ -26,6 +27,15 @@ export function computeQuantities(house, analyses = null) {
       const len = wallLength(w) / 100;
       const cuts = level.openings.filter((o) => o.wall === w.id).reduce((s, o) => s + (o.width / 100) * (Math.min(o.h, top - o.sill) / 100), 0);
       const net = Math.max(0, len * (top / 100) - cuts);
+      lenM += len; netM2 += net;
+      const k = brickKind(w.thick);
+      const row = kinds.get(k) ?? { kind: k, netM2: 0, lengthM: 0 };
+      row.netM2 += net; row.lengthM += len;
+      row.units = (row.units ?? 0) + net * BRICKS_PER_M2 * leaves(w.thick);
+      kinds.set(k, row);
+    }
+    for (const w of level.freewalls ?? []) {
+      const len = lengthOf(w) / 100, net = len * (top / 100);
       lenM += len; netM2 += net;
       const k = brickKind(w.thick);
       const row = kinds.get(k) ?? { kind: k, netM2: 0, lengthM: 0 };

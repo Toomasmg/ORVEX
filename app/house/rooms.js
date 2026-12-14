@@ -2,6 +2,7 @@
 // se rellenan las zonas libres y cada zona cerrada es un ambiente. Las aberturas no cortan los muros:
 // una puerta comunica dos ambientes pero no los junta en uno.
 import { isHoriz } from './model.js';
+import { boundsOf, rasterize } from '../freewalls/geometry.js';
 
 export const CELL = 2.5; // cm por celda: las caras de los muros (múltiplos de 2,5) no caen justo en un centro
 const MIN_ROOM_M2 = 0.4;
@@ -15,8 +16,9 @@ export function wallRect(w) {
 }
 
 export function levelBounds(level) {
-  if (!level.walls.length) return null;
-  const rects = level.walls.map(wallRect);
+  const free = level.freewalls ?? [];
+  if (!level.walls.length && !free.length) return null;
+  const rects = [...level.walls.map(wallRect), ...free.map(boundsOf)];
   const x0 = Math.min(...rects.map((r) => r.x)), y0 = Math.min(...rects.map((r) => r.y));
   const x1 = Math.max(...rects.map((r) => r.x + r.w)), y1 = Math.max(...rects.map((r) => r.y + r.h));
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
@@ -65,6 +67,8 @@ export function analyzeLevel(level) {
     const r0 = Math.max(0, Math.ceil((r.y - oy) / CELL - 0.5)), r1 = Math.min(rows, Math.ceil((r.y + r.h - oy) / CELL - 0.5));
     for (let y = r0; y < r1; y++) grid.fill(-1, y * cols + c0, y * cols + c1);
   }
+
+  for (const w of level.freewalls ?? []) rasterize(w, grid, ox, oy, CELL, cols, rows);
 
   const zones = [];
   const stack = new Int32Array(cols * rows);

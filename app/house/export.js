@@ -7,6 +7,7 @@ import { dimGeometry } from '../dims/model.js';
 import { cutMarks } from '../documents/elevations.js';
 import { effectiveCuts } from '../documents/project.js';
 import { wallRect } from './rooms.js';
+import { outline } from '../freewalls/geometry.js';
 import { openingGeometry } from './model.js';
 import { buildLayout } from './layout.js';
 import { electricEntities, ELECTRIC_LEGEND } from '../installations/electric/export.js';
@@ -145,6 +146,7 @@ function layoutEntities(level, b) {
 export function buildHouseDrawing({ level, analysis, mode = 'plano', house = null }) {
   const entities = [];
   for (const w of level.walls) entities.push(poly('PAREDES', rectPts(wallRect(w)), true, { fill: true, fillColor: WALL_FILL }));
+  for (const w of level.freewalls ?? []) entities.push(poly('PAREDES', outline(w), true, { fill: true, fillColor: WALL_FILL }));
   const byId = new Map(level.walls.map((w) => [w.id, w]));
   for (const o of level.openings) {
     const w = byId.get(o.wall);

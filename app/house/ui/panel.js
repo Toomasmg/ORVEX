@@ -24,6 +24,8 @@ import { FLOORS, WALLS } from '../../finishes/catalog.js';
 import { ELEMENTS, listOf } from '../elements.js';
 import { FURNITURE } from '../../furniture/catalog.js';
 import { dimLength, KEY as DIMS } from '../../dims/model.js';
+import { patchFreeWall } from '../../freewalls/model.js';
+import { lengthOf, radiusOf, maxSag } from '../../freewalls/geometry.js';
 import { finishOf, setFinish } from '../../finishes/model.js';
 
 const m2 = (v) => `${v.toFixed(1).replace('.', ',')} m²`;
@@ -66,7 +68,7 @@ function positionRow() {
   return el('div', { className: 'pair' }, field(sel.type === 'wall' || sel.type === 'dim' ? 'Desde X (m)' : 'Posición X (m)', inputX), field(sel.type === 'wall' || sel.type === 'dim' ? 'Desde Y (m)' : 'Posición Y (m)', inputY));
 }
 
-const PLURAL = { wall: 'muros', opening: 'puertas y ventanas', label: 'nombres', stair: 'escaleras', point: 'puntos', furn: 'muebles', dim: 'cotas' };
+const PLURAL = { fwall: 'muros libres', wall: 'muros', opening: 'puertas y ventanas', label: 'nombres', stair: 'escaleras', point: 'puntos', furn: 'muebles', dim: 'cotas' };
 
 // Resumen cuando hay varios elementos elegidos: qué son y qué se puede hacer con todos juntos.
 function drawMultiple(box) {
@@ -97,6 +99,20 @@ function drawSelection() {
     if (one().type === 'furn') {
       const def = FURNITURE[element.type];
       nodes.push(el('h3', { text: def.label }), el('p', { className: 'help', text: `${metersText(def.w)} × ${metersText(def.d)} m` }), positionRow());
+      nodes.push(el('div', { className: 'h-row' }, small('Girar (R)', rotateSelected), small('Duplicar', duplicateSelected), small('Eliminar', removeSelected)));
+    } else if (one().type === 'fwall') {
+      const curved = Math.abs(element.sag) >= 1;
+      nodes.push(el('h3', { text: curved ? 'Muro curvo' : 'Muro en diagonal' }),
+        el('p', { className: 'help', text: `Largo ${fmtM(Math.round(lengthOf(element)))}${curved ? ` · radio ${fmtM(Math.round(radiusOf(element)))}` : ''}. Todavía no lleva puertas ni ventanas.` }));
+      const patch = (p) => edit((h, l) => { patchFreeWall(l, element.id, p); });
+      const m = (key, label) => { const i = numberInput(metersText(element[key]), { step: 0.05 }); i.addEventListener('change', () => patch({ [key]: metersToCm(i.value) })); return field(label, i); };
+      const thick = numberInput(metersText(element.thick), { step: 0.01, min: 0.05, max: 0.6 });
+      thick.addEventListener('change', () => patch({ thick: metersToCm(thick.value) }));
+      const sag = numberInput(metersText(element.sag), { step: 0.05, min: -metersText(maxSag(element)), max: metersText(maxSag(element)) });
+      sag.addEventListener('change', () => patch({ sag: metersToCm(sag.value) }));
+      nodes.push(el('div', { className: 'pair' }, m('x1', 'Desde X (m)'), m('y1', 'Desde Y (m)')), el('div', { className: 'pair' }, m('x2', 'Hasta X (m)'), m('y2', 'Hasta Y (m)')),
+        el('div', { className: 'pair' }, field('Espesor (m)', thick), field('Curvatura (m)', sag)),
+        el('p', { className: 'help', text: 'La curvatura es cuánto se abomba el muro respecto de la línea recta (0 = recto). El signo elige el lado.' }));
       nodes.push(el('div', { className: 'h-row' }, small('Girar (R)', rotateSelected), small('Duplicar', duplicateSelected), small('Eliminar', removeSelected)));
     } else {
       nodes.push(el('h3', { text: 'Cota' }), el('p', { className: 'help', text: `Mide ${fmtM(dimLength(element))} en línea recta.` }));

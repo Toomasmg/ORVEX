@@ -253,6 +253,7 @@
   all('#h-layers .st-layer-name')[0].click(); await wait(80);
   ok('el plano exporta la hoja de gas', (await import('/documents/sheets.js')).listSheets(hs.house).some((x) => x.id === 'gas:0'));
   // ---- 3D ----
+  { const { addFreeWall } = await import('/freewalls/model.js'); edit((h, l) => { addFreeWall(h, l, { x1: 3000, y1: 3000, x2: 3600, y2: 3000, thick: 20, sag: 200 }); addFreeWall(h, l, { x1: 3600, y1: 3300, x2: 3900, y2: 3600, thick: 20 }); return true; }); }
   q('#h-3d').click(); await wait(900);
   const c = q('#h-iso canvas'); 
   ok('vista 3D WebGL activa', !!c && c.clientWidth > 100);
@@ -261,6 +262,7 @@
   key('Escape'); await wait(100);
   ok('Esc sale del recorrido', q('#h-3dwalk').getAttribute('aria-pressed') === 'false');
   q('#h-3d').click(); await wait(200);
+  q('#h-undo').click(); await wait(60); ok('los muros curvos se ven en 3D sin errores y se deshacen', L0().freewalls.length === 0 && !window.__e2eErrors?.length);
 
   // ---- ARCHIVO ----
   const { houseToFileText, houseFromFileText } = await import('/house/model.js');
@@ -288,6 +290,17 @@
     const slope = [...document.querySelectorAll('#h-lot .field')].find((f) => /Pendiente \(%\)/.test(f.textContent))?.querySelector('input');
     slope.value = '12'; slope.dispatchEvent(new Event('change', { bubbles: true })); await wait(120);
     ok('terreno en pendiente: se guarda y avisa el movimiento de suelo', hs.house.lot.slope?.pct === 12 && /excavación/.test(q('#h-lot-checks').textContent), q('#h-lot-checks').textContent.slice(0, 120)); }
+  { const v0 = hs.view, n0 = L0().freewalls.length; hs.view = { ...v0, x: 3000, y: 3000, w: 900, h: 900 * v0.h / v0.w }; await wait(40);
+    await tool('fwall'); await click(3100, 3100); await click(3400, 3300);
+    ok('muro en diagonal: se traza con dos clics', L0().freewalls.length === n0 + 1 && L0().freewalls[n0].x1 !== L0().freewalls[n0].x2 && L0().freewalls[n0].y1 !== L0().freewalls[n0].y2, JSON.stringify(L0().freewalls[n0]));
+    ok('queda elegido y el panel lo describe', /Muro en diagonal/.test(q('#h-sel').textContent) && /Curvatura/.test(q('#h-sel').textContent), q('#h-sel').textContent.slice(0, 80));
+    await tool('arc'); await click(3100, 3600); await click(3500, 3600); await click(3300, 3450);
+    const arc = L0().freewalls[n0 + 1];
+    ok('muro curvo: tres clics definen la curva', !!arc && Math.abs(arc.sag) >= 30, JSON.stringify(arc));
+    ok('el muro curvo se dibuja y entra en el cómputo', !!q('#h-svg [data-k="fwall"]') && /Muros:/.test(q('#h-quant').textContent), q('#h-quant').textContent.slice(0, 60));
+    q('#h-undo').click(); q('#h-undo').click(); await wait(60);
+    ok('deshacer saca los muros libres', L0().freewalls.length === n0);
+    hs.view = v0; await wait(40); }
   ok('la casa generada tiene ambientes cerrados', hs.analysis.rooms.length === 5, String(hs.analysis.rooms.length));
   q('#h-mine').click(); await wait(100);
   q('#myh-name').value = 'Casa e2e'; q('#myh-save').click(); await wait(100);

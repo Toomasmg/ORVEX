@@ -6,6 +6,7 @@ import '../../site/model.js'; // y los datos de toda la casa: terreno
 import '../../roof/model.js'; // y techo
 import '../../finishes/model.js'; // los acabados de cada nivel
 import '../../underlay/model.js'; // plano de fondo para calcar
+import '../../freewalls/model.js'; // muros en diagonal y curvos
 import '../../furniture/model.js'; // muebles y cotas manuales: elementos del plano
 import '../../dims/model.js';
 import '../../documents/project.js'; // y los datos del proyecto y los cortes

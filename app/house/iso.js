@@ -3,6 +3,7 @@ import { furnitureRect } from '../furniture/model.js';
 import { FURNITURE } from '../furniture/catalog.js';
 import { box, isoSvg, VIEWS } from '../render/boxes.js';
 import { analyzeLevel, wallRect } from './rooms.js';
+import { pieces, polyBox, boundsOf } from '../freewalls/geometry.js';
 import { elevationOf, isHoriz } from './model.js';
 import { floorColors } from '../finishes/model.js';
 
@@ -79,13 +80,20 @@ export function houseBoxes(house, per, cutWall = (_rect) => false) {
         boxes.push(box(x0, y0, x1, y1, z + z0, z + cutTop, WALL_COLOR, { lvl: i }));
       }
     }
+    for (const w of level.freewalls ?? []) {
+      for (const poly of pieces(w)) {
+        const p = polyBox(poly);
+        const cut = cutWall({ x: p.x0, y: p.y0, w: p.x1 - p.x0, h: p.y1 - p.y0 });
+        boxes.push(box(p.x0, p.y0, p.x1, p.y1, z, z + (cut ? Math.min(top, CUT_HEIGHT) : top), WALL_COLOR, { lvl: i, free: poly }));
+      }
+    }
   });
   return boxes;
 }
 
 export function renderHouseIso({ house, rot = 0, cut = true, analyses = null }) {
   const per = house.levels.map((l, i) => analyses?.[i] ?? analyzeLevel(l));
-  const all = house.levels.flatMap((l) => l.walls.map(wallRect));
+  const all = house.levels.flatMap((l) => [...l.walls.map(wallRect), ...(l.freewalls ?? []).map(boundsOf)]);
   if (!all.length) return '';
   const maxX = Math.max(...all.map((r) => r.x + r.w)), maxY = Math.max(...all.map((r) => r.y + r.h));
   const minX = Math.min(...all.map((r) => r.x)), minY = Math.min(...all.map((r) => r.y));
