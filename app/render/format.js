@@ -3,5 +3,5 @@ const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
 export const r1 = (n) => Math.round(n * 10) / 10;
-export const fmtM = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+export { fmtM } from '../units.js';
 export const rect = (r, attrs) => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" ${attrs}/>`;

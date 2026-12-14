@@ -1,9 +1,10 @@
 // Plano de implantación: el terreno con la casa adentro, los retiros, la calle y las distancias a los límites.
+import { fmtM } from '../units.js';
 import { ascii, poly, text } from '../export/drawing.js';
 import { buildableRect, SIDE_NAME } from './model.js';
 import { checkSite } from './check.js';
 
-const fmt = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+const fmt = fmtM;
 const rectPts = ({ x, y, w, h }) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 
 export function buildImplantacion(house, analyses) {

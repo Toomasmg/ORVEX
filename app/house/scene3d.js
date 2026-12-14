@@ -2,7 +2,7 @@
 // Recibe la casa y devuelve objetos de three.js; no toca la pantalla (eso lo hace ui/view3d.js). Unidades de la escena: metros,
 // con x hacia el este, y hacia arriba y z hacia el sur (el mismo sentido que el plano).
 import * as THREE from '../vendor/three/three.module.js';
-import { houseBoxes, WALL_COLOR, SLAB } from './iso.js';
+import { houseBoxes, WALL_COLOR, SLAB, CUT_HEIGHT } from './iso.js';
 import { wallColors } from '../finishes/model.js';
 import { analyzeLevel } from './rooms.js';
 import { elevationOf, openingGeometry, isHoriz } from './model.js';
@@ -113,7 +113,7 @@ export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
     const inGap = (x, y) => gaps.some((g) => (g.x1 - g.x0 > g.y1 - g.y0 ? x >= g.x0 && x <= g.x1 && y >= g.y0 - g.t && y <= g.y1 + g.t : y >= g.y0 && y <= g.y1 && x >= g.x0 - g.t && x <= g.x1 + g.t));
     for (const { room, color } of wallColors(level, per[i])) {
       const material = std(color, { roughness: 0.95 });
-      const top = level.height - SLAB;
+      const top = cut ? Math.min(level.height - SLAB, CUT_HEIGHT) : level.height - SLAB; // con los muros cortados, el revestimiento también
       const sheet = (x0, y0, x1, y1) => { const m = boxMesh({ x0, y0, x1, y1, z0: z, z1: z + top }, material); m.receiveShadow = true; root.add(m); };
       const T = 1.5, STEP = 20;
       for (const r of room.rects) {

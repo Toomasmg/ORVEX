@@ -1,5 +1,6 @@
 // Presupuesto de obra: arma las líneas (materiales y cantidades) a partir del plano y las valoriza con los precios que carga la persona.
 // No hay catálogo comercial incluido: sin precio, la línea queda "pendiente". Funciones puras.
+import { metersComma } from '../units.js';
 import { computeQuantities } from '../house/quantities.js';
 import { computeFinishes } from '../finishes/compute.js';
 import { computeElectric } from '../installations/electric/compute.js';
@@ -11,7 +12,7 @@ import { roofGeometry } from '../roof/geometry.js';
 const MAX_PRICE = 1_000_000_000;
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const cm = (v) => `${(v / 100).toFixed(2).replace('.', ',')}`;
+const cm = metersComma;
 const round2 = (v) => Math.round(v * 100) / 100;
 
 /** Precios guardados { currency, labourPct, contingencyPct, prices: { idLinea: número } } dejados en forma segura. */

@@ -1,6 +1,7 @@
 // Panel "Terreno y techo": datos del lote con sus retiros y del techo, con la verificación y la exportación de la implantación.
 import { $, el } from '../../ui/dom.js';
 import { on } from '../../state.js';
+import { metersText } from '../../units.js';
 import { toPdf } from '../../export/pdf.js';
 import { toDxf } from '../../export/dxf.js';
 import { createLot, removeLot, patchLot } from '../../site/model.js';
@@ -107,7 +108,7 @@ function results() {
   if (res) {
     res.replaceChildren(...(g ? [
       `Superficie de cubierta: ${kg(g.slopeM2.toFixed(1))} m² (en planta ${kg(g.planM2.toFixed(1))} m²)`,
-      ...(g.rise ? [`Altura sobre el último nivel: ${kg((g.rise / 100).toFixed(2))} m`] : []),
+      ...(g.rise ? [`Altura sobre el último nivel: ${kg(metersText(g.rise))} m`] : []),
       `Inclinación: ${kg(g.slopeDeg.toFixed(1))}°${g.ridgeM ? ` · cumbrera ${kg(g.ridgeM.toFixed(1))} m` : ''}`,
     ] : ['Dibujá muros en el último nivel para calcular el techo.']).map((t) => el('div', { text: t })));
   }

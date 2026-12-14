@@ -1,5 +1,6 @@
 // Plano como dibujo técnico neutro: capas con polilíneas y textos en cm (y hacia abajo, como el plano en pantalla).
 // Es la base común de los formatos exportables (DXF, PDF a escala): ninguno conoce el motor ni el DOM.
+import { fmtM } from '../units.js';
 import { roomVoids, wallSegments, areaOf } from '../engine/geometry.js';
 
 const WALL_T = 14; // grosor de muro que se marca en las ventanas
@@ -37,7 +38,7 @@ const rectPts = ({ x, y, w, h }) => [[x, y], [x + w, y], [x + w, y + h], [x, y +
 export const poly = (layer, pts, closed = false, extra = {}) => ({ kind: 'poly', layer, pts, closed, ...extra });
 /** @returns {Record<string, any>} */
 export const text = (layer, x, y, str, extra = {}) => ({ kind: 'text', layer, x, y, text: ascii(str), ...extra });
-const fmt = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+const fmt = fmtM;
 
 // Extremos A y B de una abertura sobre su pared y la normal n hacia adentro del ambiente.
 function openingFrame(room, o) {

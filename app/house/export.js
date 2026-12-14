@@ -1,4 +1,5 @@
 // Planta de un nivel como dibujo técnico neutro (el mismo formato que usan export/dxf.js y export/pdf.js).
+import { fmtM } from '../units.js';
 import { ascii } from '../export/drawing.js';
 import { wallRect } from './rooms.js';
 import { openingGeometry } from './model.js';
@@ -9,7 +10,7 @@ import { sanitaryEntities, SANITARY_LEGEND } from '../installations/sanitary/exp
 import { computeSanitary } from '../installations/sanitary/compute.js';
 
 const WALL_FILL = [0.16, 0.16, 0.19];
-const fmt = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+const fmt = fmtM;
 const m2 = (v) => `${v.toFixed(1).replace('.', ',')} m2`;
 const poly = (layer, pts, closed = false, extra = {}) => ({ kind: 'poly', layer, pts, closed, ...extra });
 const text = (layer, x, y, str, extra = {}) => ({ kind: 'text', layer, x, y, text: ascii(str), ...extra });

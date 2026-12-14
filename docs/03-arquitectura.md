@@ -118,4 +118,11 @@ Las pruebas con la aplicación real se hacen con una variante de `tauri build` q
 - `app/house/scene3d.js`: arma la escena (muros, losas, escaleras, techo, vidrios, terreno y calle, pisos con textura de `textures.js`) y la luz del sol con sombras. Es pura: recibe la casa, devuelve objetos de three.js, y se prueba en Node.
 - `app/house/walk.js`: recorrido en primera persona sin 3D ni DOM. Choques contra muros (se desliza), puertas que se atraviesan, ventanas que no, escaleras que se suben con la altura del piso. Probado en `test/walk.test.js`.
 - `app/house/ui/view3d-gl.js`: la vista WebGL (órbita, recorrido con W A S D + mouse, hora del sol). `ui/view3d.js` elige entre esta y `view3d-canvas.js`, la vista de lienzo 2D anterior, que queda como respaldo si el equipo no tiene WebGL.
-- Límites: los acabados de pared se cuentan pero no se dibujan; no hay cielorraso (se ve el techo desde adentro); la escalera se sube de forma continua, sin escalones.
+- Los revestimientos de pared se dibujan como láminas sobre el borde del ambiente (salvo en puertas y ventanas) y hay cielorraso bajo el techo. Límite: la escalera se sube de forma continua, sin escalones al caminar.
+
+## Calidad: tipos, medidas y prueba de punta a punta
+
+- **Tipos:** `npm run typecheck` corre `tsc --checkJs` sobre todo el JavaScript (con los tipos de JSDoc). Es parte del CI y de `npm run check` (tipos + tests). Three.js se tipa con `@types/three` a través de `app/vendor/three/three.module.d.ts`.
+- **Medidas:** `app/units.js` es el único lugar donde se formatean centímetros a metros. Redondea al centímetro con la mitad hacia arriba (277,5 cm → 2,78 m). No usar `(cm / 100).toFixed(2)` directamente: 2,775 se guarda como 2,77499… y mostraba 2,77. `test/units.test.js` lo cubre.
+- **Prueba con el .exe real:** `npm run e2e` compila una variante de prueba, la abre con un perfil temporal, dibuja una casa con el mouse (muros, puertas, ventanas, nombres, escalera, puntos eléctricos y sanitarios, niveles, 3D y recorrido) y verifica cada función y las medidas contra un cálculo aparte (largo de muros, m² netos, superficie y perímetro de los ambientes, cotas visibles). Cierra solo el proceso que abrió. El guion está en `tools/e2e/audit.js`; para sumar una verificación se agrega una línea `ok('qué verifica', condición)`.
+- **Eventos:** el bus de `state.js` aísla los errores de cada manejador: si uno falla se registra en consola y los demás siguen (antes un error al redibujar dejaba la paleta de herramientas desactualizada).

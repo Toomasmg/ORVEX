@@ -1,9 +1,10 @@
 import { WALL_NAME, along, segLen, segMid, rectGap, facesEachOther } from '../geometry.js';
 import { hasExtra } from '../solver.js';
 import { frontOf } from './helpers.js';
+import { metersComma } from '../../units.js';
 
 const IDEAL_TV = [200, 380]; // distancia sofá–TV deseable, en cm
-const fmt = (cm) => (cm / 100).toFixed(2).replace('.', ',');
+const fmt = metersComma;
 
 export function programLiving(cfg, S) {
   const rack = S.put('rackTv', S.wallCands('rackTv', (c) => (

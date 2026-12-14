@@ -2,6 +2,7 @@
 import { $, $$, el } from '../../ui/dom.js';
 import { on, emit } from '../../state.js';
 import { fmtM } from '../../render/format.js';
+import { metersText, metersComma } from '../../units.js';
 import { wallLength, setWallLength, rotateStair } from '../model.js';
 import { analyzeLevel } from '../rooms.js';
 import { INSTALLATIONS } from '../../installations/registry.js';
@@ -48,8 +49,8 @@ function positionRow() {
   const o = { wall: l.walls, stair: l.stairs, label: l.labels, point: api?.points(l) }[sel.type]?.find((x) => x.id === sel.id);
   if (!o) return null;
   const at = sel.type === 'wall' ? { x: o.x1, y: o.y1 } : { x: o.x, y: o.y };
-  const inputX = numberInput((at.x / 100).toFixed(2), { step: 0.05 });
-  const inputY = numberInput((at.y / 100).toFixed(2), { step: 0.05 });
+  const inputX = numberInput(metersText(at.x), { step: 0.05 });
+  const inputY = numberInput(metersText(at.y), { step: 0.05 });
   const apply = () => {
     const dx = metersToCm(inputX.value) - at.x, dy = metersToCm(inputY.value) - at.y;
     if (dx || dy) edit((h, lv) => moveItems(lv, [sel], dx, dy, api));
@@ -88,8 +89,8 @@ function drawSelection() {
   const nodes = [];
   if (stair) {
     nodes.push(el('h3', { text: 'Escalera' }));
-    const w = numberInput((stair.w / 100).toFixed(2), { step: 0.05, min: 0.4, max: 4 });
-    const h = numberInput((stair.h / 100).toFixed(2), { step: 0.05, min: 0.4, max: 6 });
+    const w = numberInput(metersText(stair.w), { step: 0.05, min: 0.4, max: 4 });
+    const h = numberInput(metersText(stair.h), { step: 0.05, min: 0.4, max: 6 });
     w.addEventListener('change', () => edit((hh, l) => { l.stairs.find((x) => x.id === stair.id).w = metersToCm(w.value); }));
     h.addEventListener('change', () => edit((hh, l) => { l.stairs.find((x) => x.id === stair.id).h = metersToCm(h.value); }));
     nodes.push(el('div', { className: 'pair' }, field('Ancho (m)', w), field('Largo (m)', h)));
@@ -143,7 +144,7 @@ function drawSelection() {
     nodes.push(small('Eliminar', removeSelected));
   } else if (wall) {
     nodes.push(el('h3', { text: 'Muro' }));
-    const len = numberInput((wallLength(wall) / 100).toFixed(2), { step: 0.05, min: 0.2, max: 60 });
+    const len = numberInput(metersText(wallLength(wall)), { step: 0.05, min: 0.2, max: 60 });
     len.addEventListener('change', () => {
       if (!edit((h, l) => setWallLength(l, wall.id, metersToCm(len.value)))) { notice('No se pudo cambiar el largo: alguna abertura dejaría de entrar.'); drawSelection(); }
     });
@@ -170,7 +171,7 @@ function drawLevels() {
   })));
   $$('#h-levels button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === hs.level)));
   $('#h-lname').value = level().name;
-  $('#h-lheight').value = (level().height / 100).toFixed(2);
+  $('#h-lheight').value = metersText(level().height);
   $('#h-dellevel').disabled = houseLevels.length < 2;
 }
 
@@ -206,7 +207,7 @@ function drawChrome() {
   $('#h-undo').disabled = !hs.hist.length;
   $('#h-redo').disabled = !hs.fut.length;
   $('#st-sel').textContent = hs.sel.length ? `${hs.sel.length} ${hs.sel.length === 1 ? 'elemento elegido' : 'elementos elegidos'}` : 'Nada elegido';
-  $('#st-level').textContent = `${level().name} · ${(level().height / 100).toFixed(2).replace('.', ',')} m de alto`;
+  $('#st-level').textContent = `${level().name} · ${metersComma(level().height)} m de alto`;
   $('#st-snap').setAttribute('aria-pressed', String(hs.snap));
   $('#st-snap').textContent = hs.snap ? 'Imán: sí' : 'Imán: no';
 }

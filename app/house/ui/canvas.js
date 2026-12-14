@@ -1,6 +1,7 @@
 // Lienzo del editor de casas: dibujo, zoom, mover la vista y todas las herramientas con el ratón y el teclado.
 // Elegir (clic, Shift, recuadro), mover, duplicar, copiar y pegar, borrar, girar, dibujar muros, poner aberturas,
 // escaleras, nombres y los puntos de cada instalación.
+import { fmtM } from '../../units.js';
 import { $, say } from '../../ui/dom.js';
 import { siteDistances } from '../../site/check.js';
 import { floorColors } from '../../finishes/model.js';
@@ -338,7 +339,7 @@ function onDown(e) {
   draw();
 }
 
-const fmtCoord = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+const fmtCoord = fmtM;
 
 function onMove(e) {
   if (pan) {

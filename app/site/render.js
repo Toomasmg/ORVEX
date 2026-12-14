@@ -1,8 +1,8 @@
 // Dibujo del terreno en el plano 2D (debajo de la casa): lote, zona edificable, calle y distancias a los límites.
+import { fmtM } from '../units.js';
 import { buildableRect, SIDE_NAME } from './model.js';
 
 const r1 = (n) => Math.round(n * 10) / 10;
-const fmtM = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
 const GRASS = '#e6eedb', EDGE = '#5f8a3c', SETBACK = '#2563eb', ROAD = '#cfccc4', INK = '#4b5563';
 
 const label = (x, y, text, px, extra = '') => `<text x="${r1(x)}" y="${r1(y)}" text-anchor="middle" font-size="${r1(px * 12)}" fill="${INK}" paint-order="stroke" stroke="#fff" stroke-width="${r1(px * 3)}" pointer-events="none"${extra}>${text}</text>`;

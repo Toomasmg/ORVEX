@@ -1,8 +1,9 @@
 // Piezas de formulario compartidas por los paneles del editor de casas.
 import { el } from '../../ui/dom.js';
+import { metersText } from '../../units.js';
 
 export const metersToCm = (v) => Math.round(Number(v) * 100);
-export const cmToMeters = (cm) => (cm / 100).toFixed(2);
+export const cmToMeters = metersText;
 
 export function field(label, input) {
   const id = `f${Math.random().toString(36).slice(2, 7)}`;

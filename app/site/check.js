@@ -1,7 +1,8 @@
 // Verificación de la casa dentro del terreno: que entre, que respete los retiros y los índices (FOS/FOT) que cargó el usuario.
+import { fmtM } from '../units.js';
 import { houseBounds, sideSetbacks, SIDES, SIDE_NAME } from './model.js';
 
-const fmt = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+const fmt = fmtM;
 const m2 = (v) => `${v.toFixed(1).replace('.', ',')} m²`;
 const pct = (v) => `${v.toFixed(1).replace('.', ',')} %`;
 

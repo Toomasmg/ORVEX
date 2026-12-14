@@ -5,10 +5,12 @@
   const all = (s) => [...document.querySelectorAll(s)];
   const R = [];
   const ok = (name, cond, extra = '') => R.push((cond ? 'OK   ' : 'FALLA') + ' ' + name + (extra !== '' ? '  → ' + extra : ''));
+  for (let i = 0; i < 100 && !q('#mode-house'); i++) await wait(100);
   localStorage.clear();
   const { hs, level, edit } = await import('/house/ui/store.js');
   q('#mode-house').click(); for (let i = 0; i < 50 && !hs.house; i++) await wait(100);
-  ok('el editor de casas inicia', !!hs.house);
+  for (let i = 0; i < 50 && !q('#h-tools [data-tool="wall"]'); i++) await wait(100);
+  ok('el editor de casas inicia', !!hs.house && !!q('#h-tools [data-tool="wall"]'));
   const key = (k, extra = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...extra }));
   const svg = q('#h-svg');
   const tool = async (t) => { q(`#h-tools [data-tool="${t}"]`).click(); await wait(20); };
@@ -100,6 +102,19 @@
   // ---- CÓMPUTO ----
   const qt = q('#h-quant')?.textContent.replace(/\s+/g, ' ').trim() || '';
   ok('cómputo de obra sin NaN/undefined', qt.length > 20 && !/NaN|undefined|Infinity/.test(qt), qt.slice(0, 160));
+
+  // ---- CÓMPUTO: se recalcula aparte con la geometría del modelo ----
+  const { computeQuantities } = await import('/house/quantities.js');
+  const lv = L0(); const top = lv.height - 20;
+  const lenM = lv.walls.reduce((s, w) => s + Math.hypot(w.x2 - w.x1, w.y2 - w.y1), 0) / 100;
+  const cutM2 = lv.openings.reduce((s, o) => s + (o.width / 100) * (Math.min(o.h, top - o.sill) / 100), 0);
+  const q0 = computeQuantities(hs.house, [hs.analysis]).levels[0];
+  ok('largo de muros del cómputo = suma de los muros dibujados', Math.abs(q0.wallLengthM - lenM) < 0.06, q0.wallLengthM + ' vs ' + lenM.toFixed(2));
+  ok('m² netos de muro = largo × alto útil − aberturas', Math.abs(q0.wallNetM2 - (lenM * top / 100 - cutM2)) < 0.15, q0.wallNetM2 + ' vs ' + (lenM * top / 100 - cutM2).toFixed(2));
+  q('#h-tabs [data-tab="props"]').click(); await wait(30);
+  const svgText = all('#h-svg text').map((t) => t.textContent).join(' | ');
+  ok('el plano muestra las medidas interiores del ambiente (2,78 m × 3,70 m)', /2,78 m × 3,70 m/.test(svgText), svgText.slice(0, 160));
+  ok('el plano muestra los nombres Living y Dormitorio', /Living/.test(svgText) && /Dormitorio/.test(svgText));
 
   // ---- CAPAS INSTALACIONES ----
   q('#h-tabs [data-tab="layers"]').click(); await wait(30);

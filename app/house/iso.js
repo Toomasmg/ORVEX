@@ -10,7 +10,7 @@ export const SLAB = 20;
 export const WALL_COLOR = '#e7e4de';
 const SLAB_COLOR = '#f1ebdd';
 const STAIR_COLOR = '#d6c7a8';
-const CUT_HEIGHT = 110; // altura a la que se cortan los muros del lado del que se mira, para ver el interior
+export const CUT_HEIGHT = 110; // altura a la que se cortan los muros del lado del que se mira, para ver el interior
 
 // Tramos de un muro entre aberturas: [desde, hasta, z0, z1] relativos al piso del nivel.
 export function wallParts(wall, openings, top) {
