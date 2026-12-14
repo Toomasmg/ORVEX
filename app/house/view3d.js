@@ -91,7 +91,7 @@ export function projectScene(house, analyses, { yaw = DEFAULT_VIEW.yaw, pitch = 
         const mid = pts.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4, a[2] + p[2] / 4], [0, 0, 0]);
         const k = 0.5 + 0.5 * Math.max(0, dot(nw, LIGHT));
         out.push({
-          lvl: box.lvl ?? 0, slab: box.slab ? 0 : 1, depth: dot(mid, c),
+          lvl: box.lvl ?? 0, slab: box.slab ? 0 : box.floor ? 0.5 : 1, depth: dot(mid, c),
           pts: pts.map((p) => [dot(p, r), dot(p, u)]), color: shade(box.color, k), edge: shade(box.color, k * 0.82),
         });
       }

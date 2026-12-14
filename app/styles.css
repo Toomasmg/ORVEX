@@ -369,6 +369,18 @@ body:has(.studio:not([hidden])) .site-head h1 img { height: 20px; width: auto; }
 .st-side { grid-area: side; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 0 0.9rem 0.9rem; background: var(--surface); border-inline-start: 1px solid var(--st-line); }
 .st-side h3 { margin: 0.75rem 0 0.35rem; font-size: 0.95rem; }
 .st-tabs { flex-wrap: wrap; }
+.h-finish { display: flex; gap: 0.4rem; width: 100%; }
+.h-mini { flex: 1; min-width: 0; padding: 0.35rem 0.4rem; font: inherit; font-size: 0.8rem; color: var(--ink); background: var(--field-bg, #0d0d12); border: 1px solid var(--field-line, #2c2c3a); border-radius: 8px; }
+.h-estimate { display: grid; gap: 0.5rem; }
+.h-estimate h4, .h-form h4 { margin: 0.6rem 0 0.2rem; font-size: 0.85rem; color: var(--muted); }
+.triple { display: grid; grid-template-columns: 0.7fr 1fr 1fr; gap: 0.5rem; }
+.est-row { display: grid; grid-template-columns: 1fr 6rem 6.4rem; gap: 0.2rem 0.4rem; align-items: center; font-size: 0.82rem; padding-block: 0.4rem; border-block-end: 1px solid var(--st-line, #2c2c3a); }
+.est-name { grid-column: 1 / -1; font-weight: 600; }
+.est-row input { width: 100%; min-width: 0; padding: 0.3rem 0.4rem; font: inherit; font-size: 0.82rem; text-align: end; color: var(--ink); background: var(--field-bg, #0d0d12); border: 1px solid var(--field-line, #2c2c3a); border-radius: 6px; }
+.est-row .sub { text-align: end; font-variant-numeric: tabular-nums; }
+.est-row .qty { font-variant-numeric: tabular-nums; color: var(--muted); }
+.est-total { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; padding: 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-variant-numeric: tabular-nums; }
+.est-total .grand { font-weight: 700; font-size: 1rem; }
 .h-form { display: grid; gap: 0.6rem; }
 .h-form .pair3 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .st-tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 2px; margin-inline: -0.9rem; padding: 0.4rem 0.9rem 0; background: var(--surface); border-block-end: 1px solid var(--st-line); }

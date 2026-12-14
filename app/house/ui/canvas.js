@@ -3,6 +3,7 @@
 // escaleras, nombres y los puntos de cada instalación.
 import { $, say } from '../../ui/dom.js';
 import { siteDistances } from '../../site/check.js';
+import { floorColors } from '../../finishes/model.js';
 import { on } from '../../state.js';
 import {
   GRID, addWall, resizeWall, placeOpening, nextId, isHoriz, addStair, STAIR_DEFAULT,
@@ -101,7 +102,7 @@ export function draw() {
   const box = hs.sel.length > 1 ? unionBounds(level(), hs.sel, active) : null;
   el.innerHTML = renderHouse({
     level: level(), below, analysis: hs.analysis, view: v, px,
-    lot: hs.house.lot ?? null, lotDist: siteDistances(hs.house),
+    lot: hs.house.lot ?? null, lotDist: siteDistances(hs.house), floors: floorColors(level(), hs.analysis),
     ui: {
       sel: active ? [] : hs.sel, draft, ghostOpening: ghost, ghostStair,
       cursor: ['wall', 'door', 'window'].includes(hs.tool) ? cursor : null,

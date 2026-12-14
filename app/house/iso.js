@@ -2,6 +2,7 @@
 import { box, isoSvg, VIEWS } from '../render/boxes.js';
 import { analyzeLevel, wallRect } from './rooms.js';
 import { elevationOf, isHoriz } from './model.js';
+import { floorColors } from '../finishes/model.js';
 
 export { VIEWS };
 
@@ -38,6 +39,9 @@ export function houseBoxes(house, per, cutWall = () => false) {
   house.levels.forEach((level, i) => {
     const z = elevationOf(house, i);
     for (const r of per[i].footprint) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z - SLAB, z, SLAB_COLOR, { lvl: i, slab: true }));
+    for (const { room, color } of floorColors(level, per[i])) {
+      for (const r of room.rects) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z, z + 1, color, { lvl: i, floor: true })); // el piso elegido, sobre la losa
+    }
     for (const st of level.stairs) {
       const vertical = st.dir === 'N' || st.dir === 'S';
       const len = vertical ? st.h : st.w;

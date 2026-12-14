@@ -96,10 +96,42 @@ export function analyzeLevel(level) {
   const rooms = zones.filter((z) => !z.border && m2(z.n) >= MIN_ROOM_M2).map((z) => {
     const bbox = { x: ox + z.c0 * CELL, y: oy + z.r0 * CELL, w: (z.c1 - z.c0 + 1) * CELL, h: (z.r1 - z.r0 + 1) * CELL };
     const rect = z.n === (z.c1 - z.c0 + 1) * (z.r1 - z.r0 + 1);
-    return {
+    const room = {
       zone: z.id, area: Math.round(m2(z.n) * 100) / 100, bbox, rect,
       cx: ox + (z.sx / z.n + 0.5) * CELL, cy: oy + (z.sy / z.n + 0.5) * CELL, name: '',
     };
+    // Se calculan solo cuando alguien los pide (acabados, 3D): analizar el nivel se repite en cada arrastre.
+    let rects = null, perimeter = null;
+    Object.defineProperties(room, {
+      rects: { // rectángulos que cubren el piso del ambiente
+        get() {
+          if (!rects) {
+            const mask = new Uint8Array(grid.length);
+            for (let i = 0; i < grid.length; i++) if (grid[i] === z.id) mask[i] = 1;
+            rects = rectsFromMask(mask, cols, rows, ox, oy);
+          }
+          return rects;
+        },
+      },
+      perimeter: { // largo de las paredes que rodean al ambiente, en cm
+        get() {
+          if (perimeter == null) {
+            let edges = 0;
+            for (let i = 0; i < grid.length; i++) {
+              if (grid[i] !== z.id) continue;
+              const x = i % cols;
+              if (x === 0 || grid[i - 1] !== z.id) edges++;
+              if (x === cols - 1 || grid[i + 1] !== z.id) edges++;
+              if (i < cols || grid[i - cols] !== z.id) edges++;
+              if (i >= grid.length - cols || grid[i + cols] !== z.id) edges++;
+            }
+            perimeter = edges * CELL;
+          }
+          return perimeter;
+        },
+      },
+    });
+    return room;
   });
 
   // Nombre de cada ambiente: el rótulo que cae dentro de él

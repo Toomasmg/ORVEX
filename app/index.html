@@ -195,10 +195,6 @@
           <button type="button" class="btn ghost" id="print">Imprimir o guardar PDF</button>
         </div>
 
-        <div class="st-panel" data-panel="site" hidden>
-        <section aria-label="Terreno"><h3>Terreno</h3><div id="h-lot" class="h-form"></div></section>
-        <section aria-label="Techo"><h3>Techo</h3><div id="h-roof" class="h-form"></div></section>
-      </div>
       <p class="disclaimer">Esquema orientativo. No apto para obra ni trámites; consultá a un profesional matriculado.</p>
       </div>
     </section>
@@ -250,6 +246,7 @@
         <button type="button" role="tab" data-tab="rooms" aria-selected="false">Ambientes</button>
         <button type="button" role="tab" data-tab="install" aria-selected="false">Revisión</button>
         <button type="button" role="tab" data-tab="site" aria-selected="false">Terreno y techo</button>
+        <button type="button" role="tab" data-tab="budget" aria-selected="false">Presupuesto</button>
       </div>
 
       <div class="st-panel" data-panel="props">
@@ -306,6 +303,13 @@
           <div id="h-compute" class="h-compute"></div>
           <p class="help">El recorrido es un esquema en tramos rectos; la instalación real la define y firma un electricista matriculado (AEA 90364).</p>
         </section>
+      </div>
+      <div class="st-panel" data-panel="site" hidden>
+        <section aria-label="Terreno"><h3>Terreno</h3><div id="h-lot" class="h-form"></div></section>
+        <section aria-label="Techo"><h3>Techo</h3><div id="h-roof" class="h-form"></div></section>
+      </div>
+      <div class="st-panel" data-panel="budget" hidden>
+        <div id="h-estimate" class="h-estimate"></div>
       </div>
       <p class="disclaimer">Anteproyecto orientativo. Los planos de obra deben ser revisados y firmados por un profesional matriculado.</p>
     </aside>

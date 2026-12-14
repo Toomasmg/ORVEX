@@ -12,6 +12,7 @@ import { initCanvas, draw, fitView } from './canvas.js';
 import { initPanel } from './panel.js';
 import { initView3d, draw3d, resetView3d, toggleCut3d, toggleRoof3d } from './view3d.js';
 import { initSitePanel } from './site-panel.js';
+import { initEstimatePanel } from './estimate-panel.js';
 import { initToolbar } from './toolbar.js';
 
 const stamp = () => level().name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'planta';
@@ -69,6 +70,7 @@ export function initHouseUi() {
   initView3d();
   $('#h-3droof').addEventListener('click', () => $('#h-3droof').setAttribute('aria-pressed', String(toggleRoof3d())));
   initSitePanel({ exportFile, drawing3d: () => analysesOfHouse() });
+  initEstimatePanel({ exportFile, analyses: () => analysesOfHouse() });
   $('#h-3dreset').addEventListener('click', resetView3d);
   $('#h-3dcut').addEventListener('click', () => $('#h-3dcut').setAttribute('aria-pressed', String(toggleCut3d())));
   $('#h-pdf').addEventListener('click', () => exportFile({

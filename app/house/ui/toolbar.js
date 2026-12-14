@@ -1,7 +1,7 @@
 // Barra de herramientas (a la izquierda) y panel de capas. Las herramientas del plano están acá; las de cada
 // instalación salen del registro (installations/registry.js), así sumar una capa no obliga a tocar este archivo.
 import { $, $$, el } from '../../ui/dom.js';
-import { on } from '../../state.js';
+import { on, emit } from '../../state.js';
 import { INSTALLATIONS } from '../../installations/registry.js';
 import { hs, setTool, setLayer, toggleVisible, toggleLocked } from './store.js';
 
@@ -67,6 +67,7 @@ function drawLayers() {
 function showTab(name) {
   $$('#h-tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   $$('.st-panel').forEach((p) => { p.hidden = p.dataset.panel !== name; });
+  emit('house:tab', name);
 }
 
 export function initToolbar() {

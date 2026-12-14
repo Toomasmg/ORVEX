@@ -16,7 +16,9 @@ import { hs, level, edit, one, toggleSnap, setLevel, undo, redo, nextLevel, remo
 import { removeSelected, duplicateSelected, rotateSelected } from './canvas.js';
 import { moveItems } from '../edit.js';
 import { showTab } from './toolbar.js';
-import { field, numberInput, small, metersToCm } from './form.js';
+import { field, numberInput, small, selectInput, metersToCm } from './form.js';
+import { FLOORS, WALLS } from '../../finishes/catalog.js';
+import { finishOf, setFinish } from '../../finishes/model.js';
 
 const m2 = (v) => `${v.toFixed(1).replace('.', ',')} m²`;
 
@@ -178,6 +180,15 @@ function drawRooms() {
     const dims = r.rect ? ` · ${fmtM(r.bbox.w)} × ${fmtM(r.bbox.h)}` : '';
     const row = el('li', {}, el('span', { text: `${r.name || 'Ambiente sin nombre'} — ${m2(r.area)}${dims}` }));
     if (r.rect) row.append(small('Amoblar', () => emit('furnish:room', { w: r.bbox.w, l: r.bbox.h, name: r.name })));
+    const fin = finishOf(level(), hs.analysis, r);
+    const pick = (key, cat, none) => {
+      const s = selectInput([['', none], ...Object.entries(cat).map(([k, v]) => [k, v.label])], fin[key] ?? '');
+      s.className = 'h-mini';
+      s.setAttribute('aria-label', `${none.split(':')[0]} de ${r.name || 'este ambiente'}`);
+      s.addEventListener('change', () => edit((h, l) => setFinish(h, l, hs.analysis, r, { [key]: s.value || null })));
+      return s;
+    };
+    row.append(el('div', { className: 'h-finish' }, pick('floor', FLOORS, 'Piso: sin definir'), pick('wall', WALLS, 'Paredes: sin definir')));
     return row;
   }));
   const useful = rooms.reduce((s, r) => s + r.area, 0);

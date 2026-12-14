@@ -98,10 +98,11 @@ function wallDim(w, px) {
  * @param px         cm por píxel
  * @param ui         { sel: {type,id}|null, draft: {x1,y1,x2,y2,thick}|null, ghostOpening: {...}|null, handles: bool }
  */
-export function renderHouse({ level, below, analysis, view, px, ui = {}, lot = null, lotDist = null }) {
+export function renderHouse({ level, below, analysis, view, px, ui = {}, lot = null, lotDist = null, floors = [] }) {
   const out = [`<rect x="${r1(view.x)}" y="${r1(view.y)}" width="${r1(view.w)}" height="${r1(view.h)}" fill="${PAPER}"/>`, gridSvg(view, px), lotSvg(lot, px, lotDist)];
   if (below) out.push(`<g fill="${GHOST}" opacity="0.55">${below.walls.map((w) => `<rect ${rectAttrs(wallRect(w))}/>`).join('')}</g>`);
   out.push(`<g fill="${FLOOR}">${analysis.footprint.map((r) => `<rect ${rectAttrs(r)}/>`).join('')}</g>`);
+  for (const f of floors) out.push(`<g fill="${f.color}" opacity="0.75" pointer-events="none">${f.room.rects.map((r) => `<rect ${rectAttrs(r)}/>`).join('')}</g>`);
 
   const sel = ui.sel ?? [];
   const picked = (type, id) => sel.some((s) => s.type === type && s.id === id);

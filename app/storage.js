@@ -2,6 +2,7 @@
 import { sanitizeConfig } from './config.js';
 import { sanitizePrices } from './budget.js';
 import { sanitizeHouse } from './house/model.js';
+import { sanitizeEstimateSettings } from './estimate/model.js';
 
 const PROJECTS_KEY = 'orvex.projects.v1';
 const LAST_KEY = 'orvex.last.v1';
@@ -42,6 +43,10 @@ export const loadLast = () => sanitizeConfig(read(LAST_KEY, null));
 
 export const loadPrices = () => sanitizePrices(read(PRICES_KEY, null));
 export const savePrices = (data) => write(PRICES_KEY, sanitizePrices(data));
+
+const ESTIMATE_KEY = 'orvex.estimate.v1';
+export const loadEstimateSettings = () => sanitizeEstimateSettings(read(ESTIMATE_KEY, null));
+export const saveEstimateSettings = (data) => write(ESTIMATE_KEY, sanitizeEstimateSettings(data));
 
 const HOUSE_KEY = 'orvex.house.v1';
 export const loadHouse = () => sanitizeHouse(read(HOUSE_KEY, null));
