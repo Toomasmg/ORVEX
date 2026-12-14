@@ -9,6 +9,7 @@ import { checkSite } from '../../site/check.js';
 import { buildImplantacion } from '../../site/export.js';
 import { setRoof, removeRoof, ROOF_TYPES } from '../../roof/model.js';
 import { roofGeometry } from '../../roof/geometry.js';
+import { isLicensed } from '../../license/state.js';
 import { hs, edit } from './store.js';
 import { fitView } from './canvas.js';
 import { field, numberInput, small, selectInput, metersToCm, cmToMeters } from './form.js';
@@ -60,7 +61,7 @@ function lotForm(box, exportFile) {
     el('div', { className: 'pair' }, limit('maxFos', 'FOS máx. (%)', 1), limit('maxFot', 'FOT máx.', 0.1)),
     el('ul', { className: 'h-checks', id: 'h-lot-checks' }),
     el('div', { className: 'h-row' },
-      small('Implantación en PDF', () => exportFile({ ext: 'pdf', filterName: 'Plano de implantación (PDF)', mime: 'application/pdf', name: 'orvex-implantacion', make: () => toPdf(buildImplantacion(hs.house, analysesOf())) })),
+      small('Implantación en PDF', () => exportFile({ ext: 'pdf', filterName: 'Plano de implantación (PDF)', mime: 'application/pdf', name: 'orvex-implantacion', make: () => toPdf(buildImplantacion(hs.house, analysesOf()), { unlicensed: !isLicensed() }) })),
       small('Implantación en DXF', () => exportFile({ ext: 'dxf', filterName: 'Plano de implantación (DXF)', mime: 'application/dxf', name: 'orvex-implantacion', make: () => toDxf(buildImplantacion(hs.house, analysesOf())) })),
       small('Ver todo el terreno', () => fitView(hs.house.lot)),
       small('Quitar terreno', () => apply((h) => { removeLot(h); }))),

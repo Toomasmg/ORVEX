@@ -92,9 +92,9 @@ export const todayText = (d = new Date()) => `${String(d.getDate()).padStart(2, 
 /**
  * Documento completo: carátula + las hojas elegidas (`ids`, o todas). Devuelve { sheets, project } para `toPdfDocument`.
  */
-export function buildDocument(house, analyses, { ids = null, estimate = null, date = new Date() } = {}) {
+export function buildDocument(house, analyses, { ids = null, estimate = null, date = new Date(), unlicensed = false } = {}) {
   const wanted = listSheets(house).filter((s) => !ids || ids.includes(s.id));
   const sheets = wanted.map((s) => buildSheet(house, analyses, s.id, { estimate })).filter(Boolean);
-  const project = { ...house.project, date: todayText(date) };
+  const project = { ...house.project, date: todayText(date), unlicensed };
   return { sheets: [{ kind: 'cover', title: 'Caratula', index: sheets.map((s) => s.title) }, ...sheets], project };
 }

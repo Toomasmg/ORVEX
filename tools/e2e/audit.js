@@ -215,6 +215,23 @@
     ok('quitar el fondo', L0().underlay === null && !q('#h-svg path[stroke="#64748b"]'));
     await tool('select'); q('#h-tabs [data-tab="props"]').click(); await wait(30); }
 
+  // ---- LICENCIA Y ACTUALIZACIONES ----
+  ok('la app trae el actualizador y el reinicio', !!window.__TAURI__?.updater?.check && !!window.__TAURI__?.process?.relaunch);
+  q('#about-btn').click(); await wait(300);
+  ok('el diálogo de licencia se abre', q('#about-dlg').open && /Sin licencia/.test(q('#about-body').textContent), q('#about-body').textContent.slice(0, 80));
+  ok('muestra la versión de la app', /ORVEX \d+\.\d+\.\d+/.test(q('#about-body').textContent), q('#about-body').textContent.slice(0, 30));
+  { const ta = q('#about-body textarea'); ta.value = 'ORVEX1.basura.basura'; [...q('#about-body').querySelectorAll('button')].find((b) => b.textContent === 'Activar').click(); await wait(300);
+    ok('una clave falsa se rechaza con un mensaje', /auténtica|dañada|formato/.test(q('#about-body').textContent), q('#about-body').textContent.slice(-90)); }
+  if (window.__E2E_LICENSE) {
+    q('#about-body textarea').value = window.__E2E_LICENSE; [...q('#about-body').querySelectorAll('button')].find((b) => b.textContent === 'Activar').click(); await wait(400);
+    ok('una licencia firmada se activa', /Licencia personal a nombre de Prueba e2e/.test(q('#about-body').textContent), q('#about-body').textContent.slice(0, 120));
+    ok('la marca de licencia aparece en el botón', q('#about-btn').dataset.licensed === 'true');
+    [...q('#about-body').querySelectorAll('button')].find((b) => b.textContent.startsWith('Quitar licencia')).click(); await wait(200);
+    ok('se puede quitar la licencia', q('#about-btn').dataset.licensed === 'false');
+  }
+  q('#about-close').click(); await wait(50);
+  ok('el diálogo se cierra', !q('#about-dlg').open);
+
   // ---- 3D ----
   q('#h-3d').click(); await wait(900);
   const c = q('#h-iso canvas'); 

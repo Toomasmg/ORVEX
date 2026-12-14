@@ -6,6 +6,7 @@ import { toPdf } from '../../export/pdf.js';
 import { toDxf } from '../../export/dxf.js';
 import { newHouse, houseToFileText, houseFromFileText, assetsFromFileText } from '../model.js';
 import { bundleAssets, restoreAssets, pruneAssets } from '../../underlay/assets.js';
+import { isLicensed } from '../../license/state.js';
 import { initUnderlayPanel } from './underlay-panel.js';
 import { buildHouseDrawing } from '../export.js';
 import { analyzeLevel } from '../rooms.js';
@@ -101,13 +102,13 @@ export function initHouseUi() {
   $('#h-3dreset').addEventListener('click', resetView3d);
   $('#h-3dcut').addEventListener('click', () => $('#h-3dcut').setAttribute('aria-pressed', String(toggleCut3d())));
   $('#h-pdf').addEventListener('click', () => exportFile({
-    ext: 'pdf', filterName: 'Plano a escala (PDF)', mime: 'application/pdf', name: `orvex-${NAME_OF[hs.layer]}-${stamp()}`, make: () => toPdf(drawing()),
+    ext: 'pdf', filterName: 'Plano a escala (PDF)', mime: 'application/pdf', name: `orvex-${NAME_OF[hs.layer]}-${stamp()}`, make: () => toPdf(drawing(), { unlicensed: !isLicensed() }),
   }));
   $('#h-dxf').addEventListener('click', () => exportFile({
     ext: 'dxf', filterName: 'Dibujo CAD (DXF)', mime: 'application/dxf', name: `orvex-${NAME_OF[hs.layer]}-${stamp()}`, make: () => toDxf(drawing()),
   }));
   $('#h-rpdf').addEventListener('click', () => exportFile({
-    ext: 'pdf', filterName: 'Plano de replanteo (PDF)', mime: 'application/pdf', name: `orvex-replanteo-${stamp()}`, make: () => toPdf(drawing('replanteo')),
+    ext: 'pdf', filterName: 'Plano de replanteo (PDF)', mime: 'application/pdf', name: `orvex-replanteo-${stamp()}`, make: () => toPdf(drawing('replanteo'), { unlicensed: !isLicensed() }),
   }));
   $('#h-rdxf').addEventListener('click', () => exportFile({
     ext: 'dxf', filterName: 'Plano de replanteo (DXF)', mime: 'application/dxf', name: `orvex-replanteo-${stamp()}`, make: () => toDxf(drawing('replanteo')),

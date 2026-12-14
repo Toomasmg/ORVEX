@@ -25,6 +25,7 @@
         <button type="button" class="mode" id="mode-room" aria-pressed="true">Ambiente</button>
         <button type="button" class="mode" id="mode-house" aria-pressed="false">Casa</button>
       </nav>
+      <button type="button" class="btn ghost small" id="about-btn" data-licensed="false">Licencia</button>
     </div>
   </header>
 
@@ -350,6 +351,12 @@
         <button type="submit" class="btn primary">Guardar</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="about-dlg" aria-labelledby="about-t">
+    <h2 id="about-t">Licencia y actualizaciones</h2>
+    <div id="about-body"></div>
+    <div class="dlg-actions"><button type="button" class="btn ghost" id="about-close">Cerrar</button></div>
   </dialog>
 
   <footer class="site-foot">

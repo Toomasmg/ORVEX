@@ -245,6 +245,8 @@ function assemble(pages) {
  * PDF con varias hojas. `sheets` = [{ kind:'cover'|'drawing'|'text', title, ...contenido }]; `project` = datos del rótulo.
  * Devuelve el texto del PDF.
  */
+const TRIAL = 'VERSION DE PRUEBA - sin licencia';
+
 export function toPdfDocument(sheets, project = {}) {
   // Cuántas hojas ocupa cada una (las tablas largas siguen en otra hoja): se arma dos veces para numerar bien.
   const render = (total) => {
@@ -255,6 +257,8 @@ export function toPdfDocument(sheets, project = {}) {
       else if (s.kind === 'text') pages.push(...textPages(s, project, sheet));
       else pages.push(drawingPage(s, project, sheet));
     }
+    // Sin licencia: cada hoja lleva una marca roja arriba (no tapa el dibujo).
+    if (project?.unlicensed) for (const p of pages) p.c += `BT /F2 9 Tf 0.8 0.1 0.1 rg 1 0 0 1 ${f(MARGIN)} ${f(p.ph - MARGIN * 0.55)} Tm (${esc(TRIAL)}) Tj ET\n`;
     return pages;
   };
   const total = render(0).length;
@@ -262,6 +266,6 @@ export function toPdfDocument(sheets, project = {}) {
 }
 
 /** PDF de un solo plano (sin datos de proyecto). */
-export function toPdf(drawing) {
-  return toPdfDocument([{ kind: 'drawing', ...drawing }]);
+export function toPdf(drawing, project = {}) {
+  return toPdfDocument([{ kind: 'drawing', ...drawing }], project);
 }

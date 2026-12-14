@@ -253,6 +253,10 @@ input:user-invalid { border-color: var(--danger); background: var(--danger-soft)
 .sheet .pc:focus, .sheet .pc:focus-visible { outline: none; }
 
 /* Diálogo */
+#about-btn { margin-inline-start: auto; align-self: center; }
+#about-btn[data-licensed="true"]::after { content: " ✓"; color: #4ade80; }
+#about-body h3 { margin-block: 1rem 0.4rem; font-size: 0.95rem; }
+#about-body textarea { inline-size: 100%; font: inherit; font-size: 0.8rem; color: var(--ink); background: var(--field-bg, #0d0d12); border: 1px solid var(--field-line, #2c2c3a); border-radius: 6px; padding: 0.4rem; }
 dialog {
   width: min(92vw, 26rem); padding: 1.25rem; color: var(--ink);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);

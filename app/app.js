@@ -12,6 +12,7 @@ import { initView3d } from './ui/view3d.js';
 import { initBudget } from './ui/budget.js';
 import { initModes } from './ui/modes.js';
 import { initHouseUi } from './house/ui/index.js';
+import { initAbout } from './ui/about.js';
 
 initForm({
   initial: configFromLocation() || loadLast(),
@@ -28,4 +29,5 @@ initView3d();
 initBudget();
 initModes();
 initHouseUi();
+initAbout();
 submitForm();

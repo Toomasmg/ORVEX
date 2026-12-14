@@ -33,7 +33,10 @@ try {
   }
   if (!wsUrl) throw new Error('La app no abrió el puerto de depuración.');
   await new Promise((r) => setTimeout(r, 2500)); // que termine de cargar la página
-  const expression = readFileSync(join(root, 'tools', 'e2e', 'audit.js'), 'utf8');
+  // Licencia de prueba firmada con la clave privada local (si existe): la auditoría comprueba que la app la acepta.
+  let license = '';
+  try { license = execFileSync('node', [join(root, 'tools', 'license', 'issue.mjs'), '--name', 'Prueba e2e', '--days', '2'], { encoding: 'utf8' }).trim(); } catch { /* sin clave privada: se omite esa parte */ }
+  const expression = `window.__E2E_LICENSE = ${JSON.stringify(license)};\n` + readFileSync(join(root, 'tools', 'e2e', 'audit.js'), 'utf8');
   const report = await new Promise((resolve, reject) => {
     const ws = new WebSocket(wsUrl);
     ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));

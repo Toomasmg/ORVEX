@@ -10,6 +10,7 @@ import { setProject, addCut, removeCut, setCut, effectiveCuts } from '../../docu
 import { listSheets, buildSheet, buildDocument } from '../../documents/sheets.js';
 import { openingSchedule, scheduleToCsv } from '../../documents/schedule.js';
 import { levelBounds } from '../rooms.js';
+import { isLicensed } from '../../license/state.js';
 import { hs, edit } from './store.js';
 import { field, numberInput, small, selectInput, metersToCm } from './form.js';
 
@@ -119,7 +120,7 @@ function render() {
     el('div', { className: 'h-row' },
       small('Exportar PDF', () => exportFile({
         ext: 'pdf', filterName: 'Documentación (PDF)', mime: 'application/pdf', name: `orvex-documentacion-${stamp()}`,
-        make: () => { const d = buildDocument(hs.house, analysesOf(), { ids: ids(), estimate: loadEstimateSettings() }); return toPdfDocument(d.sheets, d.project); },
+        make: () => { const d = buildDocument(hs.house, analysesOf(), { ids: ids(), estimate: loadEstimateSettings(), unlicensed: !isLicensed() }); return toPdfDocument(d.sheets, d.project); },
       })),
       small('DXF de la hoja vista', () => {
         const s = buildSheet(hs.house, analysesOf(), preview, { estimate: loadEstimateSettings() });
