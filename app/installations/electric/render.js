@@ -25,14 +25,17 @@ function symbol(p, r, px) {
   }
 }
 
+// Ícono de un tipo de punto para la barra de herramientas.
+export const iconSvg = (type) => `<svg viewBox="0 0 40 40" aria-hidden="true">${symbol({ type, x: 20, y: type === 'toma20' ? 15 : 20 }, 11, 1)}</svg>`;
+
 /**
  * @param level  nivel con su capa `electric`
  * @param px     cm por píxel de pantalla
- * @param sel    id del punto elegido o null
+ * @param sel    Set con los ids de los puntos elegidos
  * @param ghost  punto de vista previa { type, x, y } o null
  * @param active false: se dibuja tenue (otra capa en edición)
  */
-export function electricSvg({ level, px, sel = null, ghost = null, active = true }) {
+export function electricSvg({ level, px, sel = new Set(), ghost = null, active = true }) {
   const e = level[KEY];
   const r = px * 7;
   const out = [];
@@ -41,7 +44,7 @@ export function electricSvg({ level, px, sel = null, ghost = null, active = true
     if (d) out.push(`<path d="${d}" fill="none" stroke="${KIND_COLOR[route.circuit.kind]}" stroke-width="${r1(px * 1.6)}" stroke-dasharray="${r1(px * 6)} ${r1(px * 3)}" opacity="0.85" pointer-events="none"/>`);
   }
   for (const p of e.points) {
-    const hit = p.id === sel ? `<circle cx="${p.x}" cy="${p.y}" r="${r1(r * 1.9)}" fill="none" stroke="#7c3aed" stroke-width="${r1(px * 2)}" pointer-events="none"/>` : '';
+    const hit = sel.has(p.id) ? `<circle cx="${p.x}" cy="${p.y}" r="${r1(r * 1.9)}" fill="none" stroke="#7c3aed" stroke-width="${r1(px * 2)}" pointer-events="none"/>` : '';
     out.push(`<g data-e="${p.id}">${hit}<circle cx="${p.x}" cy="${p.y}" r="${r1(px * HIT)}" fill="transparent"/>${symbol(p, r, px)}</g>`);
   }
   if (ghost) out.push(`<g opacity="0.55" pointer-events="none">${symbol(ghost, r, px)}</g>`);

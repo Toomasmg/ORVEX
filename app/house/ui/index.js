@@ -11,6 +11,7 @@ import { buildHouseDrawing } from '../export.js';
 import { hs, level, edit, initStore } from './store.js';
 import { initCanvas, draw, fitView } from './canvas.js';
 import { initPanel } from './panel.js';
+import { initToolbar } from './toolbar.js';
 
 const stamp = () => level().name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'planta';
 
@@ -38,10 +39,13 @@ async function exportFile({ ext, filterName, mime, make, name }) {
   }
 }
 
-const drawing = (mode = 'plano') => buildHouseDrawing({ level: level(), analysis: hs.analysis, mode, house: hs.house });
+// Qué plano se exporta según la capa que se está mirando.
+const MODE_OF = { arq: 'plano', electric: 'electrico', sanitary: 'sanitario' };
+const NAME_OF = { arq: 'casa', electric: 'electrico', sanitary: 'sanitario' };
+const drawing = (mode = MODE_OF[hs.layer]) => buildHouseDrawing({ level: level(), analysis: hs.analysis, mode, house: hs.house });
 
 function replaceHouse(next) {
-  edit(() => { hs.house = next; hs.level = 0; hs.sel = null; });
+  edit(() => { hs.house = next; hs.level = 0; hs.sel = []; });
   fitView();
 }
 
@@ -62,19 +66,14 @@ export function initHouseUi() {
   initStore();
   initCanvas();
   initPanel();
+  initToolbar();
   $('#h-3d').addEventListener('click', () => { hs.is3d = !hs.is3d; sync3d(); });
   $('#h-rot').addEventListener('click', () => { hs.rot = (hs.rot + 1) % VIEWS; draw3d(); });
   $('#h-pdf').addEventListener('click', () => exportFile({
-    ext: 'pdf', filterName: 'Plano a escala (PDF)', mime: 'application/pdf', name: `orvex-casa-${stamp()}`, make: () => toPdf(drawing()),
-  }));
-  $('#h-epdf').addEventListener('click', () => exportFile({
-    ext: 'pdf', filterName: 'Plano electrico (PDF)', mime: 'application/pdf', name: `orvex-electrico-${stamp()}`, make: () => toPdf(drawing('electrico')),
-  }));
-  $('#h-spdf').addEventListener('click', () => exportFile({
-    ext: 'pdf', filterName: 'Plano sanitario (PDF)', mime: 'application/pdf', name: `orvex-sanitario-${stamp()}`, make: () => toPdf(drawing('sanitario')),
+    ext: 'pdf', filterName: 'Plano a escala (PDF)', mime: 'application/pdf', name: `orvex-${NAME_OF[hs.layer]}-${stamp()}`, make: () => toPdf(drawing()),
   }));
   $('#h-dxf').addEventListener('click', () => exportFile({
-    ext: 'dxf', filterName: 'Dibujo CAD (DXF)', mime: 'application/dxf', name: `orvex-casa-${stamp()}`, make: () => toDxf(drawing()),
+    ext: 'dxf', filterName: 'Dibujo CAD (DXF)', mime: 'application/dxf', name: `orvex-${NAME_OF[hs.layer]}-${stamp()}`, make: () => toDxf(drawing()),
   }));
   $('#h-export').addEventListener('click', () => exportFile({
     ext: 'orvexcasa', filterName: 'Casa ORVEX', mime: 'application/json', name: 'orvex-casa', make: () => houseToFileText(hs.house),

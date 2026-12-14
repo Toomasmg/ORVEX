@@ -8,11 +8,11 @@ export const KEY = 'electric';
 
 // `height`: a qué altura del piso va el punto (cm). Las luces van en el techo.
 export const POINT_TYPES = {
-  luz: { label: 'Boca de luz', kind: 'iluminacion', height: null },
-  llave: { label: 'Llave de luz', kind: 'iluminacion', height: 120 },
-  toma: { label: 'Tomacorriente', kind: 'tomas', height: 30 },
-  toma20: { label: 'Toma de 20 A (aire, horno)', kind: 'especial', height: 30 },
-  tablero: { label: 'Tablero', kind: 'tablero', height: 150 },
+  luz: { label: 'Boca de luz', short: 'Luz', kind: 'iluminacion', height: null },
+  llave: { label: 'Llave de luz', short: 'Llave', kind: 'iluminacion', height: 120 },
+  toma: { label: 'Tomacorriente', short: 'Toma', kind: 'tomas', height: 30 },
+  toma20: { label: 'Toma de 20 A (aire, horno)', short: 'Toma 20 A', kind: 'especial', height: 30 },
+  tablero: { label: 'Tablero', short: 'Tablero', kind: 'tablero', height: 150 },
 };
 
 // Criterios de planificación de ORVEX (no son norma): sección orientativa y cantidad de puntos por circuito.

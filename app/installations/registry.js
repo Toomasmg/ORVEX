@@ -1,9 +1,9 @@
 // Capas de instalaciones que el editor de casas puede mostrar y editar. Cada una ofrece la misma interfaz,
 // así el editor no necesita conocer los detalles de la electricidad ni de lo sanitario.
 import * as electric from './electric/model.js';
-import { electricSvg } from './electric/render.js';
+import { electricSvg, iconSvg as electricIcon } from './electric/render.js';
 import * as sanitary from './sanitary/model.js';
-import { sanitarySvg } from './sanitary/render.js';
+import { sanitarySvg, iconSvg as sanitaryIcon } from './sanitary/render.js';
 
 export const INSTALLATIONS = {
   electric: {
@@ -24,6 +24,7 @@ export const INSTALLATIONS = {
     remove: electric.removePoint,
     snap: (level, type, x, y) => (electric.POINT_TYPES[type].height == null ? { x: Math.round(x / 5) * 5, y: Math.round(y / 5) * 5 } : electric.snapToWall(level, x, y)),
     overlay: electricSvg,
+    icon: electricIcon,
   },
   sanitary: {
     key: 'sanitary',
@@ -50,5 +51,6 @@ export const INSTALLATIONS = {
     remove: sanitary.removePoint,
     snap: (level, type, x, y) => sanitary.snapPosition(level, type, x, y),
     overlay: sanitarySvg,
+    icon: sanitaryIcon,
   },
 };

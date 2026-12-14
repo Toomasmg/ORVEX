@@ -11,8 +11,10 @@ import { computeSanitary } from '../../installations/sanitary/compute.js';
 import { POINT_TYPES as SAN_TYPES } from '../../installations/sanitary/model.js';
 import { checkElectric } from '../../installations/electric/check.js';
 import { computeElectric } from '../../installations/electric/compute.js';
-import { hs, level, edit, select, setTool, setLevel, setLayer, undo, redo, nextLevel, removeLevel, renameLevel } from './store.js';
-import { removeSelected, fitView } from './canvas.js';
+import { hs, level, edit, one, toggleSnap, setLevel, undo, redo, nextLevel, removeLevel, renameLevel } from './store.js';
+import { removeSelected, duplicateSelected, rotateSelected } from './canvas.js';
+import { moveItems } from '../edit.js';
+import { showTab } from './toolbar.js';
 
 const m2 = (v) => `${v.toFixed(1).replace('.', ',')} m²`;
 const metersToCm = (v) => Math.round(Number(v) * 100);
@@ -32,7 +34,7 @@ function notice(msg) {
 
 function selectedThings() {
   const l = level();
-  const sel = hs.sel;
+  const sel = one();
   if (!sel) return {};
   if (sel.type === 'wall') return { wall: l.walls.find((w) => w.id === sel.id) };
   if (sel.type === 'opening') {
@@ -44,10 +46,51 @@ function selectedThings() {
   return { label: l.labels.find((t) => t.id === sel.id) };
 }
 
+// Posición exacta del elemento elegido (en metros): para colocar con precisión o corregir una medida.
+function positionRow() {
+  const sel = one();
+  const l = level();
+  const api = INSTALLATIONS[hs.layer] ?? null;
+  const o = { wall: l.walls, stair: l.stairs, label: l.labels, point: api?.points(l) }[sel.type]?.find((x) => x.id === sel.id);
+  if (!o) return null;
+  const at = sel.type === 'wall' ? { x: o.x1, y: o.y1 } : { x: o.x, y: o.y };
+  const inputX = numberInput((at.x / 100).toFixed(2), { step: 0.05 });
+  const inputY = numberInput((at.y / 100).toFixed(2), { step: 0.05 });
+  const apply = () => {
+    const dx = metersToCm(inputX.value) - at.x, dy = metersToCm(inputY.value) - at.y;
+    if (dx || dy) edit((h, lv) => moveItems(lv, [sel], dx, dy, api));
+  };
+  inputX.addEventListener('change', apply);
+  inputY.addEventListener('change', apply);
+  return el('div', { className: 'pair' }, field(sel.type === 'wall' ? 'Desde X (m)' : 'Posición X (m)', inputX), field(sel.type === 'wall' ? 'Desde Y (m)' : 'Posición Y (m)', inputY));
+}
+
+const PLURAL = { wall: 'muros', opening: 'puertas y ventanas', label: 'nombres', stair: 'escaleras', point: 'puntos' };
+
+// Resumen cuando hay varios elementos elegidos: qué son y qué se puede hacer con todos juntos.
+function drawMultiple(box) {
+  const counts = {};
+  for (const s of hs.sel) counts[s.type] = (counts[s.type] ?? 0) + 1;
+  const list = Object.entries(counts).map(([t, n]) => `${n} ${PLURAL[t]}`).join(', ');
+  box.replaceChildren(
+    el('h3', { text: `${hs.sel.length} elementos elegidos` }),
+    el('p', { className: 'help', text: list }),
+    el('div', { className: 'h-row' },
+      small('Duplicar', duplicateSelected),
+      ...(counts.stair ? [small('Girar escaleras', rotateSelected)] : []),
+      small('Eliminar', removeSelected)),
+    el('p', { className: 'help', text: 'Arrastralos para moverlos juntos, o usá las flechas (Shift = 1 m).' }),
+  );
+}
+
 function drawSelection() {
   const box = $('#h-sel');
+  if (hs.sel.length > 1) { drawMultiple(box); return; }
   const { wall, opening, label, stair, point } = selectedThings();
-  if (!wall && !opening && !label && !stair && !point) { box.replaceChildren(); return; }
+  if (!wall && !opening && !label && !stair && !point) {
+    box.replaceChildren(el('p', { className: 'help', text: 'No hay nada elegido. Hacé clic en un elemento del plano para ver y cambiar sus medidas, o arrastrá un recuadro para elegir varios.' }));
+    return;
+  }
   const nodes = [];
   if (stair) {
     nodes.push(el('h3', { text: 'Escalera' }));
@@ -56,7 +99,8 @@ function drawSelection() {
     w.addEventListener('change', () => edit((hh, l) => { l.stairs.find((x) => x.id === stair.id).w = metersToCm(w.value); }));
     h.addEventListener('change', () => edit((hh, l) => { l.stairs.find((x) => x.id === stair.id).h = metersToCm(h.value); }));
     nodes.push(el('div', { className: 'pair' }, field('Ancho (m)', w), field('Largo (m)', h)));
-    nodes.push(el('div', { className: 'h-row' }, small('Girar (R)', () => edit((hh, l) => rotateStair(l, stair.id))), small('Eliminar', removeSelected)));
+    nodes.push(positionRow());
+    nodes.push(el('div', { className: 'h-row' }, small('Girar (R)', () => edit((hh, l) => rotateStair(l, stair.id))), small('Duplicar', duplicateSelected), small('Eliminar', removeSelected)));
     box.replaceChildren(...nodes);
     return;
   }
@@ -72,7 +116,8 @@ function drawSelection() {
       sel.addEventListener('change', () => edit((h, l) => assignCircuit(h, l, point.id, sel.value || null)));
       nodes.push(field('Circuito', sel));
     }
-    nodes.push(small('Eliminar', removeSelected));
+    nodes.push(positionRow());
+    nodes.push(el('div', { className: 'h-row' }, small('Duplicar', duplicateSelected), small('Eliminar', removeSelected)));
     box.replaceChildren(...nodes);
     return;
   }
@@ -112,12 +157,13 @@ function drawSelection() {
     thick.value = String(wall.thick);
     thick.addEventListener('change', () => edit((h, l) => { l.walls.find((x) => x.id === wall.id).thick = Number(thick.value); }));
     nodes.push(el('div', { className: 'pair' }, field('Largo (m)', len), field('Espesor', thick)));
-    nodes.push(small('Eliminar muro', removeSelected));
+    nodes.push(positionRow());
+    nodes.push(el('div', { className: 'h-row' }, small('Duplicar', duplicateSelected), small('Eliminar muro', removeSelected)));
   } else {
     nodes.push(el('h3', { text: 'Nombre del ambiente' }));
     const text = Object.assign(document.createElement('input'), { type: 'text', value: label.text, maxLength: 40 });
     text.addEventListener('change', () => edit((h, l) => { l.labels.find((x) => x.id === label.id).text = text.value.trim() || 'Ambiente'; }));
-    nodes.push(field('Nombre', text), small('Eliminar nombre', removeSelected));
+    nodes.push(field('Nombre', text), positionRow(), el('div', { className: 'h-row' }, small('Duplicar', duplicateSelected), small('Eliminar nombre', removeSelected)));
   }
   box.replaceChildren(...nodes);
 }
@@ -125,7 +171,7 @@ function drawSelection() {
 function drawLevels() {
   const houseLevels = hs.house.levels;
   $('#h-levels').replaceChildren(...houseLevels.map((l, i) => el('button', {
-    type: 'button', className: 'tab', textContent: l.name, onclick: () => setLevel(i),
+    type: 'button', className: 'st-level', textContent: l.name, onclick: () => setLevel(i),
     ariaPressed: String(i === hs.level),
   })));
   $$('#h-levels button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === hs.level)));
@@ -148,17 +194,18 @@ function drawRooms() {
     : 'Dibujá muros que cierren un espacio y los ambientes aparecen solos.';
 }
 
-function drawTools() {
-  $$('#h-tools .tool').forEach((b) => {
-    b.setAttribute('aria-pressed', String(b.dataset.tool === hs.tool));
-    b.hidden = !(b.dataset.tool === 'select' || (b.dataset.layer ?? 'arq') === hs.layer);
-  });
-  $$('#h-layers [data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layer === hs.layer)));
+// Estado de los controles fijos: deshacer/rehacer, secciones según la capa y barra de estado.
+function drawChrome() {
   $('#h-thickfield').hidden = hs.layer !== 'arq';
   $('#h-elec').hidden = hs.layer !== 'electric';
   $('#h-san').hidden = hs.layer !== 'sanitary';
+  $('#h-install-empty').hidden = hs.layer !== 'arq';
   $('#h-undo').disabled = !hs.hist.length;
   $('#h-redo').disabled = !hs.fut.length;
+  $('#st-sel').textContent = hs.sel.length ? `${hs.sel.length} ${hs.sel.length === 1 ? 'elemento elegido' : 'elementos elegidos'}` : 'Nada elegido';
+  $('#st-level').textContent = `${level().name} · ${(level().height / 100).toFixed(2).replace('.', ',')} m de alto`;
+  $('#st-snap').setAttribute('aria-pressed', String(hs.snap));
+  $('#st-snap').textContent = hs.snap ? 'Imán: sí' : 'Imán: no';
 }
 
 const kg = (n) => String(n).replace('.', ',');
@@ -195,12 +242,9 @@ function drawSan() {
 }
 
 export function initPanel() {
-  $('#h-layers').addEventListener('click', (e) => { const b = e.target.closest('[data-layer]'); if (b) setLayer(b.dataset.layer); });
-  $('#h-tools').addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
   $('#h-thick').addEventListener('change', (e) => { hs.thick = Number(e.target.value); });
   $('#h-undo').addEventListener('click', undo);
   $('#h-redo').addEventListener('click', redo);
-  $('#h-fit').addEventListener('click', fitView);
   $('#h-addlevel').addEventListener('click', nextLevel);
   $('#h-dellevel').addEventListener('click', removeLevel);
   $('#h-lname').addEventListener('change', (e) => renameLevel({ name: e.target.value.trim() || 'Planta' }));
@@ -209,12 +253,12 @@ export function initPanel() {
     if (cm >= 200 && cm <= 500) renameLevel({ height: cm });
     else drawLevels();
   });
-  const refresh = () => { drawTools(); drawSelection(); drawLevels(); drawRooms(); drawElec(); drawSan(); drawSan(); };
+  $('#st-snap').addEventListener('click', toggleSnap);
+  const refresh = () => { drawChrome(); drawSelection(); drawLevels(); drawRooms(); drawElec(); drawSan(); };
   on('house:layer', refresh);
-  on('house:changed', () => { drawTools(); drawLevels(); drawRooms(); drawElec(); drawSan(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
-  on('house:selection', () => { drawTools(); drawSelection(); });
-  on('house:tool', drawTools);
+  on('house:changed', () => { drawChrome(); drawLevels(); drawRooms(); drawElec(); drawSan(); if (!document.activeElement?.closest('#h-sel')) drawSelection(); });
+  on('house:selection', () => { drawChrome(); drawSelection(); if (hs.sel.length) showTab('props'); });
+  on('house:view', drawChrome);
   on('house:level', refresh);
   refresh();
-  void select;
 }

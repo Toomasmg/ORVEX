@@ -102,26 +102,28 @@ export function renderHouse({ level, below, analysis, view, px, ui = {} }) {
   if (below) out.push(`<g fill="${GHOST}" opacity="0.55">${below.walls.map((w) => `<rect ${rectAttrs(wallRect(w))}/>`).join('')}</g>`);
   out.push(`<g fill="${FLOOR}">${analysis.footprint.map((r) => `<rect ${rectAttrs(r)}/>`).join('')}</g>`);
 
-  const selWall = ui.sel?.type === 'wall' ? ui.sel.id : null;
+  const sel = ui.sel ?? [];
+  const picked = (type, id) => sel.some((s) => s.type === type && s.id === id);
+  const selWall = sel.length === 1 && sel[0].type === 'wall' ? sel[0].id : null; // los extremos y la cota solo con un muro elegido
+  const selWalls = sel.filter((s) => s.type === 'wall').map((s) => s.id);
   out.push(`<g fill="${WALL}">${level.walls.map((w) => `<rect data-w="${w.id}" ${rectAttrs(wallRect(w))}/>`).join('')}</g>`);
-  if (selWall) {
-    const w = level.walls.find((x) => x.id === selWall);
+  for (const id of selWalls) {
+    const w = level.walls.find((x) => x.id === id);
     if (w) out.push(`<rect ${rectAttrs(wallRect(w))} fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 2)}" pointer-events="none"/>`);
   }
   const wallsById = new Map(level.walls.map((w) => [w.id, w]));
   for (const o of level.openings) {
     const w = wallsById.get(o.wall);
-    if (w) out.push(openingSvg(w, o, px, ui.sel?.type === 'opening' && ui.sel.id === o.id));
+    if (w) out.push(openingSvg(w, o, px, picked('opening', o.id)));
   }
   if (ui.ghostOpening) {
     const { wall, opening } = ui.ghostOpening;
     out.push(`<g opacity="0.55" pointer-events="none">${openingSvg(wall, opening, px, false)}</g>`);
   }
-  for (const st of level.stairs) out.push(stairSvg(st, px, ui.sel?.type === 'stair' && ui.sel.id === st.id));
+  for (const st of level.stairs) out.push(stairSvg(st, px, picked('stair', st.id)));
   out.push(...analysis.rooms.map((r) => roomLabel(r, px)));
   for (const l of level.labels) {
-    const sel = ui.sel?.type === 'label' && ui.sel.id === l.id;
-    if (sel) out.push(`<circle cx="${l.x}" cy="${l.y}" r="${r1(px * 6)}" fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 2)}" pointer-events="none"/>`);
+    if (picked('label', l.id)) out.push(`<circle cx="${l.x}" cy="${l.y}" r="${r1(px * 6)}" fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 2)}" pointer-events="none"/>`);
     out.push(`<circle data-t="${l.id}" cx="${l.x}" cy="${l.y}" r="${r1(px * 4)}" fill="${ACCENT}" opacity="0.35"/>`);
   }
   if (selWall) {
@@ -142,6 +144,11 @@ export function renderHouse({ level, below, analysis, view, px, ui = {} }) {
       + `<text x="${r1((d.x1 + d.x2) / 2)}" y="${r1((d.y1 + d.y2) / 2 - t / 2 - px * 8)}" text-anchor="middle" font-size="${r1(px * 13)}" fill="${ACCENT}" font-weight="700" paint-order="stroke" stroke="${PAPER}" stroke-width="${r1(px * 3)}" pointer-events="none">${fmtM(len)}</text>`);
   }
   if (ui.overlay) out.push(ui.overlay);
+  if (ui.selBox) out.push(`<rect ${rectAttrs(ui.selBox)} fill="none" stroke="${ACCENT}" stroke-width="${r1(px)}" stroke-dasharray="${r1(px * 5)} ${r1(px * 3)}" pointer-events="none"/>`);
+  if (ui.marquee) {
+    const m = ui.marquee, color = m.crossing ? '#16a34a' : ACCENT; // verde y a trazos: elige lo que toca; violeta: lo que queda adentro
+    out.push(`<rect ${rectAttrs(m)} fill="${color}" fill-opacity="0.12" stroke="${color}" stroke-width="${r1(px * 1.5)}"${m.crossing ? ` stroke-dasharray="${r1(px * 6)} ${r1(px * 4)}"` : ''} pointer-events="none"/>`);
+  }
   if (ui.ghostStair) out.push(`<g opacity="0.5" pointer-events="none">${stairSvg(ui.ghostStair, px, false)}</g>`);
   if (ui.cursor) out.push(`<circle cx="${ui.cursor.x}" cy="${ui.cursor.y}" r="${r1(px * 4)}" fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 1.5)}" pointer-events="none"/>`);
   return out.join('');

@@ -97,7 +97,7 @@ test('la capa sanitaria se guarda, se abre y se sanea', () => {
 test('el plano sanitario se dibuja y exporta a PDF y DXF válidos', () => {
   const { h, l } = house();
   for (const [type, x, y] of [['entrada', 15, 100], ['calentador', 100, 15], ['camara', 15, 500], ['inodoro', 60, 15], ['lavatorio', 200, 15], ['ducha', 250, 100], ['banera', 285, 400], ['pileta', 550, 15], ['lavarropas', 500, 585], ['lavadero', 700, 585], ['canilla', 785, 300], ['bidet', 150, 15]]) addPoint(h, l, { type, x, y });
-  const svg = sanitarySvg({ level: l, px: 1, sel: l.sanitary.points[0].id, ghost: { type: 'inodoro', x: 100, y: 15 } });
+  const svg = sanitarySvg({ level: l, px: 1, sel: new Set([l.sanitary.points[0].id]), ghost: { type: 'inodoro', x: 100, y: 15 } });
   assert.ok(svg.includes('data-e=') && !svg.includes('NaN'));
   const d = buildHouseDrawing({ level: l, analysis: analyzeLevel(l), mode: 'sanitario', house: h });
   for (const layer of ['SAN_ARTEFACTOS', 'SAN_AGUA_FRIA', 'SAN_AGUA_CALIENTE', 'SAN_CLOACA']) assert.ok(d.entities.some((e) => e.layer === layer), layer);
@@ -112,7 +112,7 @@ test('el registro de instalaciones ofrece la misma interfaz en todas las capas',
   const { INSTALLATIONS } = await import('../app/installations/registry.js');
   const h = house().h;
   for (const [key, layer] of Object.entries(INSTALLATIONS)) {
-    for (const fn of ['points', 'add', 'move', 'remove', 'snap', 'overlay']) assert.equal(typeof layer[fn], 'function', `${key}.${fn}`);
+    for (const fn of ['points', 'add', 'move', 'remove', 'snap', 'overlay', 'icon']) assert.equal(typeof layer[fn], 'function', `${key}.${fn}`);
     for (const tool of Object.values(layer.toolKeys)) assert.ok(layer.types[tool], `${key}: atajo a ${tool}`);
     for (const type of Object.keys(layer.types)) assert.ok(layer.hints[type], `${key}: falta la ayuda de ${type}`);
     const p = layer.add(h, h.levels[0], { type: Object.keys(layer.types)[0], x: 100, y: 100 });

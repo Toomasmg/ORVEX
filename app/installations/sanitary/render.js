@@ -43,13 +43,16 @@ function glyph(type, b, px) {
   }
 }
 
+// Ícono de un tipo de artefacto para la barra de herramientas.
+export const iconSvg = (type) => `<svg viewBox="0 0 40 40" aria-hidden="true">${glyph(type, { x: 5, y: 8, w: 30, h: 24, cx: 20, cy: 20 }, 0.6)}</svg>`;
+
 /**
  * @param level  nivel con su capa `sanitary`
  * @param px     cm por píxel
- * @param sel    id del punto elegido o null
+ * @param sel    Set con los ids de los puntos elegidos
  * @param ghost  { type, x, y } de vista previa o null
  */
-export function sanitarySvg({ level, px, sel = null, ghost = null }) {
+export function sanitarySvg({ level, px, sel = new Set(), ghost = null }) {
   const out = [];
   for (const r of routeLevel(level)) {
     const d = r.segments.map((s) => `M${s.path.map(([x, y]) => `${x} ${y}`).join('L')}`).join('');
@@ -59,7 +62,7 @@ export function sanitarySvg({ level, px, sel = null, ghost = null }) {
   }
   for (const p of level[KEY].points) {
     const b = fixtureBox(level, p, px);
-    const hit = p.id === sel ? `<rect x="${r1(b.x - 4)}" y="${r1(b.y - 4)}" width="${r1(b.w + 8)}" height="${r1(b.h + 8)}" fill="none" stroke="#7c3aed" stroke-width="${r1(px * 2)}" pointer-events="none"/>` : '';
+    const hit = sel.has(p.id) ? `<rect x="${r1(b.x - 4)}" y="${r1(b.y - 4)}" width="${r1(b.w + 8)}" height="${r1(b.h + 8)}" fill="none" stroke="#7c3aed" stroke-width="${r1(px * 2)}" pointer-events="none"/>` : '';
     out.push(`<g data-e="${p.id}">${hit}<rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" fill="transparent" stroke="transparent" stroke-width="${r1(px * HIT)}"/>${glyph(p.type, b, px)}</g>`);
   }
   if (ghost) out.push(`<g opacity="0.55" pointer-events="none">${glyph(ghost.type, fixtureBox(level, ghost, px), px)}</g>`);

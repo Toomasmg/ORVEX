@@ -16,18 +16,18 @@ export const NETS = {
 // nets: redes que toca el artefacto; drain: diámetro del desagüe (mm); size: tamaño dibujado en el plano (cm, ancho × fondo).
 // Diámetros y tamaños son orientativos (criterio de ORVEX): el proyecto real sigue el reglamento de la prestadora local.
 export const POINT_TYPES = {
-  inodoro: { label: 'Inodoro', role: 'fixture', nets: ['fria', 'cloaca'], drain: 110, size: [38, 65], wall: true },
-  bidet: { label: 'Bidet', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 40, size: [36, 55], wall: true },
-  lavatorio: { label: 'Lavatorio', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 40, size: [55, 45], wall: true },
-  ducha: { label: 'Ducha', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 50, size: [80, 80], wall: false },
-  banera: { label: 'Bañera', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 50, size: [170, 70], wall: true },
-  pileta: { label: 'Pileta de cocina', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 50, size: [120, 55], wall: true },
-  lavarropas: { label: 'Lavarropas', role: 'fixture', nets: ['fria', 'cloaca'], drain: 50, size: [60, 60], wall: true },
-  lavadero: { label: 'Pileta de lavadero', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 50, size: [60, 50], wall: true },
-  canilla: { label: 'Canilla de servicio', role: 'fixture', nets: ['fria'], drain: 0, size: [14, 14], wall: true },
-  entrada: { label: 'Entrada de agua (tanque o medidor)', role: 'source', nets: ['fria'], size: [30, 30], wall: true, single: true },
-  calentador: { label: 'Calefón o termotanque', role: 'source', nets: ['caliente', 'fria'], size: [40, 40], wall: true },
-  camara: { label: 'Cámara o columna de desagüe', role: 'sink', nets: ['cloaca'], size: [40, 40], wall: false, single: true },
+  inodoro: { label: 'Inodoro', short: 'Inodoro', role: 'fixture', nets: ['fria', 'cloaca'], drain: 110, size: [38, 65], wall: true },
+  bidet: { label: 'Bidet', short: 'Bidet', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 40, size: [36, 55], wall: true },
+  lavatorio: { label: 'Lavatorio', short: 'Lavatorio', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 40, size: [55, 45], wall: true },
+  ducha: { label: 'Ducha', short: 'Ducha', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 50, size: [80, 80], wall: false },
+  banera: { label: 'Bañera', short: 'Bañera', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 50, size: [170, 70], wall: true },
+  pileta: { label: 'Pileta de cocina', short: 'Pileta', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 50, size: [120, 55], wall: true },
+  lavarropas: { label: 'Lavarropas', short: 'Lavarropas', role: 'fixture', nets: ['fria', 'cloaca'], drain: 50, size: [60, 60], wall: true },
+  lavadero: { label: 'Pileta de lavadero', short: 'Lavadero', role: 'fixture', nets: ['fria', 'caliente', 'cloaca'], drain: 50, size: [60, 50], wall: true },
+  canilla: { label: 'Canilla de servicio', short: 'Canilla', role: 'fixture', nets: ['fria'], drain: 0, size: [14, 14], wall: true },
+  entrada: { label: 'Entrada de agua (tanque o medidor)', short: 'Entrada', role: 'source', nets: ['fria'], size: [30, 30], wall: true, single: true },
+  calentador: { label: 'Calefón o termotanque', short: 'Calefón', role: 'source', nets: ['caliente', 'fria'], size: [40, 40], wall: true },
+  camara: { label: 'Cámara o columna de desagüe', short: 'Cámara', role: 'sink', nets: ['cloaca'], size: [40, 40], wall: false, single: true },
 };
 
 export const COLLECTOR_DIAMETER = 110; // mm: colector hacia la cámara

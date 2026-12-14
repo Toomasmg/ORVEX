@@ -14,7 +14,7 @@ export const hs = {
   level: 0,
   layer: 'arq', // capa que se edita: 'arq' (arquitectura) | 'electric' | 'sanitary'
   tool: 'select',
-  sel: null, // { type: 'wall'|'opening'|'label', id }
+  sel: [], // elementos elegidos: [{ type: 'wall'|'opening'|'label'|'stair'|'point', id }]
   view: { x: -200, y: -200, w: 1400, h: 900 },
   hist: [],
   fut: [],
@@ -22,6 +22,10 @@ export const hs = {
   is3d: false,
   rot: 0,
   thick: 15,
+  snap: true, // imán a la grilla y a las esquinas (Alt lo apaga un momento)
+  visible: { electric: true, sanitary: true }, // capas de instalación que se muestran
+  locked: { arq: false, electric: false, sanitary: false }, // capas bloqueadas: no se pueden elegir ni mover
+  clip: null, // portapapeles: { level, items, layer, pastes }
 };
 
 export const level = () => hs.house.levels[hs.level];
@@ -47,7 +51,7 @@ function changed() {
 export function setHouse(house) {
   hs.house = house;
   hs.level = 0;
-  hs.sel = null;
+  hs.sel = [];
   hs.hist = [];
   hs.fut = [];
   changed();
@@ -96,7 +100,7 @@ export function undo() {
   hs.fut.push(snapshot());
   hs.house = JSON.parse(hs.hist.pop());
   hs.level = Math.min(hs.level, hs.house.levels.length - 1);
-  hs.sel = null;
+  hs.sel = [];
   changed();
   emit('house:selection');
 }
@@ -105,20 +109,22 @@ export function redo() {
   if (!hs.fut.length) return;
   hs.hist.push(snapshot());
   hs.house = JSON.parse(hs.fut.pop());
-  hs.sel = null;
+  hs.sel = [];
   changed();
   emit('house:selection');
 }
 
+// `sel`: null, un elemento o una lista de elementos.
 export function select(sel) {
-  hs.sel = sel;
+  hs.sel = sel == null ? [] : Array.isArray(sel) ? sel : [sel];
   emit('house:selection');
 }
 
 export function setLayer(layer) {
   hs.layer = layer;
+  if (layer !== 'arq') hs.visible[layer] = true;
   hs.tool = 'select';
-  hs.sel = null;
+  hs.sel = [];
   emit('house:layer');
   emit('house:tool');
   emit('house:selection');
@@ -126,14 +132,14 @@ export function setLayer(layer) {
 
 export function setTool(tool) {
   hs.tool = tool;
-  hs.sel = null;
+  hs.sel = [];
   emit('house:tool');
   emit('house:selection');
 }
 
 export function setLevel(index) {
   hs.level = Math.max(0, Math.min(hs.house.levels.length - 1, index));
-  hs.sel = null;
+  hs.sel = [];
   reanalyze();
   emit('house:level');
   emit('house:selection');
@@ -161,4 +167,27 @@ export function removeLevel() {
 // Cambia el nombre o la altura del nivel actual.
 export function renameLevel(patch) {
   edit((h, l) => { Object.assign(l, patch); });
+}
+
+// El único elemento elegido (para mostrar sus propiedades), o null si no hay uno solo.
+export const one = () => (hs.sel.length === 1 ? hs.sel[0] : null);
+
+export function toggleVisible(layer) {
+  hs.visible[layer] = !hs.visible[layer];
+  if (!hs.visible[layer] && hs.layer === layer) hs.layer = 'arq';
+  hs.sel = [];
+  emit('house:layer');
+  emit('house:tool');
+  emit('house:selection');
+}
+
+export function toggleLocked(layer) {
+  hs.locked[layer] = !hs.locked[layer];
+  if (hs.locked[layer]) { hs.sel = []; emit('house:selection'); }
+  emit('house:layer');
+}
+
+export function toggleSnap() {
+  hs.snap = !hs.snap;
+  emit('house:view');
 }

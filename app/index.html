@@ -200,108 +200,106 @@
     </section>
   </main>
 
-  <main class="wrap house" id="house" hidden>
-    <section class="h-side" aria-label="Herramientas de la casa">
-      <div class="h-layers" id="h-layers" role="group" aria-label="Qué estás dibujando">
-        <button type="button" class="tab" data-layer="arq" aria-pressed="true">Plano</button>
-        <button type="button" class="tab" data-layer="electric" aria-pressed="false">Electricidad</button>
-        <button type="button" class="tab" data-layer="sanitary" aria-pressed="false">Sanitaria</button>
+  <main class="studio" id="house" hidden>
+    <header class="st-top" aria-label="Barra superior">
+      <div class="st-group" role="group" aria-label="Archivo">
+        <button type="button" class="st-btn" id="h-new" title="Empezar una casa nueva">Nueva</button>
+        <button type="button" class="st-btn" id="h-import" title="Abrir una casa guardada">Abrir</button>
+        <button type="button" class="st-btn" id="h-export" title="Guardar la casa en un archivo">Guardar</button>
       </div>
-      <div class="h-tools" id="h-tools" role="group" aria-label="Herramienta">
-        <button type="button" class="tool" data-tool="select" aria-pressed="true" title="Seleccionar y mover (V)">Seleccionar</button>
-        <button type="button" class="tool" data-tool="wall" aria-pressed="false" title="Dibujar muros (M)">Muro</button>
-        <button type="button" class="tool" data-tool="door" aria-pressed="false" title="Poner una puerta (P)">Puerta</button>
-        <button type="button" class="tool" data-tool="window" aria-pressed="false" title="Poner una ventana (W)">Ventana</button>
-        <button type="button" class="tool" data-tool="label" aria-pressed="false" title="Nombrar un ambiente (N)">Nombre</button>
-        <button type="button" class="tool" data-tool="stair" aria-pressed="false" title="Poner una escalera (E)">Escalera</button>
-        <button type="button" class="tool" data-tool="luz" data-layer="electric" aria-pressed="false" title="Boca de luz (L)" hidden>Luz</button>
-        <button type="button" class="tool" data-tool="llave" data-layer="electric" aria-pressed="false" title="Llave de luz (K)" hidden>Llave</button>
-        <button type="button" class="tool" data-tool="toma" data-layer="electric" aria-pressed="false" title="Tomacorriente (T)" hidden>Toma</button>
-        <button type="button" class="tool" data-tool="toma20" data-layer="electric" aria-pressed="false" title="Toma de 20 A (U)" hidden>Toma 20 A</button>
-        <button type="button" class="tool" data-tool="tablero" data-layer="electric" aria-pressed="false" title="Tablero (B)" hidden>Tablero</button>
-        <button type="button" class="tool" data-tool="entrada" data-layer="sanitary" aria-pressed="false" title="Entrada de agua (A)" hidden>Entrada de agua</button>
-        <button type="button" class="tool" data-tool="calentador" data-layer="sanitary" aria-pressed="false" title="Calefón o termotanque" hidden>Calefón</button>
-        <button type="button" class="tool" data-tool="camara" data-layer="sanitary" aria-pressed="false" title="Cámara de desagüe (C)" hidden>Cámara</button>
-        <button type="button" class="tool" data-tool="inodoro" data-layer="sanitary" aria-pressed="false" title="Inodoro (I)" hidden>Inodoro</button>
-        <button type="button" class="tool" data-tool="bidet" data-layer="sanitary" aria-pressed="false" title="Bidet" hidden>Bidet</button>
-        <button type="button" class="tool" data-tool="lavatorio" data-layer="sanitary" aria-pressed="false" title="Lavatorio (L)" hidden>Lavatorio</button>
-        <button type="button" class="tool" data-tool="ducha" data-layer="sanitary" aria-pressed="false" title="Ducha (D)" hidden>Ducha</button>
-        <button type="button" class="tool" data-tool="banera" data-layer="sanitary" aria-pressed="false" title="Bañera" hidden>Bañera</button>
-        <button type="button" class="tool" data-tool="pileta" data-layer="sanitary" aria-pressed="false" title="Pileta de cocina (P)" hidden>Pileta</button>
-        <button type="button" class="tool" data-tool="lavarropas" data-layer="sanitary" aria-pressed="false" title="Lavarropas" hidden>Lavarropas</button>
-        <button type="button" class="tool" data-tool="lavadero" data-layer="sanitary" aria-pressed="false" title="Pileta de lavadero" hidden>Lavadero</button>
-        <button type="button" class="tool" data-tool="canilla" data-layer="sanitary" aria-pressed="false" title="Canilla de servicio" hidden>Canilla</button>
+      <div class="st-group" role="group" aria-label="Historial">
+        <button type="button" class="st-btn" id="h-undo" title="Deshacer (Ctrl+Z)">Deshacer</button>
+        <button type="button" class="st-btn" id="h-redo" title="Rehacer (Ctrl+Y)">Rehacer</button>
       </div>
-      <div class="field" id="h-thickfield">
-        <label for="h-thick">Muro nuevo</label>
-        <select id="h-thick">
-          <option value="30">Exterior (30 cm)</option>
-          <option value="15" selected>Interior (15 cm)</option>
-          <option value="20">Medio (20 cm)</option>
-        </select>
+      <div class="st-group" role="group" aria-label="Nivel">
+        <div class="st-levels" id="h-levels"></div>
+        <button type="button" class="st-btn" id="h-addlevel" title="Agregar un nivel (planta)">+ Nivel</button>
+      </div>
+      <div class="st-group st-right" role="group" aria-label="Vista y exportación">
+        <button type="button" class="st-btn" id="h-3d" aria-pressed="false">Ver en 3D</button>
+        <button type="button" class="st-btn" id="h-rot" hidden>Girar la vista</button>
+        <button type="button" class="st-btn" id="h-pdf" title="Plano a escala de la capa que estás viendo">Exportar PDF</button>
+        <button type="button" class="st-btn" id="h-dxf" title="Dibujo para programas de CAD">Exportar DXF</button>
+      </div>
+    </header>
+
+    <nav class="st-tools" id="h-tools" aria-label="Herramientas"></nav>
+
+    <section class="st-stage" aria-label="Plano de la casa">
+      <svg id="h-svg" class="h-svg" role="img" aria-label="Plano de la casa" tabindex="0"></svg>
+      <figure class="h-iso" id="h-iso" hidden></figure>
+      <p class="st-hint" id="h-hint" role="status"></p>
+      <div class="st-zoom" role="group" aria-label="Zoom">
+        <button type="button" id="st-zoomout" title="Alejar (-)" aria-label="Alejar">−</button>
+        <button type="button" id="st-zoomin" title="Acercar (+)" aria-label="Acercar">+</button>
+        <button type="button" id="h-fit" title="Ver todo (0)">Ver todo</button>
+      </div>
+      <div class="st-menu" id="st-menu" role="menu" hidden></div>
+    </section>
+
+    <aside class="st-side" aria-label="Panel">
+      <div class="st-tabs" id="h-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="props" aria-selected="true">Propiedades</button>
+        <button type="button" role="tab" data-tab="layers" aria-selected="false">Capas</button>
+        <button type="button" role="tab" data-tab="rooms" aria-selected="false">Ambientes</button>
+        <button type="button" role="tab" data-tab="install" aria-selected="false">Revisión</button>
       </div>
 
-      <h3>Niveles</h3>
-      <div class="h-levels" id="h-levels" role="group" aria-label="Nivel"></div>
-      <div class="pair">
-        <div class="field"><label for="h-lname">Nombre del nivel</label><input id="h-lname" type="text" maxlength="30" autocomplete="off"></div>
-        <div class="field"><label for="h-lheight">Altura (m)</label><input id="h-lheight" type="number" step="0.05" min="2" max="5"></div>
-      </div>
-      <div class="h-row">
-        <button type="button" class="btn ghost small" id="h-addlevel">Agregar nivel</button>
+      <div class="st-panel" data-panel="props">
+        <div id="h-sel" class="h-sel" aria-live="polite"></div>
+        <div class="field" id="h-thickfield">
+          <label for="h-thick">Espesor del muro nuevo</label>
+          <select id="h-thick">
+            <option value="30">Exterior (30 cm)</option>
+            <option value="15" selected>Interior (15 cm)</option>
+            <option value="20">Medio (20 cm)</option>
+          </select>
+        </div>
+        <h3>Nivel actual</h3>
+        <div class="pair">
+          <div class="field"><label for="h-lname">Nombre</label><input id="h-lname" type="text" maxlength="30" autocomplete="off"></div>
+          <div class="field"><label for="h-lheight">Altura (m)</label><input id="h-lheight" type="number" step="0.05" min="2" max="5"></div>
+        </div>
         <button type="button" class="btn ghost small" id="h-dellevel">Quitar este nivel</button>
       </div>
 
-      <div id="h-sel" class="h-sel" aria-live="polite"></div>
-
-      <section id="h-san" class="h-elec" hidden aria-label="Instalación sanitaria">
-        <h3>Revisión</h3>
-        <ul class="h-checks" id="h-schecks"></ul>
-        <h3>Artefactos y materiales</h3>
-        <div id="h-scompute" class="h-compute"></div>
-        <button type="button" class="btn ghost small" id="h-spdf">Plano sanitario (PDF)</button>
-        <p class="help">Azul: agua fría. Rojo: agua caliente. Marrón: desagüe cloacal. El recorrido es un esquema: diámetros, pendientes y ventilaciones los define un profesional matriculado y la prestadora.</p>
-      </section>
-
-      <section id="h-elec" class="h-elec" hidden aria-label="Instalación eléctrica">
-        <h3>Revisión</h3>
-        <ul class="h-checks" id="h-checks"></ul>
-        <h3>Circuitos y materiales</h3>
-        <div id="h-compute" class="h-compute"></div>
-        <button type="button" class="btn ghost small" id="h-epdf">Plano eléctrico (PDF)</button>
-        <p class="help">El recorrido es un esquema en tramos rectos; la instalación real la define y firma un electricista matriculado (AEA 90364).</p>
-      </section>
-
-      <h3>Ambientes</h3>
-      <ul class="h-rooms" id="h-rooms"></ul>
-      <p class="help" id="h-totals"></p>
-
-      <div class="h-row">
-        <button type="button" class="btn ghost small" id="h-undo">Deshacer</button>
-        <button type="button" class="btn ghost small" id="h-redo">Rehacer</button>
-        <button type="button" class="btn ghost small" id="h-fit">Encuadrar</button>
+      <div class="st-panel" data-panel="layers" hidden>
+        <p class="help">La capa marcada es la que editás. El ojo muestra u oculta; el candado evita cambios por accidente.</p>
+        <ul class="st-layers" id="h-layers"></ul>
       </div>
-      <div class="h-row">
-        <button type="button" class="btn ghost small" id="h-3d" aria-pressed="false">Ver en 3D</button>
-        <button type="button" class="btn ghost small" id="h-rot" hidden>Girar la vista</button>
+
+      <div class="st-panel" data-panel="rooms" hidden>
+        <ul class="h-rooms" id="h-rooms"></ul>
+        <p class="help" id="h-totals"></p>
       </div>
-      <div class="h-row">
-        <button type="button" class="btn ghost small" id="h-pdf">Plano a escala (PDF)</button>
-        <button type="button" class="btn ghost small" id="h-dxf">Para CAD (DXF)</button>
-      </div>
-      <div class="h-row">
-        <button type="button" class="btn ghost small" id="h-export">Guardar casa</button>
-        <button type="button" class="btn ghost small" id="h-import">Abrir casa</button>
-        <button type="button" class="btn ghost small" id="h-new">Casa nueva</button>
+
+      <div class="st-panel" data-panel="install" hidden>
+        <p class="help" id="h-install-empty">Elegí la capa Electricidad o Sanitaria (panel Capas) para ver su revisión y los materiales.</p>
+        <section id="h-san" class="h-elec" hidden aria-label="Instalación sanitaria">
+          <h3>Revisión</h3>
+          <ul class="h-checks" id="h-schecks"></ul>
+          <h3>Artefactos y materiales</h3>
+          <div id="h-scompute" class="h-compute"></div>
+          <p class="help">Azul: agua fría. Rojo: agua caliente. Marrón: desagüe cloacal. El recorrido es un esquema: diámetros, pendientes y ventilaciones los define un profesional matriculado y la prestadora.</p>
+        </section>
+        <section id="h-elec" class="h-elec" hidden aria-label="Instalación eléctrica">
+          <h3>Revisión</h3>
+          <ul class="h-checks" id="h-checks"></ul>
+          <h3>Circuitos y materiales</h3>
+          <div id="h-compute" class="h-compute"></div>
+          <p class="help">El recorrido es un esquema en tramos rectos; la instalación real la define y firma un electricista matriculado (AEA 90364).</p>
+        </section>
       </div>
       <p class="disclaimer">Anteproyecto orientativo. Los planos de obra deben ser revisados y firmados por un profesional matriculado.</p>
-    </section>
+    </aside>
 
-    <section class="h-stage" aria-label="Plano de la casa">
-      <p class="h-hint" id="h-hint" role="status"></p>
-      <svg id="h-svg" class="h-svg" role="img" aria-label="Plano de la casa" tabindex="0"></svg>
-      <figure class="h-iso" id="h-iso" hidden></figure>
-    </section>
+    <footer class="st-status" aria-label="Barra de estado">
+      <span id="st-coords">x 0,00 m   y 0,00 m</span>
+      <span id="st-zoom">1 m = 100 px</span>
+      <button type="button" class="st-snap" id="st-snap" aria-pressed="true" title="Imán a la grilla y a las esquinas (G). Alt lo apaga un momento.">Imán: sí</button>
+      <span id="st-sel">Nada elegido</span>
+      <span id="st-level"></span>
+    </footer>
   </main>
 
   <dialog id="save-dlg" aria-labelledby="save-t">

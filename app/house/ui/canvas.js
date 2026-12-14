@@ -1,31 +1,41 @@
-// Lienzo del editor de casas: dibujo, zoom, desplazamiento y las herramientas (muro, puerta, ventana, nombre, selección).
-import { $ } from '../../ui/dom.js';
+// Lienzo del editor de casas: dibujo, zoom, mover la vista y todas las herramientas con el ratón y el teclado.
+// Elegir (clic, Shift, recuadro), mover, duplicar, copiar y pegar, borrar, girar, dibujar muros, poner aberturas,
+// escaleras, nombres y los puntos de cada instalación.
+import { $, say } from '../../ui/dom.js';
 import { on } from '../../state.js';
 import {
-  GRID, addWall, removeWall, moveWall, resizeWall, placeOpening, slideOpening, nextId, isHoriz, addStair, rotateStair, STAIR_DEFAULT,
+  GRID, addWall, resizeWall, placeOpening, nextId, isHoriz, addStair, STAIR_DEFAULT,
 } from '../model.js';
 import { INSTALLATIONS } from '../../installations/registry.js';
 import { renderHouse } from '../render.js';
-import { hs, level, edit, beginDrag, select, setTool, undo, redo } from './store.js';
+import {
+  moveItems, cloneItems, deleteItems, itemsInRect, allItems, unionBounds, rotateStairs, includes, same,
+} from '../edit.js';
+import {
+  hs, level, edit, beginDrag, select, one, setTool, undo, redo, toggleSnap,
+} from './store.js';
+import { showContextMenu, hideContextMenu } from './menu.js';
 
 const inst = () => INSTALLATIONS[hs.layer] ?? null; // capa de instalaciones activa, o null en el plano
 const isPointTool = (t) => !!inst() && t in inst().types;
-
 const svg = () => $('#h-svg');
-const SNAP_PX = 10;
-const MIN_VIEW = 200, MAX_VIEW = 20000;
+
+const SNAP_PX = 10; // distancia (px) a la que una esquina "atrae"
+const DRAG_PX = 4; // cuánto hay que arrastrar para que un clic se vuelva movimiento
+const MIN_VIEW = 100, MAX_VIEW = 40000;
+const PASTE_STEP = 20; // cm que se corre cada copia pegada o duplicada
 
 let draft = null; // muro que se está dibujando
 let ghost = null; // abertura de vista previa
 let ghostStair = null;
 let ghostPoint = null;
 let cursor = null;
-let drag = null;
+let drag = null; // movimiento o estiramiento en curso
 let pan = null;
+let marquee = null; // recuadro de selección
 let spaceDown = false;
 
 const capture = (e) => { try { svg().setPointerCapture(e.pointerId); } catch { /* puntero sintético o ya soltado */ } };
-
 const pxSize = () => hs.view.w / (svg().clientWidth || 1000);
 
 function toPlan(e) {
@@ -34,8 +44,9 @@ function toPlan(e) {
   return { x: hs.view.x + (e.clientX - r.left) * k, y: hs.view.y + (e.clientY - r.top) * k };
 }
 
-// Ajusta a la grilla y, si hay un muro cerca, a sus extremos (por eje, para alinear paredes).
-function snap(p) {
+// Ajusta a la grilla y, si hay un muro cerca, a sus extremos (por eje, para alinear paredes). Sin imán: al centímetro.
+function snap(p, e) {
+  if (!hs.snap || e?.altKey) return { x: Math.round(p.x), y: Math.round(p.y) };
   const tol = pxSize() * SNAP_PX;
   const xs = [], ys = [];
   for (const w of level().walls) { xs.push(w.x1, w.x2); ys.push(w.y1, w.y2); }
@@ -68,6 +79,8 @@ function previewOpening(hit, type) {
   return opening ? { wall: hit.wall, opening } : null;
 }
 
+/* ---------- Dibujo ---------- */
+
 export function draw() {
   const el = svg();
   if (!el || hs.is3d) return;
@@ -75,15 +88,27 @@ export function draw() {
   if (r.width) hs.view.h = hs.view.w * (r.height / r.width);
   const v = hs.view;
   el.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+  el.dataset.tool = spaceDown || pan ? 'hand' : hs.tool;
   const below = hs.level > 0 ? hs.house.levels[hs.level - 1] : null;
+  const px = pxSize();
+  const active = inst();
+  const overlay = Object.values(INSTALLATIONS).filter((l) => hs.visible[l.key]).map((l) => {
+    const mine = active === l;
+    const sel = new Set(mine ? hs.sel.map((s) => s.id) : []);
+    return `<g opacity="${mine || !active ? 1 : 0.35}"${mine ? '' : ' pointer-events="none"'}>${l.overlay({ level: level(), px, sel, ghost: mine ? ghostPoint : null })}</g>`;
+  }).join('');
+  const box = hs.sel.length > 1 ? unionBounds(level(), hs.sel, active) : null;
   el.innerHTML = renderHouse({
-    level: level(), below, analysis: hs.analysis, view: v, px: pxSize(),
+    level: level(), below, analysis: hs.analysis, view: v, px,
     ui: {
-      sel: hs.sel, draft, ghostOpening: ghost, ghostStair,
+      sel: active ? [] : hs.sel, draft, ghostOpening: ghost, ghostStair,
       cursor: ['wall', 'door', 'window'].includes(hs.tool) ? cursor : null,
-      overlay: inst() ? inst().overlay({ level: level(), px: pxSize(), sel: hs.sel?.type === 'point' ? hs.sel.id : null, ghost: ghostPoint }) : '',
+      overlay,
+      selBox: box && { x: box.x - 6, y: box.y - 6, w: box.w + 12, h: box.h + 12 },
+      marquee,
     },
   });
+  $('#st-zoom').textContent = `1 m = ${Math.round(100 / px)} px`;
 }
 
 // Centra y acerca la vista para que entre toda la planta.
@@ -101,37 +126,91 @@ export function fitView() {
   draw();
 }
 
+export function zoomBy(factor, center = null) {
+  const c = center ?? { x: hs.view.x + hs.view.w / 2, y: hs.view.y + hs.view.h / 2 };
+  const w = Math.max(MIN_VIEW, Math.min(MAX_VIEW, hs.view.w * factor));
+  const k = w / hs.view.w;
+  hs.view.x = c.x - (c.x - hs.view.x) * k;
+  hs.view.y = c.y - (c.y - hs.view.y) * k;
+  hs.view.w = w;
+  draw();
+}
+
 const HINTS = {
-  select: 'Tocá un muro, una puerta o un nombre para elegirlo. Arrastrá un muro para moverlo y las bolitas para alargarlo. Arrastrá el fondo para mover la vista; la rueda acerca y aleja.',
-  wall: 'Hacé clic donde empieza el muro y de nuevo donde termina: sigue dibujando desde ahí. Doble clic o Esc para terminar. Se ajusta a la grilla de 10 cm y a las esquinas cercanas.',
+  select: 'Elegí con un clic (Shift suma o quita) o arrastrá un recuadro: de izquierda a derecha elige lo que queda adentro, de derecha a izquierda lo que toca. Arrastrá lo elegido para moverlo. Espacio + arrastrar mueve la vista.',
+  hand: 'Arrastrá para mover la vista. La rueda del ratón acerca y aleja.',
+  wall: 'Hacé clic donde empieza el muro y de nuevo donde termina: sigue desde ahí. Doble clic o Esc para terminar. Alt apaga el imán.',
   door: 'Pasá por encima de un muro y hacé clic para poner la puerta.',
   window: 'Pasá por encima de un muro y hacé clic para poner la ventana.',
   label: 'Hacé clic dentro de un ambiente para ponerle nombre (Cocina, Dormitorio…).',
-  stair: 'Hacé clic donde va la escalera. Después podés girarla con la tecla R o con el botón del panel.',
+  stair: 'Hacé clic donde va la escalera. Con R la girás.',
 };
 const setHint = (msg) => { $('#h-hint').textContent = msg ?? HINTS[hs.tool] ?? inst()?.hints[hs.tool] ?? ''; };
 
-/* ---------- Ratón ---------- */
+/* ---------- Elementos ---------- */
 
-function onDown(e) {
-  if (e.button === 2) { endChain(); return; }
-  const p = toPlan(e);
-  if (e.button === 1 || spaceDown) { startPan(e); return; }
-  capture(e);
-  const t = e.target;
-  const s = snap(p);
-  switch (hs.tool) {
-    case 'wall': clickWall(s); break;
-    case 'door':
-    case 'window': clickOpening(p); break;
-    case 'label': clickLabel(p); break;
-    case 'stair': clickStair(s); break;
-    default:
-      if (isPointTool(hs.tool)) clickPoint(p);
-      else downSelect(e, t, p, s);
+// Elemento del plano (de la capa que se está editando) que está bajo el puntero.
+function hitTest(target) {
+  if (hs.locked[hs.layer]) return null;
+  if (inst()) {
+    const el = target.closest?.('[data-e]');
+    return el ? { type: 'point', id: el.dataset.e } : null;
   }
-  draw();
+  for (const [attr, type] of [['o', 'opening'], ['t', 'label'], ['s', 'stair'], ['w', 'wall']]) {
+    const el = target.closest?.(`[data-${attr}]`);
+    if (el) return { type, id: el.dataset[attr] };
+  }
+  return null;
 }
+
+export function selectAll() {
+  if (!hs.locked[hs.layer]) select(allItems(level(), inst()));
+}
+
+export function removeSelected() {
+  if (!hs.sel.length) return;
+  const items = [...hs.sel], api = inst();
+  edit((h, l) => deleteItems(l, items, api));
+  select(null);
+}
+
+export function duplicateSelected() {
+  if (!hs.sel.length) return;
+  const items = [...hs.sel], api = inst(), src = level();
+  let made = [];
+  edit((h, l) => { made = cloneItems(h, l, src, items, PASTE_STEP, PASTE_STEP, api); return made.length > 0; });
+  if (made.length) select(made.filter((m) => m.type !== 'opening'));
+}
+
+export function copySelected() {
+  if (!hs.sel.length) return;
+  hs.clip = { layer: hs.layer, level: structuredClone(level()), items: [...hs.sel], pastes: 0 };
+  say(`${hs.sel.length === 1 ? 'Elemento copiado' : `${hs.sel.length} elementos copiados`}.`);
+}
+
+export function pasteClipboard() {
+  const c = hs.clip;
+  if (!c) { setHint('No hay nada copiado.'); return; }
+  if (c.layer !== hs.layer) { setHint('Lo copiado es de otra capa: cambiá de capa para pegarlo.'); return; }
+  c.pastes++;
+  const off = PASTE_STEP * c.pastes, api = inst();
+  let made = [];
+  edit((h, l) => { made = cloneItems(h, l, c.level, c.items, off, off, api); return made.length > 0; });
+  if (made.length) select(made.filter((m) => m.type !== 'opening'));
+}
+
+export function rotateSelected() {
+  const items = [...hs.sel];
+  if (items.some((i) => i.type === 'stair')) edit((h, l) => rotateStairs(l, items) > 0);
+}
+
+function nudge(dx, dy) {
+  if (!hs.sel.length || hs.locked[hs.layer]) return;
+  const items = [...hs.sel], api = inst();
+  edit((h, l) => moveItems(l, items, dx, dy, api));
+}
+
+/* ---------- Ratón ---------- */
 
 function clickWall(s) {
   if (!draft) { draft = { x1: s.x, y1: s.y, x2: s.x, y2: s.y, thick: hs.thick }; return; }
@@ -161,7 +240,7 @@ function clickStair(s) {
     id = addStair(house, lvl, { x: s.x - STAIR_DEFAULT.w / 2, y: s.y - STAIR_DEFAULT.h / 2 })?.id;
     return !!id;
   });
-  if (id) { select({ type: 'stair', id }); setTool('select'); select({ type: 'stair', id }); }
+  if (id) { setTool('select'); select({ type: 'stair', id }); }
 }
 
 function clickPoint(p) {
@@ -180,61 +259,82 @@ function clickLabel(p) {
   $('#h-sel input')?.select();
 }
 
-function downSelect(e, target, p, s) {
-  const handle = target.closest?.('[data-h]');
-  const op = target.closest?.('[data-o]');
-  const wl = target.closest?.('[data-w]');
-  const lb = target.closest?.('[data-t]');
-  const stairEl = target.closest?.('[data-s]');
-  const pointEl = inst() ? target.closest?.('[data-e]') : null;
-  if (handle && hs.sel?.type === 'wall') {
-    const w = level().walls.find((x) => x.id === hs.sel.id);
-    const end = Number(handle.dataset.h);
-    const d = beginDrag();
-    drag = { move: (q) => d.apply((h, l) => resizeWall(l, w.id, end, isHoriz(w) ? q.x : q.y)), end: () => d.end() };
-  } else if (op) {
-    select({ type: 'opening', id: op.dataset.o });
-    const id = op.dataset.o;
-    const d = beginDrag();
-    const o = level().openings.find((x) => x.id === id);
-    const w = level().walls.find((x) => x.id === o.wall);
-    drag = { move: (q) => d.apply((h, l) => slideOpening(l, id, isHoriz(w) ? q.x : q.y)), end: () => d.end() };
-  } else if (pointEl) {
-    const id = pointEl.dataset.e;
-    select({ type: 'point', id });
-    const d = beginDrag();
-    const api = inst();
-    drag = { move: (q) => d.apply((h, l) => api.move(l, id, q.x, q.y)), end: () => d.end() };
-  } else if (stairEl && hs.layer === 'arq') {
-    const id = stairEl.dataset.s;
-    select({ type: 'stair', id });
-    const st = level().stairs.find((x) => x.id === id);
-    const d = beginDrag();
-    const off = { x: p.x - st.x, y: p.y - st.y };
-    drag = { move: (q) => d.apply((h, l) => { const t = l.stairs.find((x) => x.id === id); t.x = Math.round((q.x - off.x) / GRID) * GRID; t.y = Math.round((q.y - off.y) / GRID) * GRID; }), end: () => d.end() };
-  } else if (lb) {
-    select({ type: 'label', id: lb.dataset.t });
-    const id = lb.dataset.t;
-    const d = beginDrag();
-    drag = { move: (q) => d.apply((h, l) => { const t = l.labels.find((x) => x.id === id); t.x = q.x; t.y = q.y; }), end: () => d.end() };
-  } else if (wl) {
-    const id = wl.dataset.w;
-    select({ type: 'wall', id });
-    const w = level().walls.find((x) => x.id === id);
-    const d = beginDrag();
-    const horiz = isHoriz(w);
-    const origin = horiz ? s.y : s.x;
-    drag = { move: (q) => d.apply((h, l) => moveWall(l, id, (horiz ? q.y : q.x) - origin)), end: () => d.end() };
-  } else {
-    select(null);
-    startPan(e);
-  }
-}
-
 function startPan(e) {
   capture(e);
   pan = { sx: e.clientX, sy: e.clientY, vx: hs.view.x, vy: hs.view.y };
+  draw();
 }
+
+function startResize(handle) {
+  const w = level().walls.find((x) => x.id === one().id);
+  const end = Number(handle.dataset.h);
+  const d = beginDrag();
+  drag = { active: true, move: (q) => d.apply((h, l) => resizeWall(l, w.id, end, isHoriz(w) ? q.x : q.y)), end: () => d.end() };
+}
+
+// Mover lo elegido: el movimiento se aplica entero cada vez sobre la casa original, así se puede ir y volver.
+function startMove(e, s) {
+  const items = [...hs.sel], api = inst();
+  const onlyWall = items.length === 1 && items[0].type === 'wall'; // un muro suelto solo se corre de costado
+  const horiz = onlyWall && isHoriz(level().walls.find((w) => w.id === items[0].id));
+  const d = beginDrag();
+  drag = {
+    active: false, x0: e.clientX, y0: e.clientY,
+    move(q, ev) {
+      let dx = q.x - s.x, dy = q.y - s.y;
+      if (onlyWall) { if (horiz) dx = 0; else dy = 0; }
+      else if (ev?.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }
+      d.apply((h, l) => moveItems(l, items, dx, dy, api));
+    },
+    end: () => d.end(),
+  };
+}
+
+function startMarquee(p, e) {
+  marquee = { x0: p.x, y0: p.y, x: p.x, y: p.y, w: 0, h: 0, crossing: false, add: e.shiftKey, active: false, cx: e.clientX, cy: e.clientY };
+}
+
+function finishMarquee() {
+  const m = marquee;
+  marquee = null;
+  if (!m.active) return;
+  const found = itemsInRect(level(), inst(), { x: m.x, y: m.y, w: m.w, h: m.h }, m.crossing);
+  select(m.add ? [...hs.sel, ...found.filter((f) => !includes(hs.sel, f))] : found);
+}
+
+function onDown(e) {
+  hideContextMenu();
+  if (e.button === 2) return;
+  if (e.button === 1 || spaceDown || hs.tool === 'hand') { startPan(e); return; }
+  const p = toPlan(e);
+  const s = snap(p, e);
+  capture(e);
+  if (hs.tool === 'select') {
+    const handle = e.target.closest?.('[data-h]');
+    const hit = hitTest(e.target);
+    if (handle && one()?.type === 'wall') startResize(handle);
+    else if (hit) {
+      if (e.shiftKey) {
+        select(includes(hs.sel, hit) ? hs.sel.filter((x) => !same(x, hit)) : [...hs.sel, hit]);
+      } else {
+        if (!includes(hs.sel, hit)) select(hit);
+        startMove(e, s);
+      }
+    } else {
+      if (!e.shiftKey) select(null);
+      if (!hs.locked[hs.layer]) startMarquee(p, e);
+    }
+  } else if (hs.locked[hs.layer]) {
+    setHint('Esta capa está bloqueada: desbloqueala en el panel Capas para editarla.');
+  } else if (hs.tool === 'wall') clickWall(s);
+  else if (hs.tool === 'door' || hs.tool === 'window') clickOpening(p);
+  else if (hs.tool === 'label') clickLabel(p);
+  else if (hs.tool === 'stair') clickStair(s);
+  else if (isPointTool(hs.tool)) clickPoint(p);
+  draw();
+}
+
+const fmtCoord = (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
 
 function onMove(e) {
   if (pan) {
@@ -245,74 +345,99 @@ function onMove(e) {
     return;
   }
   const p = toPlan(e);
-  const s = snap(p);
+  const s = snap(p, e);
   cursor = s;
-  if (drag) { drag.move(s); draw(); return; }
+  $('#st-coords').textContent = `x ${fmtCoord(s.x)}   y ${fmtCoord(s.y)}`;
+  if (drag) {
+    if (!drag.active && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > DRAG_PX) drag.active = true;
+    if (drag.active) { drag.move(s, e); draw(); }
+    return;
+  }
+  if (marquee) {
+    if (!marquee.active && Math.hypot(e.clientX - marquee.cx, e.clientY - marquee.cy) > DRAG_PX) marquee.active = true;
+    Object.assign(marquee, {
+      x: Math.min(marquee.x0, p.x), y: Math.min(marquee.y0, p.y), w: Math.abs(p.x - marquee.x0), h: Math.abs(p.y - marquee.y0), crossing: p.x < marquee.x0,
+    });
+    draw();
+    return;
+  }
   if (hs.tool === 'wall' && draft) {
     const dx = s.x - draft.x1, dy = s.y - draft.y1;
     if (Math.abs(dx) >= Math.abs(dy)) { draft.x2 = s.x; draft.y2 = draft.y1; } else { draft.x2 = draft.x1; draft.y2 = s.y; }
     draft.thick = hs.thick;
   }
   ghost = null; ghostStair = null; ghostPoint = null;
-  if (hs.tool === 'stair') ghostStair = { id: 'g', x: s.x - STAIR_DEFAULT.w / 2, y: s.y - STAIR_DEFAULT.h / 2, ...STAIR_DEFAULT, dir: 'N' };
-  if (isPointTool(hs.tool)) {
-    ghostPoint = { type: hs.tool, ...inst().snap(level(), hs.tool, p.x, p.y) };
-  }
-  if (hs.tool === 'door' || hs.tool === 'window') {
-    const hit = wallAt(p);
-    ghost = hit ? previewOpening(hit, hs.tool) : null;
+  if (!hs.locked[hs.layer]) {
+    if (hs.tool === 'stair') ghostStair = { id: 'g', x: s.x - STAIR_DEFAULT.w / 2, y: s.y - STAIR_DEFAULT.h / 2, ...STAIR_DEFAULT, dir: 'N' };
+    if (isPointTool(hs.tool)) ghostPoint = { type: hs.tool, ...inst().snap(level(), hs.tool, p.x, p.y) };
+    if (hs.tool === 'door' || hs.tool === 'window') {
+      const hit = wallAt(p);
+      ghost = hit ? previewOpening(hit, hs.tool) : null;
+    }
   }
   draw();
 }
 
 function onUp() {
   if (drag) { drag.end(); drag = null; }
-  pan = null;
+  if (marquee) { finishMarquee(); draw(); }
+  if (pan) { pan = null; draw(); }
 }
 
 function onWheel(e) {
   e.preventDefault();
-  const p = toPlan(e);
-  const f = e.deltaY < 0 ? 1 / 1.15 : 1.15;
-  const w = Math.max(MIN_VIEW, Math.min(MAX_VIEW, hs.view.w * f));
-  const k = w / hs.view.w;
-  hs.view.x = p.x - (p.x - hs.view.x) * k;
-  hs.view.y = p.y - (p.y - hs.view.y) * k;
-  hs.view.w = w;
-  draw();
+  zoomBy(e.deltaY < 0 ? 1 / 1.15 : 1.15, toPlan(e));
+}
+
+function onContext(e) {
+  e.preventDefault();
+  if (draft) { endChain(); return; }
+  const hit = hitTest(e.target);
+  if (hit && !includes(hs.sel, hit)) select(hit);
+  showContextMenu(e.clientX, e.clientY, {
+    count: hs.sel.length,
+    hasStair: hs.sel.some((i) => i.type === 'stair'),
+    canPaste: !!hs.clip && hs.clip.layer === hs.layer,
+    actions: { duplicateSelected, copySelected, pasteClipboard, rotateSelected, removeSelected, selectAll, fitView },
+  });
 }
 
 /* ---------- Teclado ---------- */
 
-const toolKey = (k) => (hs.layer === 'arq' ? TOOL_KEYS.arq[k] : k === 'v' ? 'select' : inst().toolKeys[k]);
-const TOOL_KEYS = {
-  arq: { v: 'select', m: 'wall', p: 'door', w: 'window', n: 'label', e: 'stair' },
-};
+const ARQ_KEYS = { v: 'select', h: 'hand', m: 'wall', p: 'door', w: 'window', n: 'label', e: 'stair' };
+const toolKey = (k) => (hs.layer === 'arq' ? ARQ_KEYS[k] : k === 'v' ? 'select' : k === 'h' ? 'hand' : inst().toolKeys[k]);
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 function onKey(e) {
   if ($('#house').hidden || e.target.matches?.('input, select, textarea')) return;
-  if (e.key === ' ') { spaceDown = e.type === 'keydown'; if (e.type === 'keydown') e.preventDefault(); return; }
+  if (e.key === ' ') {
+    const was = spaceDown;
+    spaceDown = e.type === 'keydown';
+    if (e.type === 'keydown') e.preventDefault();
+    if (was !== spaceDown) draw();
+    return;
+  }
   if (e.type !== 'keydown') return;
   const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); (e.shiftKey ? redo : undo)(); }
-  else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
-  else if (e.key === 'Escape') { if (draft) endChain(); else select(null); }
-  else if ((e.key === 'Delete' || e.key === 'Backspace') && hs.sel) removeSelected();
-  else if (!mod && e.key.toLowerCase() === 'r' && hs.sel?.type === 'stair') edit((h, l) => rotateStair(l, hs.sel.id));
-  else if (!mod && toolKey(e.key.toLowerCase())) setTool(toolKey(e.key.toLowerCase()));
-}
-
-export function removeSelected() {
-  const sel = hs.sel;
-  if (!sel) return;
-  edit((h, l) => {
-    if (sel.type === 'wall') removeWall(l, sel.id);
-    else if (sel.type === 'opening') l.openings = l.openings.filter((o) => o.id !== sel.id);
-    else if (sel.type === 'stair') l.stairs = l.stairs.filter((o) => o.id !== sel.id);
-    else if (sel.type === 'point') inst().remove(l, sel.id);
-    else l.labels = l.labels.filter((t) => t.id !== sel.id);
-  });
-  select(null);
+  const k = e.key.toLowerCase();
+  if (mod && k === 'z') { e.preventDefault(); (e.shiftKey ? redo : undo)(); }
+  else if (mod && k === 'y') { e.preventDefault(); redo(); }
+  else if (mod && k === 'a') { e.preventDefault(); selectAll(); }
+  else if (mod && k === 'c') { e.preventDefault(); copySelected(); }
+  else if (mod && k === 'v') { e.preventDefault(); pasteClipboard(); }
+  else if (mod && k === 'd') { e.preventDefault(); duplicateSelected(); }
+  else if (e.key === 'Escape') { hideContextMenu(); if (draft) endChain(); else select(null); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') removeSelected();
+  else if (ARROWS[e.key] && hs.sel.length) {
+    e.preventDefault();
+    const step = e.shiftKey ? 100 : GRID;
+    nudge(ARROWS[e.key][0] * step, ARROWS[e.key][1] * step);
+  } else if (!mod && k === 'r') rotateSelected();
+  else if (!mod && k === 'g') toggleSnap();
+  else if (!mod && k === '0') fitView();
+  else if (!mod && (k === '+' || k === '=')) zoomBy(1 / 1.25);
+  else if (!mod && k === '-') zoomBy(1.25);
+  else if (!mod && toolKey(k)) setTool(toolKey(k));
 }
 
 export function initCanvas() {
@@ -321,15 +446,19 @@ export function initCanvas() {
   el.addEventListener('pointermove', onMove);
   el.addEventListener('pointerup', onUp);
   el.addEventListener('pointercancel', onUp);
-  el.addEventListener('dblclick', endChain);
-  el.addEventListener('contextmenu', (e) => { e.preventDefault(); endChain(); });
+  el.addEventListener('dblclick', () => { if (hs.tool === 'wall') endChain(); });
+  el.addEventListener('contextmenu', onContext);
   el.addEventListener('wheel', onWheel, { passive: false });
   el.addEventListener('pointerleave', () => { cursor = null; ghost = null; ghostStair = null; ghostPoint = null; draw(); });
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', onKey);
   new ResizeObserver(() => draw()).observe(el);
+  $('#st-zoomin').addEventListener('click', () => zoomBy(1 / 1.25));
+  $('#st-zoomout').addEventListener('click', () => zoomBy(1.25));
+  $('#h-fit').addEventListener('click', fitView);
   on('house:changed', draw);
   on('house:selection', draw);
+  on('house:view', draw);
   on('house:tool', () => { draft = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
   on('house:layer', () => { setHint(); draw(); });
   on('house:level', () => fitView());

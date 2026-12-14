@@ -84,3 +84,9 @@ Reglas: los formatos de archivo llevan versión y se sanean al leerlos; la UI no
 Las cifras de la reglamentación hay que confirmarlas contra el texto oficial vigente de la AEA antes de venderlas como norma. Lo sanitario seguirá el mismo molde en `app/installations/sanitary/`.
 
 `app/installations/sanitary/` sigue el mismo molde (`level.sanitary`): artefactos con las redes que tocan, recorrido por red (agua fría desde la entrada, caliente desde el calefón, cloaca hacia la cámara), cómputo de caños por diámetro y revisión de lo que falta en baño, cocina y lavadero. Sus diámetros y la pendiente de 1:60 (ex-OSN, 110 mm) son criterios de ORVEX a verificar con el reglamento de la prestadora local. `app/installations/registry.js` es el único lugar que el editor conoce: para sumar una capa nueva se registra ahí.
+
+### Editor de casas (aspecto de programa de planos)
+
+`app/house/ui/`: `store.js` (estado: casa, nivel, herramienta, selección múltiple, capas visibles/bloqueadas, historial), `canvas.js` (ratón y teclado), `toolbar.js` (herramientas con ícono y panel de capas, generados desde el registro), `panel.js` (propiedades, ambientes, revisión), `menu.js` (clic derecho) e `index.js` (archivos, 3D, exportación). Las operaciones de edición viven en `app/house/edit.js`, sin DOM y con tests: mover (estirando los muros vecinos), duplicar, borrar y elegir por recuadro. Atajos: V elegir, H mano, Espacio+arrastrar mueve la vista, Ctrl+A/C/V/D, Supr, flechas (Shift = 1 m), R girar, G imán, 0 ver todo, Alt apaga el imán.
+
+Las pruebas con la aplicación real se hacen con una variante de `tauri build` que abre el puerto de depuración (`additionalBrowserArgs` en un `--config` aparte); el `.exe` normal no lo tiene.
