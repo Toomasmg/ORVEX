@@ -18,6 +18,7 @@ import { initView3d, draw3d, resetView3d, toggleCut3d, toggleRoof3d, toggleWalk3
 import { initSitePanel } from './site-panel.js';
 import { initDocsPanel } from './docs-panel.js';
 import { initFurnPanel } from './furn-panel.js';
+import { initEmptyState } from './empty.js';
 import { initEstimatePanel } from './estimate-panel.js';
 import { initToolbar } from './toolbar.js';
 
@@ -98,6 +99,7 @@ export function initHouseUi() {
   initEstimatePanel({ exportFile, analyses: () => analysesOfHouse() });
   initFurnPanel();
   initWizard({ replaceHouse });
+  initEmptyState();
   initUnderlayPanel();
   pruneAssets(hs.house);
   initDocsPanel({ exportFile, analyses: () => analysesOfHouse() });

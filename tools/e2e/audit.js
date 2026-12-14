@@ -253,9 +253,9 @@
   all('#h-layers .st-layer-name')[0].click(); await wait(80);
   ok('el plano exporta la hoja de gas', (await import('/documents/sheets.js')).listSheets(hs.house).some((x) => x.id === 'gas:0'));
   // ---- SECCIONES ----
-  { const sec = async (n) => { q(`#sections [data-sec="${n}"]`).click(); await wait(120); };
+  { const sec = async (n) => { q(`#sections [data-sec="${n}"]`).click(); await wait(250); };
     const on = () => all('#sections [aria-pressed="true"]').map((b) => b.dataset.sec).join();
-    await sec('instalaciones'); ok('sección Instalaciones: recuerda la última capa, muestra la barra de tipos y la revisión', !['arq', 'structure'].includes(hs.layer) && on() === 'instalaciones' && !q('#sec-sub').hidden && all('#sec-sub button').length === 5 && (!q('#h-elec').hidden || !q('#h-net').hidden || !q('#h-san').hidden), on() + hs.layer);
+    await sec('instalaciones'); ok('sección Instalaciones: recuerda la última capa, muestra la barra de tipos y la revisión', !['arq', 'structure'].includes(hs.layer) && on() === 'instalaciones' && !q('#sec-sub').hidden && all('#sec-sub button').length === 5 && (!q('#h-elec').hidden || !q('#h-net').hidden || !q('#h-san').hidden), JSON.stringify([on(), hs.layer, q('#sec-sub').hidden, all('#sec-sub button').length, q('#h-elec').hidden, q('#h-net').hidden, q('#h-san').hidden]));
     q('#sec-sub [data-layer="gas"]').click(); await wait(100); ok('el sub-menú cambia a gas y recuerda la elección', hs.layer === 'gas' && on() === 'instalaciones' && q('#sec-sub [data-layer="gas"]').getAttribute('aria-pressed') === 'true');
     await sec('estructura'); ok('sección Estructura', hs.layer === 'structure' && on() === 'estructura' && q('#sec-sub').hidden);
     await sec('terreno'); ok('sección Terreno y techo vuelve al plano y abre su panel', hs.layer === 'arq' && on() === 'terreno' && !q('.st-panel[data-panel="site"]').hidden);

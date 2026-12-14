@@ -8,32 +8,34 @@
   <title>ORVEX — Distribución de ambientes</title>
   <meta name="description" content="Cargá las medidas de tu ambiente y obtené propuestas de distribución con plano acotado.">
   <link rel="icon" type="image/svg+xml" href="assets/orvex-mark.svg">
+  <link rel="stylesheet" href="design/tokens.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="design/shell.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <a class="skip" href="#resultados">Ir a las propuestas</a>
 
+  <aside class="rail" aria-label="Secciones del proyecto">
+    <img class="rail-mark" src="assets/orvex-mark.svg" alt="ORVEX" width="34" height="38">
+    <nav class="rail-nav" id="sections">
+      <button type="button" class="rail-item" id="mode-house" data-sec="plano" aria-pressed="false" title="Muros, aberturas, escaleras, muebles y cotas de la casa"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M3.5 12h7M14 3.5V9M14 15v5.5M10.5 12v8.5"/></svg><span>Plano</span></button>
+      <button type="button" class="rail-item" id="mode-room" data-sec="ambiente" aria-pressed="true" title="Diseñar una habitación con sus muebles y medidas"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 15a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3H3zM6 18v2M18 18v2"/></svg><span>Ambiente</span></button>
+      <button type="button" class="rail-item" data-sec="instalaciones" aria-pressed="false" title="Electricidad, sanitaria, gas, pluvial y calefacción"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13h6l-1 8 8-10h-6z"/></svg><span>Instalaciones</span></button>
+      <button type="button" class="rail-item" data-sec="estructura" aria-pressed="false" title="Columnas, vigas, losas y fundaciones"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 18h16M8 6v12M16 6v12"/></svg><span>Estructura</span></button>
+      <button type="button" class="rail-item" data-sec="terreno" aria-pressed="false" title="Terreno, retiros, pendiente y techo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 9.5 8l4 6 2.5-3.5L21 19z"/><path d="M3 19h18"/></svg><span>Terreno y techo</span></button>
+      <button type="button" class="rail-item" data-sec="vista3d" aria-pressed="false" title="La casa en 3D con sombras y recorrido"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12v9M4 7.5l8 4.5 8-4.5"/></svg><span>Vista 3D</span></button>
+      <button type="button" class="rail-item" data-sec="documentos" aria-pressed="false" title="Láminas, carátula y PDF para imprimir"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 12h5M9.5 16h5"/></svg><span>Documentos</span></button>
+      <button type="button" class="rail-item" data-sec="presupuesto" aria-pressed="false" title="Cómputo y presupuesto de la obra"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h1M12 12h1M15 12h.5M8.5 16h1M12 16h1M15 16h.5"/></svg><span>Presupuesto</span></button>
+    </nav>
+  </aside>
+
   <header class="site-head">
-    <div class="wrap head-row">
-      <img class="logo" src="assets/orvex-mark.svg" alt="" width="52" height="57">
-      <div>
-        <h1><img src="assets/orvex-wordmark.svg" alt="ORVEX" width="150" height="28"></h1>
-        <p class="tag">Diseña<i>.</i> Crea<i>.</i> Rediseña<i>.</i> Evoluciona<i>.</i></p>
-      </div>
-      <nav class="modes" id="sections" aria-label="Secciones del proyecto">
-        <button type="button" class="mode" id="mode-house" data-sec="plano" aria-pressed="false" title="Muros, aberturas, escaleras, muebles y cotas de la casa">Plano</button>
-        <button type="button" class="mode" id="mode-room" data-sec="ambiente" aria-pressed="true" title="Diseñar una habitación con sus muebles y medidas">Ambiente</button>
-        <button type="button" class="mode" data-sec="instalaciones" aria-pressed="false" title="Electricidad, sanitaria, gas, pluvial y calefacción">Instalaciones</button>
-        <button type="button" class="mode" data-sec="estructura" aria-pressed="false" title="Columnas, vigas, losas y fundaciones">Estructura</button>
-        <button type="button" class="mode" data-sec="terreno" aria-pressed="false" title="Terreno, retiros, pendiente y techo">Terreno y techo</button>
-        <button type="button" class="mode" data-sec="vista3d" aria-pressed="false" title="La casa en 3D con sombras y recorrido">Vista 3D</button>
-        <button type="button" class="mode" data-sec="documentos" aria-pressed="false" title="Láminas, carátula y PDF para imprimir">Documentos</button>
-        <button type="button" class="mode" data-sec="presupuesto" aria-pressed="false" title="Cómputo y presupuesto de la obra">Presupuesto</button>
-      </nav>
+    <div class="head-row">
+      <h1><img src="assets/orvex-wordmark.svg" alt="ORVEX" width="120" height="22"></h1>
+      <nav class="sec-sub" id="sec-sub" aria-label="Tipo de instalación" hidden></nav>
       <button type="button" class="btn ghost small" id="about-btn" data-licensed="false">Licencia</button>
     </div>
-    <nav class="wrap sec-sub" id="sec-sub" aria-label="Tipo de instalación" hidden></nav>
   </header>
 
   <main class="wrap layout">
@@ -237,6 +239,17 @@
     <section class="st-stage" aria-label="Plano de la casa">
       <svg id="h-svg" class="h-svg" role="img" aria-label="Plano de la casa" tabindex="0"></svg>
       <figure class="h-iso" id="h-iso" hidden aria-label="Vista 3D de la casa"></figure>
+      <div class="st-empty" id="h-empty" hidden>
+        <div class="st-empty-card">
+          <h2>Empecemos tu casa</h2>
+          <p>Elegí cómo arrancar. Siempre podés deshacer con Ctrl+Z.</p>
+          <div class="st-empty-actions">
+            <button type="button" class="btn" id="h-empty-wizard"><strong>Armar con el asistente</strong><span>Decime cuántos dormitorios y baños y te dibujo una planta.</span></button>
+            <button type="button" class="btn ghost" id="h-empty-wall"><strong>Dibujar los muros</strong><span>Hacé clic en el plano para trazar muros y los ambientes aparecen solos.</span></button>
+            <button type="button" class="btn ghost" id="h-empty-open"><strong>Abrir una casa guardada</strong><span>Una de «Mis casas» o un archivo .orvexcasa.</span></button>
+          </div>
+        </div>
+      </div>
       <p class="st-hint" id="h-hint" role="status"></p>
       <div class="st-zoom" role="group" aria-label="Zoom">
         <button type="button" id="st-zoomout" title="Alejar (-)" aria-label="Alejar">−</button>

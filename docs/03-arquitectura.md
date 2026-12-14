@@ -164,3 +164,6 @@ Gas, calefacción y desagüe pluvial se crean con `defineNetwork(config)`: la co
 
 ## Secciones del proyecto (`app/ui/modes.js`)
 El selector Ambiente/Casa se reemplazó por un menú de secciones: Plano, Ambiente, Instalaciones (con sub-menú de tipos), Estructura, Terreno y techo, Vista 3D, Documentos y Presupuesto. `SECTIONS` dice a qué capa, panel lateral y vista del editor de la casa lleva cada una; `currentSection()` deduce la sección activa del estado del editor, así que cambiar de pestaña o de capa a mano también la resalta. «Ambiente» sigue siendo el diseñador de una habitación y «Amoblar» desde un ambiente de la casa lo abre con sus medidas.
+
+## Sistema de diseño y shell (`app/design/`)
+`tokens.css` define espaciado (escala de 4 px), tipografía, radios, sombras y medidas del shell; `shell.css` arma la barra lateral de secciones (`.rail`), la barra superior, la paleta de herramientas con grupos, el estado vacío del plano y el comportamiento en pantallas angostas. Regla: los componentes nuevos usan los tokens, no valores sueltos. Cada sección declara en `SECTIONS` (`ui/modes.js`) qué pestañas del panel lateral muestra, así el panel solo ofrece lo que sirve en ese momento. El estado vacío (`house/ui/empty.js`) ofrece asistente, muros o abrir una casa mientras la planta está en blanco. La ventana de la app arranca maximizada (`tauri.conf.json`).

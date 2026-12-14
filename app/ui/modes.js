@@ -11,14 +11,14 @@ import { INSTALLATIONS } from '../installations/registry.js';
 
 /** Secciones: a qué capa, panel lateral y vista del editor de la casa llevan. */
 export const SECTIONS = {
-  plano: { house: true, layer: 'arq', tab: 'props' },
+  plano: { house: true, layer: 'arq', tab: 'props', tabs: ['props', 'layers', 'rooms'] },
   ambiente: { house: false },
-  instalaciones: { house: true, installs: true, tab: 'install' },
-  estructura: { house: true, layer: 'structure', tab: 'install' },
-  terreno: { house: true, layer: 'arq', tab: 'site' },
-  vista3d: { house: true, layer: 'arq', tab: 'props', view3d: true },
-  documentos: { house: true, layer: 'arq', tab: 'docs' },
-  presupuesto: { house: true, layer: 'arq', tab: 'budget' },
+  instalaciones: { house: true, installs: true, tab: 'install', tabs: ['install', 'layers', 'props'] },
+  estructura: { house: true, layer: 'structure', tab: 'install', tabs: ['install', 'layers', 'props'] },
+  terreno: { house: true, layer: 'arq', tab: 'site', tabs: ['site'] },
+  vista3d: { house: true, layer: 'arq', tab: 'props', view3d: true, tabs: ['props', 'rooms'] },
+  documentos: { house: true, layer: 'arq', tab: 'docs', tabs: ['docs'] },
+  presupuesto: { house: true, layer: 'arq', tab: 'budget', tabs: ['budget'] },
 };
 
 const isInstall = (layer) => layer !== 'arq' && layer !== 'structure' && layer in INSTALLATIONS;
@@ -66,6 +66,9 @@ function paint() {
   const now = currentSection();
   $$('#sections [data-sec]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sec === now)));
   if (isInstall(hs.layer)) lastInstall = hs.layer;
+  // el panel lateral solo muestra las pestañas que sirven en esta sección (más la que esté abierta)
+  const allowed = SECTIONS[now].tabs ?? [];
+  $$('#h-tabs [data-tab]').forEach((b) => { b.hidden = !!allowed.length && !allowed.includes(b.dataset.tab) && b.dataset.tab !== tab; });
   const sub = $('#sec-sub');
   sub.hidden = now !== 'instalaciones';
   $$('#sec-sub button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layer === hs.layer)));

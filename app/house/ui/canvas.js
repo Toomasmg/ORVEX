@@ -157,7 +157,7 @@ export function zoomBy(factor, center = null) {
 }
 
 const HINTS = {
-  select: 'Elegí con un clic (Shift suma o quita) o arrastrá un recuadro: de izquierda a derecha elige lo que queda adentro, de derecha a izquierda lo que toca. Arrastrá lo elegido para moverlo. Espacio + arrastrar mueve la vista.',
+  select: 'Clic para elegir (Shift suma o quita). Arrastrá un recuadro para elegir varios, o arrastrá lo elegido para moverlo. Espacio + arrastrar mueve la vista.',
   hand: 'Arrastrá para mover la vista. La rueda del ratón acerca y aleja.',
   wall: 'Hacé clic donde empieza el muro y de nuevo donde termina: sigue desde ahí. Doble clic o Esc para terminar. Alt apaga el imán.',
   door: 'Pasá por encima de un muro y hacé clic para poner la puerta.',

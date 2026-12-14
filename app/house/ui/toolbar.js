@@ -13,17 +13,18 @@ const COMMON = [
 ];
 
 const PLAN_TOOLS = [
-  { tool: 'wall', label: 'Muro', key: 'M', icon: svgIcon('<rect x="4" y="15" width="32" height="10" fill="currentColor" fill-opacity=".25"/><path d="M10 15v10M18 15v10M26 15v10"/>') },
-  { tool: 'fwall', label: 'Muro en diagonal', key: 'D', icon: svgIcon('<path d="M7 31 31 9" stroke-width="7" stroke-opacity=".35"/><path d="M5 28 28 7M12 35 35 13"/>') },
-  { tool: 'arc', label: 'Muro curvo', key: 'U', icon: svgIcon('<path d="M6 31a22 22 0 0 1 28-2" stroke-width="7" stroke-opacity=".35"/><path d="M6 27a24 24 0 0 1 28-2M8 35a22 22 0 0 1 27-2"/>') },
-  { tool: 'door', label: 'Puerta', key: 'P', icon: svgIcon('<path d="M8 33h24M8 33V9"/><path d="M8 9a24 24 0 0 1 24 24" stroke-dasharray="3 3"/>') },
+  { tool: 'wall', group: 'Dibujar', label: 'Muro', key: 'M', icon: svgIcon('<rect x="4" y="15" width="32" height="10" fill="currentColor" fill-opacity=".25"/><path d="M10 15v10M18 15v10M26 15v10"/>') },
+  { tool: 'fwall', label: 'Diagonal', key: 'D', icon: svgIcon('<path d="M7 31 31 9" stroke-width="7" stroke-opacity=".35"/><path d="M5 28 28 7M12 35 35 13"/>') },
+  { tool: 'arc', label: 'Curvo', key: 'U', icon: svgIcon('<path d="M6 31a22 22 0 0 1 28-2" stroke-width="7" stroke-opacity=".35"/><path d="M6 27a24 24 0 0 1 28-2M8 35a22 22 0 0 1 27-2"/>') },
+  { tool: 'door', group: 'Aberturas', label: 'Puerta', key: 'P', icon: svgIcon('<path d="M8 33h24M8 33V9"/><path d="M8 9a24 24 0 0 1 24 24" stroke-dasharray="3 3"/>') },
   { tool: 'window', label: 'Ventana', key: 'W', icon: svgIcon('<rect x="5" y="15" width="30" height="10"/><path d="M5 20h30"/>') },
-  { tool: 'label', label: 'Nombre', key: 'N', icon: svgIcon('<path d="M8 30 15 10l7 20M10.5 24h9"/><path d="M26 18h8M26 25h8"/>') },
-  { tool: 'furn', label: 'Mueble', key: 'F', icon: svgIcon('<rect x="6" y="16" width="28" height="14" rx="2"/><path d="M10 16v-5h20v5M9 30v3M31 30v3"/>') },
+  { tool: 'label', group: 'Anotar', label: 'Nombre', key: 'N', icon: svgIcon('<path d="M8 30 15 10l7 20M10.5 24h9"/><path d="M26 18h8M26 25h8"/>') },
   { tool: 'dim', label: 'Cota', key: 'C', icon: svgIcon('<path d="M6 24h28M6 18v12M34 18v12"/><path d="M16 14h8"/>') },
+  { tool: 'furn', group: 'Amoblar', label: 'Mueble', key: 'F', icon: svgIcon('<rect x="6" y="16" width="28" height="14" rx="2"/><path d="M10 16v-5h20v5M9 30v3M31 30v3"/>') },
   { tool: 'stair', label: 'Escalera', key: 'E', icon: svgIcon('<rect x="6" y="6" width="28" height="28"/><path d="M6 13h28M6 20h28M6 27h28"/>') },
 ];
 
+/** @returns {{tool: string, label: string, key: string, icon: string, group?: string}[]} */
 function toolsOf(layer) {
   if (layer === 'arq') return [...COMMON, ...PLAN_TOOLS];
   const api = INSTALLATIONS[layer];
@@ -35,12 +36,15 @@ function toolsOf(layer) {
 }
 
 function drawTools() {
-  $('#h-tools').replaceChildren(...toolsOf(hs.layer).map((t) => {
+  let last = null;
+  $('#h-tools').replaceChildren(...toolsOf(hs.layer).flatMap((t) => {
     const b = el('button', { type: 'button', className: 'st-tool', title: `${t.label}${t.key ? ` (${t.key})` : ''}` });
     b.dataset.tool = t.tool;
     b.setAttribute('aria-pressed', String(hs.tool === t.tool));
     b.innerHTML = `${t.icon}<span>${t.label}</span>`;
-    return b;
+    const title = t.group && t.group !== last ? [el('div', { className: 'st-tool-group', text: t.group })] : [];
+    if (t.group) last = t.group;
+    return [...title, b];
   }));
 }
 
