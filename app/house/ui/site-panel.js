@@ -7,7 +7,7 @@ import { toDxf } from '../../export/dxf.js';
 import { createLot, removeLot, patchLot } from '../../site/model.js';
 import { checkSite } from '../../site/check.js';
 import { buildImplantacion } from '../../site/export.js';
-import { setRoof, removeRoof, ROOF_TYPES } from '../../roof/model.js';
+import { setRoof, removeRoof, addDormer, removeDormer, ROOF_TYPES, MAX_DORMERS } from '../../roof/model.js';
 import { roofGeometry } from '../../roof/geometry.js';
 import { isLicensed } from '../../license/state.js';
 import { hs, edit } from './store.js';
@@ -49,6 +49,9 @@ function lotForm(box, exportFile) {
   const street = selectInput(sides, lot.street);
   street.addEventListener('change', () => apply((h) => patchLot(h, { street: street.value })));
   refs.push({ input: street, get: () => L().street });
+  const slopeHigh = selectInput(sides, lot.slope?.high ?? 'N');
+  slopeHigh.addEventListener('change', () => apply((h) => patchLot(h, { slope: h.lot.slope ? { ...h.lot.slope, high: slopeHigh.value } : null })));
+  refs.push({ input: slopeHigh, get: () => L().slope?.high ?? 'N' });
   const limit = (key, label, step) => field(label, bound(numberInput('', { step, min: 0, placeholder: 'Sin límite' }), () => L()[key] ?? '', (v) => apply((h) => patchLot(h, { [key]: v === '' ? null : v }))));
   box.replaceChildren(
     el('div', { className: 'pair' }, lotNum('w'), lotNum('h')),
@@ -58,6 +61,11 @@ function lotForm(box, exportFile) {
     el('div', { className: 'pair' }, setback('front', 'Frente (m)'), setback('back', 'Fondo (m)')),
     el('div', { className: 'pair' }, setback('left', 'Lateral izq. (m)'), setback('right', 'Lateral der. (m)')),
     el('p', { className: 'help', text: 'Izquierda y derecha se miden mirando desde la calle hacia el terreno. Los valores iniciales son de ejemplo: cargá los de tu municipio.' }),
+    el('h4', { text: 'Pendiente del terreno' }),
+    el('div', { className: 'pair' },
+      field('Sube hacia el', slopeHigh),
+      field('Pendiente (%)', bound(numberInput('', { step: 1, min: 0, max: 60 }), () => L().slope?.pct ?? 0, (v) => apply((h) => patchLot(h, { slope: Number(v) ? { high: h.lot.slope?.high ?? 'N', pct: Number(v) } : null }))))),
+    el('p', { className: 'help', text: '10 % = sube 1 m cada 10 m. La casa se apoya en una plataforma a nivel del centro: ORVEX estima la excavación, el relleno y el muro de contención.' }),
     el('div', { className: 'pair' }, limit('maxFos', 'FOS máx. (%)', 1), limit('maxFot', 'FOT máx.', 0.1)),
     el('ul', { className: 'h-checks', id: 'h-lot-checks' }),
     el('div', { className: 'h-row' },
@@ -79,11 +87,32 @@ function roofForm(box) {
     nodes.push(el('div', { className: 'pair' },
       field('Pendiente (%)', bound(numberInput('', { step: 1, min: 0, max: 150 }), () => R().pitch, (v) => apply((h) => setRoof(h, { pitch: v })))),
       field('Alero (m)', bound(numberInput('', { step: 0.05, min: 0, max: 1.5 }), () => cmToMeters(R().overhang), (v) => apply((h) => setRoof(h, { overhang: metersToCm(v) }))))));
-    if (roof.type === 'gable') {
+    if (roof.type === 'gable' || roof.type === 'gambrel') {
+      nodes.push(field('Alero de los frentes (m)', bound(numberInput('', { step: 0.05, min: 0, max: 1.5, placeholder: 'Igual al lateral' }), () => (R().overhangEnd == null ? '' : cmToMeters(R().overhangEnd)), (v) => apply((h) => setRoof(h, { overhangEnd: v === '' ? null : metersToCm(v) })))));
+    }
+    if (roof.type === 'gambrel') {
+      nodes.push(el('div', { className: 'pair' },
+        field('Pendiente alta (%)', bound(numberInput('', { step: 1, min: 0, max: 150 }), () => R().pitch2, (v) => apply((h) => setRoof(h, { pitch2: v })))),
+        field('Quiebre (%)', bound(numberInput('', { step: 5, min: 15, max: 85 }), () => R().breakAt, (v) => apply((h) => setRoof(h, { breakAt: v }))))),
+        el('p', { className: 'help', text: 'La pendiente de arriba es el tramo bajo y empinado; la alta es el tramo de arriba, más suave. El quiebre dice a qué altura del ancho cambia.' }));
+    }
+    if (roof.type === 'gable' || roof.type === 'gambrel') {
       const axis = selectInput([['auto', 'Automática (lado largo)'], ['x', 'Horizontal'], ['y', 'Vertical']], roof.axis);
       axis.addEventListener('change', () => apply((h) => setRoof(h, { axis: axis.value })));
       refs.push({ input: axis, get: () => R().axis });
       nodes.push(field('Dirección de la cumbrera', axis));
+    }
+    if (roof.type === 'gable') {
+      nodes.push(el('h4', { text: 'Lucarnas' }));
+      roof.dormers.forEach((d, i) => {
+        const side = selectInput([['A', 'Lado norte/oeste'], ['B', 'Lado sur/este']], d.side);
+        side.addEventListener('change', () => apply((h) => { h.roof = { ...h.roof, dormers: h.roof.dormers.map((x, j) => (j === i ? { ...x, side: side.value } : x)) }; setRoof(h, {}); }));
+        refs.push({ input: side, get: () => R().dormers[i]?.side ?? 'A' });
+        const pos = bound(numberInput('', { step: 5, min: 5, max: 95 }), () => R().dormers[i]?.pos ?? 50, (v) => apply((h) => setRoof(h, { dormers: h.roof.dormers.map((x, j) => (j === i ? { ...x, pos: v } : x)) })));
+        const width = bound(numberInput('', { step: 0.1, min: 0.6, max: 3 }), () => cmToMeters(R().dormers[i]?.width ?? 120), (v) => apply((h) => setRoof(h, { dormers: h.roof.dormers.map((x, j) => (j === i ? { ...x, width: metersToCm(v) } : x)) })));
+        nodes.push(el('div', { className: 'pair' }, field(`Lucarna ${i + 1}: lado`, side), field('Posición (%)', pos)), el('div', { className: 'pair' }, field('Ancho (m)', width), small('Quitar', () => apply((h) => { removeDormer(h, i); }))));
+      });
+      if (roof.dormers.length < MAX_DORMERS) nodes.push(small('Agregar lucarna', () => apply((h) => { addDormer(h, { pos: 20 + ((hs.house.roof?.dormers.length ?? 0) * 30) % 70 }); })));
     }
     if (roof.type === 'shed') {
       const high = selectInput(sides, roof.high);
@@ -110,13 +139,14 @@ function results() {
     res.replaceChildren(...(g ? [
       `Superficie de cubierta: ${kg(g.slopeM2.toFixed(1))} m² (en planta ${kg(g.planM2.toFixed(1))} m²)`,
       ...(g.rise ? [`Altura sobre el último nivel: ${kg(metersText(g.rise))} m`] : []),
+      ...(g.dormersAsked ? [g.dormersPlaced === g.dormersAsked ? `Lucarnas: ${g.dormersPlaced}` : `Lucarnas dibujadas: ${g.dormersPlaced} de ${g.dormersAsked}. Las demás no entran: el techo necesita más pendiente (unos 45 %) o más ancho.`] : []),
       `Inclinación: ${kg(g.slopeDeg.toFixed(1))}°${g.ridgeM ? ` · cumbrera ${kg(g.ridgeM.toFixed(1))} m` : ''}`,
     ] : ['Dibujá muros en el último nivel para calcular el techo.']).map((t) => el('div', { text: t })));
   }
 }
 
 let structure = '';
-const structureOf = () => `${hs.house.lot ? 'lot' : 'nolot'}|${hs.house.roof?.type ?? 'none'}`;
+const structureOf = () => `${hs.house.lot ? 'lot' : 'nolot'}|${hs.house.roof?.type ?? 'none'}|${hs.house.roof?.dormers.length ?? 0}`;
 
 function sync() {
   if (structureOf() !== structure) {

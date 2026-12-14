@@ -39,6 +39,26 @@ function tileTopUv(geo, widthCm, depthCm, tileCm) {
   uv.needsUpdate = true;
 }
 
+// Terreno en pendiente: un plano inclinado que pasa por el centro de la casa a nivel del piso (la casa está en una plataforma).
+// Alturas en metros; el lado `high` sube `pct` % cada 100 cm.
+export function terrainHeightCm(slope, cx, cy, x, y) {
+  const s = slope.pct / 100;
+  return s * { N: cy - y, S: y - cy, E: x - cx, W: cx - x }[slope.high];
+}
+
+function slopedLot(l, slope, center, std) {
+  const cx = center[0] / M, cy = center[2] / M;
+  const corners = [[l.x, l.y], [l.x + l.w, l.y], [l.x + l.w, l.y + l.h], [l.x, l.y + l.h]];
+  const pos = corners.flatMap(([x, y]) => [x * M, (terrainHeightCm(slope, cx, cy, x, y) - 2) * M, y * M]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex([0, 2, 1, 0, 3, 2]);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, std('#c9deb0', { side: THREE.DoubleSide }));
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
 function roofGroup(house, mat) {
   const g = roofGeometry(house);
   const group = new THREE.Group();
@@ -147,10 +167,12 @@ export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
     m.receiveShadow = true;
     return m;
   };
-  root.add(plane(600, 600, '#dfe3d6', -0.03, center[0], center[2]));
+  const slope = house.lot?.slope ?? null;
+  if (!slope) root.add(plane(600, 600, '#dfe3d6', -0.03, center[0], center[2]));
   if (house.lot) {
     const l = house.lot;
-    root.add(plane(l.w * M, l.h * M, '#c9deb0', -0.02, (l.x + l.w / 2) * M, (l.y + l.h / 2) * M));
+    if (slope) root.add(slopedLot(l, slope, center, std));
+    else root.add(plane(l.w * M, l.h * M, '#c9deb0', -0.02, (l.x + l.w / 2) * M, (l.y + l.h / 2) * M));
     const road = 3;
     const bar = { N: [l.w * M, road, (l.x + l.w / 2) * M, l.y * M - road / 2], S: [l.w * M, road, (l.x + l.w / 2) * M, (l.y + l.h) * M + road / 2], E: [road, l.h * M, (l.x + l.w) * M + road / 2, (l.y + l.h / 2) * M], W: [road, l.h * M, l.x * M - road / 2, (l.y + l.h / 2) * M] }[l.street];
     root.add(plane(bar[0], bar[1], '#8d8b87', -0.02, bar[2], bar[3]));

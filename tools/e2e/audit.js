@@ -274,6 +274,14 @@
     ok('cambiar dormitorios regenera la planta', /3 dormitorios|Planta de/.test(q('#gen-body').textContent) && !!q('#gen-body svg')); }
   q('#gen-use').click(); await wait(300);
   ok('Usar esta casa carga la planta generada', !q('#gen-dlg').open && hs.house.levels[0].labels.some((l) => l.text === 'Dormitorio 3') && hs.house.levels[0].walls.length >= 8 && !!hs.house.lot && !!hs.house.roof, JSON.stringify(hs.house.levels[0].labels.map((l) => l.text)));
+  { const sel = q('#h-roof select'); sel.value = 'gambrel'; sel.dispatchEvent(new Event('change', { bubbles: true })); await wait(120);
+    ok('techo quebrado: aparecen sus campos y la geometría', hs.house.roof.type === 'gambrel' && /Quiebre/.test(q('#h-roof').textContent) && /Superficie de cubierta/.test(q('#h-roof-res').textContent), q('#h-roof').textContent.slice(0, 80));
+    sel.value = 'gable'; sel.dispatchEvent(new Event('change', { bubbles: true })); await wait(120);
+    const addBtn = [...document.querySelectorAll('#h-roof button')].find((b) => /Agregar lucarna/.test(b.textContent)); addBtn.click(); await wait(120);
+    ok('se agrega una lucarna desde el panel', hs.house.roof.dormers.length === 1 && /Lucarna 1/.test(q('#h-roof').textContent) && /Lucarnas/.test(q('#h-roof-res').textContent), q('#h-roof-res').textContent.slice(0, 120));
+    const slope = [...document.querySelectorAll('#h-lot .field')].find((f) => /Pendiente \(%\)/.test(f.textContent))?.querySelector('input');
+    slope.value = '12'; slope.dispatchEvent(new Event('change', { bubbles: true })); await wait(120);
+    ok('terreno en pendiente: se guarda y avisa el movimiento de suelo', hs.house.lot.slope?.pct === 12 && /excavación/.test(q('#h-lot-checks').textContent), q('#h-lot-checks').textContent.slice(0, 120)); }
   ok('la casa generada tiene ambientes cerrados', hs.analysis.rooms.length === 5, String(hs.analysis.rooms.length));
   q('#h-mine').click(); await wait(100);
   q('#myh-name').value = 'Casa e2e'; q('#myh-save').click(); await wait(100);

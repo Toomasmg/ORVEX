@@ -20,6 +20,13 @@ const ratio = (v, lo, hi, decimals = 2) => {
   return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * k) / k : null;
 };
 
+// Pendiente del terreno: lado más alto y % (10 % = sube 1 m cada 10 m). null = terreno plano.
+export function sanitizeSlope(raw) {
+  const pct = ratio(raw?.pct, 0, 60, 1);
+  if (!pct || !SIDES.includes(raw?.high)) return null;
+  return { high: raw.high, pct };
+}
+
 export function sanitizeLot(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const x = int(raw.x, -LIM.coord, LIM.coord), y = int(raw.y, -LIM.coord, LIM.coord);
@@ -32,6 +39,7 @@ export function sanitizeLot(raw) {
     setbacks: Object.fromEntries(Object.keys(SETBACK_EXAMPLE).map((k) => [k, int(sb[k], 0, LIM.setback) ?? 0])),
     maxFos: ratio(raw.maxFos, 1, 100, 1), // % de ocupación del suelo
     maxFot: ratio(raw.maxFot, 0.1, 10, 2), // veces la superficie del lote que se puede construir
+    slope: sanitizeSlope(raw.slope),
   };
 }
 
@@ -53,7 +61,7 @@ export function createLot(house) {
   house.lot = b
     ? { x: round(b.x - 500), y: round(b.y - 500), w: round(b.w + 1000), h: round(b.h + 1000) }
     : { x: 0, y: 0, w: 1000, h: 2500 };
-  Object.assign(house.lot, { street: 'S', setbacks: { ...SETBACK_EXAMPLE }, maxFos: null, maxFot: null });
+  Object.assign(house.lot, { street: 'S', setbacks: { ...SETBACK_EXAMPLE }, maxFos: null, maxFot: null, slope: null });
   return house.lot;
 }
 

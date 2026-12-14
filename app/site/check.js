@@ -2,6 +2,24 @@
 import { fmtM } from '../units.js';
 import { houseBounds, sideSetbacks, SIDES, SIDE_NAME } from './model.js';
 
+export const SLOPE_WARN = 15; // % a partir del cual el terreno ya pide un estudio de suelos y contención (criterio de ORVEX)
+
+/**
+ * Movimiento de suelo para apoyar la casa en una plataforma horizontal a la altura del centro de la huella.
+ * El terreno se supone un plano inclinado: la mitad alta se excava y la baja se rellena (cm→m³).
+ * Devuelve { cutM3, fillM3, dropM, wallM } (dropM = desnivel entre el lado alto y el bajo de la casa; wallM = alto de contención), o null.
+ */
+export function earthworks(house) {
+  const slope = house.lot?.slope, b = houseBounds(house);
+  if (!slope || !b) return null;
+  const along = slope.high === 'N' || slope.high === 'S' ? b.h : b.w; // largo de la casa en el sentido de la pendiente
+  const across = slope.high === 'N' || slope.high === 'S' ? b.w : b.h;
+  const s = slope.pct / 100;
+  const half = (s * along) / 2; // cm de corte (o relleno) en el borde
+  const vol = (across * along * half) / 4 / 1e6; // cuña: ancho × (largo/2) × alto/2, en m³
+  return { cutM3: vol, fillM3: vol, dropM: (s * along) / 100, wallM: half / 100 };
+}
+
 const fmt = fmtM;
 const m2 = (v) => `${v.toFixed(1).replace('.', ',')} m²`;
 const pct = (v) => `${v.toFixed(1).replace('.', ',')} %`;
@@ -55,6 +73,11 @@ export function checkSite(house, analyses) {
   if (lot.maxFos != null && fos > lot.maxFos) checks.push({ severity: 'warn', text: `Ocupación del suelo (FOS) ${pct(fos)}: pasa el máximo de ${pct(lot.maxFos)}.` });
   if (lot.maxFot != null && fot > lot.maxFot) checks.push({ severity: 'warn', text: `Superficie total (FOT) ${fot.toFixed(2).replace('.', ',')}: pasa el máximo de ${lot.maxFot.toFixed(2).replace('.', ',')}.` });
   if (!checks.length) checks.push({ severity: 'ok', text: 'La casa entra en el terreno y respeta los retiros cargados.' });
+  const ew = earthworks(house);
+  if (ew) {
+    checks.push({ severity: 'info', text: `Terreno con pendiente de ${pct(lot.slope.pct)} (sube hacia el ${SIDE_NAME[lot.slope.high]}): la casa tiene ${fmt(Math.round(ew.dropM * 100))} de desnivel; con la plataforma a nivel del centro se mueven unos ${ew.cutM3.toFixed(1).replace('.', ',')} m³ de excavación y otros tantos de relleno.` });
+    if (lot.slope.pct >= SLOPE_WARN) checks.push({ severity: 'warn', text: `Con ${pct(lot.slope.pct)} de pendiente conviene un estudio de suelos y un muro de contención de unos ${fmt(Math.round(ew.wallM * 100))} del lado alto; considerá escalonar la casa por niveles.` });
+  }
   checks.push({ severity: 'info', text: `Terreno ${m2(lotM2)} · ocupado ${m2(occupiedM2)} (FOS ${pct(fos)}) · construido ${m2(coveredM2)} (FOT ${fot.toFixed(2).replace('.', ',')}).` });
   return { lotM2, occupiedM2, coveredM2, fos, fot, distances, checks };
 }

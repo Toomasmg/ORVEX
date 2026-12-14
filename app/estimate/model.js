@@ -4,6 +4,7 @@ import { metersComma } from '../units.js';
 import { computeQuantities } from '../house/quantities.js';
 import { computeFinishes } from '../finishes/compute.js';
 import { computeElectric } from '../installations/electric/compute.js';
+import { earthworks } from '../site/check.js';
 import { NETWORKS } from '../installations/registry.js';
 import { computeSanitary } from '../installations/sanitary/compute.js';
 import { POINT_TYPES as ELEC } from '../installations/electric/model.js';
@@ -61,6 +62,8 @@ export function estimateLines(house, analyses) {
     { id: 'san:elbows', name: 'Codos (aprox.)', qty: san.elbows, unit: 'u' },
     { id: 'san:tees', name: 'Uniones T (aprox.)', qty: san.tees, unit: 'u' },
   ]);
+  const ew = earthworks(house);
+  if (ew) add('Movimiento de suelo', [{ id: 'earth:cut', name: 'Excavación (terreno en pendiente)', qty: Math.round(ew.cutM3 * 10) / 10, unit: 'm³' }, { id: 'earth:fill', name: 'Relleno', qty: Math.round(ew.fillM3 * 10) / 10, unit: 'm³' }]);
   for (const net of Object.values(NETWORKS)) {
     const c = net.compute(house);
     add(`Instalación de ${net.label.toLowerCase()}`, [
