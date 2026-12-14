@@ -252,6 +252,19 @@
     { const aL = (await import('/house/rooms.js')).analyzeLevel; ok('la estructura entra en el presupuesto', (await import('/estimate/model.js')).estimateLines(hs.house, hs.house.levels.map((l) => aL(l))).some((g) => g.name === 'Estructura de hormigón')); } }
   all('#h-layers .st-layer-name')[0].click(); await wait(80);
   ok('el plano exporta la hoja de gas', (await import('/documents/sheets.js')).listSheets(hs.house).some((x) => x.id === 'gas:0'));
+  // ---- SECCIONES ----
+  { const sec = async (n) => { q(`#sections [data-sec="${n}"]`).click(); await wait(120); };
+    const on = () => all('#sections [aria-pressed="true"]').map((b) => b.dataset.sec).join();
+    await sec('instalaciones'); ok('sección Instalaciones: recuerda la última capa, muestra la barra de tipos y la revisión', !['arq', 'structure'].includes(hs.layer) && on() === 'instalaciones' && !q('#sec-sub').hidden && all('#sec-sub button').length === 5 && (!q('#h-elec').hidden || !q('#h-net').hidden || !q('#h-san').hidden), on() + hs.layer);
+    q('#sec-sub [data-layer="gas"]').click(); await wait(100); ok('el sub-menú cambia a gas y recuerda la elección', hs.layer === 'gas' && on() === 'instalaciones' && q('#sec-sub [data-layer="gas"]').getAttribute('aria-pressed') === 'true');
+    await sec('estructura'); ok('sección Estructura', hs.layer === 'structure' && on() === 'estructura' && q('#sec-sub').hidden);
+    await sec('terreno'); ok('sección Terreno y techo vuelve al plano y abre su panel', hs.layer === 'arq' && on() === 'terreno' && !q('.st-panel[data-panel="site"]').hidden);
+    await sec('documentos'); ok('sección Documentos', on() === 'documentos' && !q('.st-panel[data-panel="docs"]').hidden);
+    await sec('presupuesto'); ok('sección Presupuesto', on() === 'presupuesto' && !q('.st-panel[data-panel="budget"]').hidden);
+    await sec('vista3d'); ok('sección Vista 3D enciende el 3D', hs.is3d && on() === 'vista3d');
+    await sec('plano'); ok('sección Plano apaga el 3D y muestra las propiedades', !hs.is3d && on() === 'plano' && !q('.st-panel[data-panel="props"]').hidden);
+    await sec('ambiente'); ok('sección Ambiente abre el diseño de una habitación', !q('main.layout').hidden && q('#house').hidden && on() === 'ambiente');
+    await sec('plano'); }
   // ---- 3D ----
   { const { addFreeWall } = await import('/freewalls/model.js'); edit((h, l) => { addFreeWall(h, l, { x1: 3000, y1: 3000, x2: 3600, y2: 3000, thick: 20, sag: 200 }); addFreeWall(h, l, { x1: 3600, y1: 3300, x2: 3900, y2: 3600, thick: 20 }); return true; }); }
   q('#h-3d').click(); await wait(900);

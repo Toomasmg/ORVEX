@@ -161,3 +161,6 @@ Gas, calefacción y desagüe pluvial se crean con `defineNetwork(config)`: la co
 
 ## Muros en diagonal y curvos (`app/freewalls/`)
 `geometry.js` (puro) describe un muro libre `{ x1, y1, x2, y2, thick, sag }`: recto en cualquier ángulo o arco de flecha `sag`. Da el eje, el contorno, los cuadriláteros y trozos cortos para aproximar con cajas, y `rasterize`, que marca el muro en la grilla de `rooms.js`: por eso los ambientes, la superficie cubierta y los acabados lo entienden sin tocar nada más. `model.js` lo registra como elemento del plano (`fwall`), así que se elige, mueve, copia, gira y borra igual que un mueble. En 3D son prismas por tramo; en vistas, cortes y recorrido, cajas chicas. Todavía no llevan puertas ni ventanas, ni entran en el replanteo ni en las instalaciones.
+
+## Secciones del proyecto (`app/ui/modes.js`)
+El selector Ambiente/Casa se reemplazó por un menú de secciones: Plano, Ambiente, Instalaciones (con sub-menú de tipos), Estructura, Terreno y techo, Vista 3D, Documentos y Presupuesto. `SECTIONS` dice a qué capa, panel lateral y vista del editor de la casa lleva cada una; `currentSection()` deduce la sección activa del estado del editor, así que cambiar de pestaña o de capa a mano también la resalta. «Ambiente» sigue siendo el diseñador de una habitación y «Amoblar» desde un ambiente de la casa lo abre con sus medidas.

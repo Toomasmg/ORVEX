@@ -21,12 +21,19 @@
         <h1><img src="assets/orvex-wordmark.svg" alt="ORVEX" width="150" height="28"></h1>
         <p class="tag">Diseña<i>.</i> Crea<i>.</i> Rediseña<i>.</i> Evoluciona<i>.</i></p>
       </div>
-      <nav class="modes" aria-label="Qué querés diseñar">
-        <button type="button" class="mode" id="mode-room" aria-pressed="true">Ambiente</button>
-        <button type="button" class="mode" id="mode-house" aria-pressed="false">Casa</button>
+      <nav class="modes" id="sections" aria-label="Secciones del proyecto">
+        <button type="button" class="mode" id="mode-house" data-sec="plano" aria-pressed="false" title="Muros, aberturas, escaleras, muebles y cotas de la casa">Plano</button>
+        <button type="button" class="mode" id="mode-room" data-sec="ambiente" aria-pressed="true" title="Diseñar una habitación con sus muebles y medidas">Ambiente</button>
+        <button type="button" class="mode" data-sec="instalaciones" aria-pressed="false" title="Electricidad, sanitaria, gas, pluvial y calefacción">Instalaciones</button>
+        <button type="button" class="mode" data-sec="estructura" aria-pressed="false" title="Columnas, vigas, losas y fundaciones">Estructura</button>
+        <button type="button" class="mode" data-sec="terreno" aria-pressed="false" title="Terreno, retiros, pendiente y techo">Terreno y techo</button>
+        <button type="button" class="mode" data-sec="vista3d" aria-pressed="false" title="La casa en 3D con sombras y recorrido">Vista 3D</button>
+        <button type="button" class="mode" data-sec="documentos" aria-pressed="false" title="Láminas, carátula y PDF para imprimir">Documentos</button>
+        <button type="button" class="mode" data-sec="presupuesto" aria-pressed="false" title="Cómputo y presupuesto de la obra">Presupuesto</button>
       </nav>
       <button type="button" class="btn ghost small" id="about-btn" data-licensed="false">Licencia</button>
     </div>
+    <nav class="wrap sec-sub" id="sec-sub" aria-label="Tipo de instalación" hidden></nav>
   </header>
 
   <main class="wrap layout">
