@@ -217,9 +217,6 @@
       </div>
       <div class="st-group st-right" role="group" aria-label="Vista y exportación">
         <button type="button" class="st-btn" id="h-3d" aria-pressed="false">Ver en 3D</button>
-        <button type="button" class="st-btn" id="h-3dcut" aria-pressed="true" hidden title="Corta los muros del lado de la cámara para ver el interior">Cortar muros del frente</button>
-        <button type="button" class="st-btn" id="h-3droof" aria-pressed="true" hidden title="Muestra u oculta el techo">Techo</button>
-        <button type="button" class="st-btn" id="h-3dreset" hidden title="Vuelve a la vista inicial (doble clic en la casa)">Vista inicial</button>
         <button type="button" class="st-btn" id="h-pdf" title="Plano a escala de la capa que estás viendo">Exportar PDF</button>
         <button type="button" class="st-btn" id="h-dxf" title="Dibujo para programas de CAD">Exportar DXF</button>
       </div>
@@ -236,6 +233,16 @@
         <button type="button" id="st-zoomin" title="Acercar (+)" aria-label="Acercar">+</button>
         <button type="button" id="h-fit" title="Ver todo (0)">Ver todo</button>
       </div>
+      <div class="st-3d" id="h-3dpanel" hidden>
+        <div class="st-3d-row">
+          <button type="button" class="st-btn" id="h-3droof" aria-pressed="true" title="Muestra u oculta el techo">Techo</button>
+          <button type="button" class="st-btn" id="h-3dcut" aria-pressed="false" title="Corta los muros a 1,10 m para ver el interior">Cortar muros</button>
+          <button type="button" class="st-btn" id="h-3dwalk" aria-pressed="false" title="Caminá por adentro de la casa (W A S D)">Recorrer</button>
+          <button type="button" class="st-btn" id="h-3dreset" title="Vuelve a la vista inicial (doble clic en la casa)">Vista inicial</button>
+        </div>
+        <label class="st-sun" id="h-3dsunbox">Sol <input type="range" id="h-3dsun" min="0" max="100" value="45" aria-label="Hora del día para el sol y las sombras"> <output id="h-3dhour">13:24</output></label>
+      </div>
+      <div class="st-compass" id="h-compassbox" hidden aria-hidden="true"><div id="h-compass"><span>N</span></div></div>
       <div class="st-menu" id="st-menu" role="menu" hidden></div>
     </section>
 

@@ -1,0 +1,156 @@
+// Escena 3D de la casa con three.js: muros, losas, escaleras, techo, pisos con textura, vidrios, terreno y luz de sol con sombras.
+// Recibe la casa y devuelve objetos de three.js; no toca la pantalla (eso lo hace ui/view3d.js). Unidades de la escena: metros,
+// con x hacia el este, y hacia arriba y z hacia el sur (el mismo sentido que el plano).
+import * as THREE from '../vendor/three/three.module.js';
+import { houseBoxes, WALL_COLOR } from './iso.js';
+import { analyzeLevel } from './rooms.js';
+import { elevationOf, openingGeometry, isHoriz } from './model.js';
+import { roofGeometry } from '../roof/geometry.js';
+import { floorTexture, TILE_CM } from './textures.js';
+
+const M = 0.01; // cm → m
+const ROOF_COLOR = '#b85c3c';
+const GLASS = '#bfe3f5';
+
+const matCache = () => {
+  const cache = new Map();
+  return (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
+};
+
+/** Posición del sol según la hora del día t (0 = 7:00, 1 = 19:00): sale por el este, pasa por el norte y se pone por el oeste. */
+export function sunDirection(t) {
+  const a = Math.max(0, Math.min(1, t)) * Math.PI;
+  const dir = new THREE.Vector3(Math.cos(a), 0.12 + 0.78 * Math.sin(a), -0.55 * Math.sin(a)); // el norte del plano es -z
+  return dir.normalize();
+}
+
+function boxMesh(b, material) {
+  const geo = new THREE.BoxGeometry((b.x1 - b.x0) * M, (b.z1 - b.z0) * M, (b.y1 - b.y0) * M);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(((b.x0 + b.x1) / 2) * M, ((b.z0 + b.z1) / 2) * M, ((b.y0 + b.y1) / 2) * M);
+  return mesh;
+}
+
+// Escala las coordenadas de textura de la cara de arriba para que la baldosa se repita cada TILE_CM.
+function tileTopUv(geo, widthCm, depthCm, tileCm) {
+  const uv = geo.attributes.uv;
+  for (let i = 8; i < 12; i++) uv.setXY(i, uv.getX(i) * (widthCm / tileCm), uv.getY(i) * (depthCm / tileCm)); // las caras de BoxGeometry: +x, -x, +y(arriba)…
+  uv.needsUpdate = true;
+}
+
+function roofGroup(house, mat) {
+  const g = roofGeometry(house);
+  const group = new THREE.Group();
+  group.name = 'techo';
+  if (!g) return group;
+  const build = (kind, color) => {
+    const pos = [];
+    for (const f of g.faces.filter((x) => x.kind === kind)) {
+      const p = f.pts.map(([x, y, z]) => [x * M, z * M, y * M]);
+      for (let i = 1; i < p.length - 1; i++) pos.push(...p[0], ...p[i], ...p[i + 1]);
+    }
+    if (!pos.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat(`roof:${color}`, () => new THREE.MeshStandardMaterial({ color, roughness: 0.85, side: THREE.DoubleSide })));
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  build('slope', ROOF_COLOR);
+  build('end', WALL_COLOR);
+  return group;
+}
+
+/**
+ * @param cut  corta todos los muros a 1,10 m para ver el interior (y no dibuja el techo)
+ * @returns { root, roof, center:[x,y,z] m, radius m, sun, hemi, setSunTime(t), dispose() }
+ *   root = todo lo que se dibuja; roof = el techo (se puede ocultar); sun = luz con sombras.
+ */
+export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
+  const per = house.levels.map((l, i) => analyses?.[i] ?? analyzeLevel(l));
+  const mat = matCache();
+  const root = new THREE.Group();
+  const std = (color, extra = {}) => mat(`std:${color}:${JSON.stringify(extra)}`, () => new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...extra }));
+
+  for (const b of houseBoxes(house, per, () => cut)) {
+    let material = std(b.color);
+    if (b.floorKey) {
+      const tex = floorTexture(b.floorKey);
+      material = tex ? mat(`floor:${b.floorKey}`, () => new THREE.MeshStandardMaterial({ map: tex, roughness: b.floorKey === 'madera' ? 0.6 : 0.4 })) : std(b.color);
+    }
+    const mesh = boxMesh(b, material);
+    if (b.floorKey && floorTexture(b.floorKey)) tileTopUv(mesh.geometry, b.x1 - b.x0, b.y1 - b.y0, TILE_CM[b.floorKey]);
+    mesh.castShadow = !b.floor;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+
+  // Vidrio de las ventanas
+  house.levels.forEach((level, i) => {
+    const z = elevationOf(house, i);
+    const byId = new Map(level.walls.map((w) => [w.id, w]));
+    for (const o of level.openings) {
+      const w = byId.get(o.wall);
+      if (!w || o.type !== 'window') continue;
+      const { a, b } = openingGeometry(w, o);
+      const horiz = isHoriz(w);
+      const glass = new THREE.Mesh(
+        new THREE.BoxGeometry((horiz ? o.width : 2) * M, o.h * M, (horiz ? 2 : o.width) * M),
+        std(GLASS, { transparent: true, opacity: 0.35, roughness: 0.1 }),
+      );
+      glass.position.set(((a[0] + b[0]) / 2) * M, (z + o.sill + o.h / 2) * M, ((a[1] + b[1]) / 2) * M);
+      root.add(glass);
+    }
+  });
+
+  // Bounds y centro de la casa
+  const rects = per.flatMap((p) => p.footprint);
+  const x0 = Math.min(...rects.map((r) => r.x), 0), x1 = Math.max(...rects.map((r) => r.x + r.w), 1);
+  const y0 = Math.min(...rects.map((r) => r.y), 0), y1 = Math.max(...rects.map((r) => r.y + r.h), 1);
+  const height = house.levels.reduce((s, l) => s + l.height, 0);
+  const center = [((x0 + x1) / 2) * M, (height / 2) * M, ((y0 + y1) / 2) * M];
+  const radius = Math.max(2, (Math.hypot(x1 - x0, y1 - y0, height) / 2) * M);
+
+  // Suelo, terreno y calle
+  const plane = (w, d, color, y, cx, cz) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), std(color));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(cx, y, cz);
+    m.receiveShadow = true;
+    return m;
+  };
+  root.add(plane(600, 600, '#dfe3d6', -0.03, center[0], center[2]));
+  if (house.lot) {
+    const l = house.lot;
+    root.add(plane(l.w * M, l.h * M, '#c9deb0', -0.02, (l.x + l.w / 2) * M, (l.y + l.h / 2) * M));
+    const road = 3;
+    const bar = { N: [l.w * M, road, (l.x + l.w / 2) * M, l.y * M - road / 2], S: [l.w * M, road, (l.x + l.w / 2) * M, (l.y + l.h) * M + road / 2], E: [road, l.h * M, (l.x + l.w) * M + road / 2, (l.y + l.h / 2) * M], W: [road, l.h * M, l.x * M - road / 2, (l.y + l.h / 2) * M] }[l.street];
+    root.add(plane(bar[0], bar[1], '#8d8b87', -0.02, bar[2], bar[3]));
+  }
+
+  const roof = cut ? new THREE.Group() : roofGroup(house, mat);
+  root.add(roof);
+
+  // Luz: cielo/suelo + sol con sombras
+  const hemi = new THREE.HemisphereLight('#dfeaf5', '#9a9486', 1.7);
+  const sun = new THREE.DirectionalLight('#fff4e0', 2.6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  const span = radius * 1.4;
+  Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.5, far: radius * 8 });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.03;
+  sun.target.position.set(...center);
+  root.add(hemi, sun, sun.target);
+  const setSunTime = (t) => {
+    const d = sunDirection(t);
+    sun.position.set(center[0] + d.x * radius * 3, center[1] + d.y * radius * 3, center[2] + d.z * radius * 3);
+    sun.intensity = 0.5 + 2.4 * d.y;
+    sun.shadow.camera.updateProjectionMatrix();
+  };
+  setSunTime(0.5);
+
+  const dispose = () => root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  return { root, roof, center, radius, sun, hemi, setSunTime, dispose };
+}

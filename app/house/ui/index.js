@@ -10,21 +10,26 @@ import { analyzeLevel } from '../rooms.js';
 import { hs, level, edit, initStore } from './store.js';
 import { initCanvas, draw, fitView } from './canvas.js';
 import { initPanel } from './panel.js';
-import { initView3d, draw3d, resetView3d, toggleCut3d, toggleRoof3d } from './view3d.js';
+import { initView3d, draw3d, resetView3d, toggleCut3d, toggleRoof3d, toggleWalk3d, stop3d, setSun3d, hasGl } from './view3d.js';
 import { initSitePanel } from './site-panel.js';
 import { initEstimatePanel } from './estimate-panel.js';
 import { initToolbar } from './toolbar.js';
 
 const stamp = () => level().name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'planta';
 
+const HINT_ORBIT = 'Arrastrá para girar la casa. Shift + arrastrar o botón derecho la mueve. La rueda acerca y aleja. Doble clic vuelve a la vista inicial.';
+const HINT_WALK = 'Caminás con W A S D (Shift corre), mirás arrastrando el mouse y girás con las flechas ← →. Esc para salir.';
+
 function sync3d() {
   $('#h-3d').setAttribute('aria-pressed', String(hs.is3d));
   $('#h-3d').textContent = hs.is3d ? 'Volver al plano 2D' : 'Ver en 3D';
-  $('#h-3dcut').hidden = $('#h-3dreset').hidden = $('#h-3droof').hidden = !hs.is3d;
+  $('#h-3dpanel').hidden = !hs.is3d;
+  $('#h-compassbox').hidden = !(hs.is3d && hasGl());
+  if (!hs.is3d) stop3d();
   $('.st-zoom').hidden = hs.is3d;
   $('#h-svg').hidden = hs.is3d;
   $('#h-iso').hidden = !hs.is3d;
-  $('#h-hint').textContent = hs.is3d ? 'Arrastrá para girar la casa. Shift + arrastrar o botón derecho la mueve. La rueda acerca y aleja. Doble clic vuelve a la vista inicial.' : '';
+  $('#h-hint').textContent = hs.is3d ? HINT_ORBIT : '';
   if (hs.is3d) draw3d(); else draw();
 }
 
@@ -67,7 +72,20 @@ export function initHouseUi() {
   initPanel();
   initToolbar();
   $('#h-3d').addEventListener('click', () => { hs.is3d = !hs.is3d; sync3d(); });
-  initView3d();
+  initView3d({
+    onWalkChange: (on) => {
+      $('#h-3dwalk').setAttribute('aria-pressed', String(on));
+      $('#h-hint').textContent = on ? HINT_WALK : HINT_ORBIT;
+    },
+  });
+  $('#h-3dwalk').hidden = $('#h-3dsunbox').hidden = !hasGl(); // sin WebGL no hay recorrido ni sombras
+  $('#h-3dwalk').addEventListener('click', () => toggleWalk3d());
+  $('#h-3dsun').addEventListener('input', (e) => {
+    const t = Number(e.target.value) / 100;
+    const h = 7 + t * 12;
+    $('#h-3dhour').textContent = `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+    setSun3d(t);
+  });
   $('#h-3droof').addEventListener('click', () => $('#h-3droof').setAttribute('aria-pressed', String(toggleRoof3d())));
   initSitePanel({ exportFile, drawing3d: () => analysesOfHouse() });
   initEstimatePanel({ exportFile, analyses: () => analysesOfHouse() });

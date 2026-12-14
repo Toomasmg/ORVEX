@@ -41,12 +41,12 @@ export function setFinish(house, level, analysis, room, patch) {
   return true;
 }
 
-/** Ambientes con piso elegido: [{ room, color }] para dibujar en 2D y 3D. */
+/** Ambientes con piso elegido: [{ room, color, key }] para dibujar en 2D y 3D. */
 export function floorColors(level, analysis) {
   const out = [];
   for (const f of level[KEY] ?? []) {
     const room = f.floor && analysis.roomAt(f.x, f.y);
-    if (room) out.push({ room, color: FLOORS[f.floor].color });
+    if (room) out.push({ room, color: FLOORS[f.floor].color, key: f.floor });
   }
   return out;
 }

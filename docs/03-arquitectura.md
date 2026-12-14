@@ -110,3 +110,12 @@ Las pruebas con la aplicación real se hacen con una variante de `tauri build` q
 - `finishes/`: catálogo de pisos y revestimientos y su modelo como capa por nivel (`level.finishes`). Los ambientes no tienen identificador (se detectan solos), así que cada acabado se ancla a un punto dentro del ambiente, igual que los rótulos. `analyzeLevel` ahora entrega por ambiente `rects` (cubrimiento del piso) y `perimeter`, calculados solo si alguien los pide. El piso elegido se pinta en el plano 2D y en el 3D; el revestimiento de paredes solo se cuenta (no se pinta).
 - `estimate/model.js`: arma las líneas del presupuesto por rubro (mampostería, aberturas, pisos y paredes, techo y escaleras, eléctrica, sanitaria) y las valoriza con los precios que carga la persona, más porcentajes de mano de obra e imprevistos. Los precios se guardan en el equipo (`orvex.estimate.v1`), no en el archivo de la casa. Sin precios la línea queda pendiente y no suma al total. Exporta CSV para Excel.
 - `test/markup.test.js`: comprueba que cada id que usa la interfaz de casas exista dentro de la vista de casa y que los paneles estén dentro del lateral (un panel quedó en otra parte de la página y los tests de DOM no lo notaron).
+
+
+## Vista 3D con sombras y recorrido (three.js)
+
+- `app/vendor/three/`: copia local de three.js r187 (MIT) sin cambios; la política de seguridad de la app no permite cargar nada de internet.
+- `app/house/scene3d.js`: arma la escena (muros, losas, escaleras, techo, vidrios, terreno y calle, pisos con textura de `textures.js`) y la luz del sol con sombras. Es pura: recibe la casa, devuelve objetos de three.js, y se prueba en Node.
+- `app/house/walk.js`: recorrido en primera persona sin 3D ni DOM. Choques contra muros (se desliza), puertas que se atraviesan, ventanas que no, escaleras que se suben con la altura del piso. Probado en `test/walk.test.js`.
+- `app/house/ui/view3d-gl.js`: la vista WebGL (órbita, recorrido con W A S D + mouse, hora del sol). `ui/view3d.js` elige entre esta y `view3d-canvas.js`, la vista de lienzo 2D anterior, que queda como respaldo si el equipo no tiene WebGL.
+- Límites: los acabados de pared se cuentan pero no se dibujan; no hay cielorraso (se ve el techo desde adentro); la escalera se sube de forma continua, sin escalones.

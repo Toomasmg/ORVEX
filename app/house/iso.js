@@ -6,14 +6,14 @@ import { floorColors } from '../finishes/model.js';
 
 export { VIEWS };
 
-const SLAB = 20;
-const WALL_COLOR = '#e7e4de';
+export const SLAB = 20;
+export const WALL_COLOR = '#e7e4de';
 const SLAB_COLOR = '#f1ebdd';
 const STAIR_COLOR = '#d6c7a8';
 const CUT_HEIGHT = 110; // altura a la que se cortan los muros del lado del que se mira, para ver el interior
 
 // Tramos de un muro entre aberturas: [desde, hasta, z0, z1] relativos al piso del nivel.
-function wallParts(wall, openings, top) {
+export function wallParts(wall, openings, top) {
   const start = isHoriz(wall) ? wall.x1 : wall.y1;
   const end = isHoriz(wall) ? wall.x2 : wall.y2;
   const cuts = openings.filter((o) => o.wall === wall.id).sort((a, b) => a.pos - b.pos);
@@ -39,8 +39,8 @@ export function houseBoxes(house, per, cutWall = () => false) {
   house.levels.forEach((level, i) => {
     const z = elevationOf(house, i);
     for (const r of per[i].footprint) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z - SLAB, z, SLAB_COLOR, { lvl: i, slab: true }));
-    for (const { room, color } of floorColors(level, per[i])) {
-      for (const r of room.rects) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z, z + 1, color, { lvl: i, floor: true })); // el piso elegido, sobre la losa
+    for (const { room, color, key } of floorColors(level, per[i])) {
+      for (const r of room.rects) boxes.push(box(r.x, r.y, r.x + r.w, r.y + r.h, z, z + 1, color, { lvl: i, floor: true, floorKey: key })); // el piso elegido, sobre la losa
     }
     for (const st of level.stairs) {
       const vertical = st.dir === 'N' || st.dir === 'S';
