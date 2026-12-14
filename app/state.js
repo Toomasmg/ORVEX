@@ -18,6 +18,9 @@ export function on(event, fn) {
   handlers.get(event).add(fn);
 }
 
+// Un manejador que falla no corta a los demás: si no, un error al redibujar dejaba la pantalla a medias (por ejemplo la paleta de herramientas).
 export function emit(event, payload) {
-  handlers.get(event)?.forEach((fn) => fn(payload));
+  handlers.get(event)?.forEach((fn) => {
+    try { fn(payload); } catch (err) { console.error(`[${event}]`, err); }
+  });
 }
