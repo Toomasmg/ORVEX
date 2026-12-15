@@ -290,7 +290,7 @@
   }
   // ---- ASISTENTE DE CASA Y MIS CASAS ----
   q('#h-wizard').click(); await wait(200);
-  ok('el asistente se abre con plantillas y vista previa', q('#gen-dlg').open && all('#gen-body .h-row button').length === 4 && !!q('#gen-body svg'), String(all('#gen-body button').length));
+  ok('el asistente se abre con plantillas y vista previa', q('#gen-dlg').open && all('#gen-body .h-row button').length === 5 && !!q('#gen-body svg'), String(all('#gen-body button').length));
   { const beds = all('#gen-body input[type="number"]')[0]; beds.value = '3'; beds.dispatchEvent(new Event('change', { bubbles: true })); await wait(150);
     ok('cambiar dormitorios regenera la planta', /3 dormitorios|Planta de/.test(q('#gen-body').textContent) && !!q('#gen-body svg')); }
   q('#gen-use').click(); await wait(300);
@@ -307,6 +307,10 @@
     await tool('fwall'); await click(3100, 3100); await click(3400, 3300);
     ok('muro en diagonal: se traza con dos clics', L0().freewalls.length === n0 + 1 && L0().freewalls[n0].x1 !== L0().freewalls[n0].x2 && L0().freewalls[n0].y1 !== L0().freewalls[n0].y2, JSON.stringify(L0().freewalls[n0]));
     ok('queda elegido y el panel lo describe', /Muro en diagonal/.test(q('#h-sel').textContent) && /Curvatura/.test(q('#h-sel').textContent), q('#h-sel').textContent.slice(0, 80));
+    await tool('door'); await click(3250, 3200);
+    const fw = L0().freewalls[n0];
+    ok('una puerta se pone sobre el muro en diagonal', L0().openings.some((o) => o.wall === fw.id) && !!q("#h-svg [data-o]"), JSON.stringify(L0().openings.filter((o) => o.wall.startsWith('f'))));
+    q('#h-undo').click(); await wait(40);
     await tool('arc'); await click(3100, 3600); await click(3500, 3600); await click(3300, 3450);
     const arc = L0().freewalls[n0 + 1];
     ok('muro curvo: tres clics definen la curva', !!arc && Math.abs(arc.sag) >= 30, JSON.stringify(arc));
@@ -315,6 +319,31 @@
     ok('deshacer saca los muros libres', L0().freewalls.length === n0);
     hs.view = v0; await wait(40); }
   ok('la casa generada tiene ambientes cerrados', hs.analysis.rooms.length === 5, String(hs.analysis.rooms.length));
+  // ---- VIGAS A MANO ----
+  { q('#sections [data-sec="estructura"]').click(); await wait(250);
+    ok('la capa Estructura ofrece la herramienta Viga', !!q('#h-tools [data-tool="beam"]'));
+    const { levelBounds } = await import('/house/rooms.js'); const b = levelBounds(L0());
+    await tool('beam'); await click(b.x + 40, b.y + 60); await click(b.x + b.w - 40, b.y + 60);
+    ok('una viga se dibuja con dos clics y queda elegida', (L0().beams ?? []).length === 1 && /Viga/.test(q('#h-sel').textContent), q('#h-sel').textContent.slice(0, 80));
+    q('#h-undo').click(); await wait(40);
+    q('#sections [data-sec="plano"]').click(); await wait(250); }
+  // ---- ASISTENTE DE DOS PLANTAS ----
+  { q('#h-wizard').click(); await wait(200);
+    const lv = all('#gen-body select').find((s) => [...s.options].some((o) => o.value === '2'));
+    lv.value = '2'; lv.dispatchEvent(new Event('change', { bubbles: true })); await wait(200);
+    ok('el asistente arma dos plantas y muestra las dos', all('#gen-body figure').length === 2 && /Planta alta/.test(q('#gen-body').textContent), String(all('#gen-body figure').length));
+    q('#gen-close').click(); await wait(50); }
+  // ---- AMOBLAR UN AMBIENTE DE LA CASA CON EL DISEÑADOR ----
+  { const { showTab } = await import('/house/ui/toolbar.js'); showTab('rooms'); await wait(80);
+    const row = all('#h-rooms li').find((li) => /Dormitorio principal/.test(li.textContent));
+    [...row.querySelectorAll('button')].find((x) => /Amoblar/.test(x.textContent)).click(); await wait(2500);
+    ok('«Amoblar» abre el diseñador con ese ambiente y sus aberturas', !q('main.layout').hidden && !q('#bridge-note').hidden && /Dormitorio principal/.test(q('#bridge-text').textContent) && !q('#out').hidden, q('#bridge-note').textContent.slice(0, 80));
+    const before = (L0().furniture ?? []).length;
+    q('#to-house').click(); await wait(400);
+    const pieces = (L0().furniture ?? []).filter((f) => f.type === 'pieza');
+    ok('«Llevar a la casa» deja los muebles en ese dormitorio del plano', q('main.layout').hidden && pieces.length > before && pieces.some((f) => /Cama/.test(f.label)), JSON.stringify(pieces.map((f) => f.label)));
+    q('#h-undo').click(); await wait(80);
+    ok('deshacer los saca', !(L0().furniture ?? []).some((f) => f.type === 'pieza')); }
   q('#h-mine').click(); await wait(100);
   q('#myh-name').value = 'Casa e2e'; q('#myh-save').click(); await wait(100);
   ok('Mis casas guarda la casa con su nombre', /Casa e2e/.test(q('#myh-list').textContent) && /Guardada/.test(q('#myh-msg').textContent), q('#myh-list').textContent.slice(0, 60));

@@ -1,10 +1,8 @@
 // Secciones del proyecto: un solo menú que reparte el trabajo entre el diseño de un ambiente y los planos de la casa.
 // «Ambiente» abre el diseñador de una habitación; las demás secciones son vistas del editor de la casa
 // (capa, panel y vista 3D que corresponden), así que no hay que andar cambiando de modo a mano.
-import { interpretRequest } from '../intent.js';
 import { on, emit } from '../state.js';
-import { $, $$, say } from './dom.js';
-import { applyConfig, submitForm } from './form.js';
+import { $, $$ } from './dom.js';
 import { hs, setLayer } from '../house/ui/store.js';
 import { showTab } from '../house/ui/toolbar.js';
 import { INSTALLATIONS } from '../installations/registry.js';
@@ -74,25 +72,12 @@ function paint() {
   $$('#sec-sub button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layer === hs.layer)));
 }
 
-// «Amoblar» un ambiente de la casa: se pasa a la sección Ambiente con sus medidas.
-function furnish({ w, l, name }) {
-  const meters = (cm) => (Math.round(cm / 5) * 5) / 100;
-  const hint = /dormitorio|habitaci|cuarto|oficina|comedor|cocina|ba[ñn]o|lavadero|living/i.test(name || '') ? name : 'living';
-  const { cfg } = interpretRequest(`${hint} de ${meters(w)} x ${meters(l)}`);
-  if (!cfg) return;
-  showMode('room');
-  applyConfig(cfg);
-  submitForm();
-  say(`Ambiente de ${meters(w)} × ${meters(l)} m cargado. Revisá la ubicación de puertas y ventanas en el paso 3.`);
-}
-
 export function initModes() {
   const sub = $('#sec-sub');
   const layers = Object.values(INSTALLATIONS).filter((l) => isInstall(l.key));
   sub.replaceChildren(...layers.map((l) => Object.assign(document.createElement('button'), { type: 'button', textContent: l.label, onclick: () => { setLayer(l.key); showTab('install'); paint(); } })));
   $$('#sec-sub button').forEach((b, i) => { b.dataset.layer = layers[i].key; });
   $('#sections').addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (b) showSection(b.dataset.sec); });
-  on('furnish:room', furnish);
   on('house:tab', (name) => { tab = name; paint(); });
   on('house:layer', paint);
   $('#h-3d').addEventListener('click', () => setTimeout(paint, 0));

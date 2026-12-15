@@ -134,6 +134,7 @@
       <div id="errors" class="alert" role="alert" tabindex="-1" hidden></div>
 
       <div id="out" hidden>
+        <div class="bridge-note" id="bridge-note" hidden><span id="bridge-text"></span> <button type="button" class="btn ghost small" id="bridge-forget">Diseñar aparte</button></div>
         <div class="tabs" id="tabs" role="group" aria-label="Elegí una propuesta"></div>
         <p class="variant-title" id="vtitle"></p>
 
@@ -193,13 +194,14 @@
         </details>
 
         <div class="actions">
+          <button type="button" class="btn primary" id="to-house" title="Pone esta propuesta en el plano de la casa">Llevar a la casa</button>
           <button type="button" class="btn ghost" id="edit-toggle" aria-pressed="false">Ajustar a mano</button>
           <button type="button" class="btn ghost" id="view3d" aria-pressed="false">Ver en 3D</button>
           <button type="button" class="btn ghost" id="view-rot" hidden>Girar la vista</button>
           <button type="button" class="btn ghost" id="save-btn">Guardar proyecto</button>
           <button type="button" class="btn ghost" id="export-btn">Exportar proyecto</button>
           <button type="button" class="btn ghost" id="share-btn">Copiar enlace</button>
-          <button type="button" class="btn primary" id="dl">Descargar plano (SVG)</button>
+          <button type="button" class="btn ghost" id="dl">Descargar plano (SVG)</button>
           <button type="button" class="btn ghost" id="pdf">Plano a escala (PDF)</button>
           <button type="button" class="btn ghost" id="dxf">Para CAD (DXF)</button>
           <button type="button" class="btn ghost" id="print">Imprimir o guardar PDF</button>

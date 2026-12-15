@@ -148,7 +148,6 @@ export function renderHouse({ level, below, analysis, view, px, ui = /** @type {
   };
   openingsOn(false);
   for (const st of level.stairs) out.push(stairSvg(st, px, picked('stair', st.id)));
-  out.push(...analysis.rooms.map((r) => roomLabel(r, px)));
   for (const def of elementDefs()) {
     if (def.layer && !ui.layers?.[def.layer]) continue; // los de una capa (vigas…) solo se ven con esa capa
     const own = (def.layer ?? 'arq') === (ui.activeLayer ?? 'arq');
@@ -156,6 +155,7 @@ export function renderHouse({ level, below, analysis, view, px, ui = /** @type {
     out.push(own ? svgs : `<g pointer-events="none"${def.layer ? ' opacity="0.5"' : ''}>${svgs}</g>`);
   }
   openingsOn(true); // las de muros libres van encima de esos muros (que se dibujan como elementos)
+  out.push(...analysis.rooms.map((r) => roomLabel(r, px))); // los nombres, encima de los muebles (no atrapan clics)
   if (ui.ghostElement) out.push(`<g opacity="0.55" pointer-events="none">${ELEMENT_GHOST(ui.ghostElement, px)}</g>`);
   for (const l of level.labels) {
     if (picked('label', l.id)) out.push(`<circle cx="${l.x}" cy="${l.y}" r="${r1(px * 6)}" fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 2)}" pointer-events="none"/>`);

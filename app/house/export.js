@@ -1,8 +1,7 @@
 // Planta de un nivel como dibujo técnico neutro (el mismo formato que usan export/dxf.js y export/pdf.js).
 import { fmtM } from '../units.js';
 import { ascii } from '../export/drawing.js';
-import { furnitureRect } from '../furniture/model.js';
-import { FURNITURE } from '../furniture/catalog.js';
+import { furnitureRect, furnDef } from '../furniture/model.js';
 import { dimGeometry } from '../dims/model.js';
 import { cutMarks } from '../documents/elevations.js';
 import { effectiveCuts } from '../documents/project.js';
@@ -68,7 +67,7 @@ function chainDims(level, b, off) {
 
 // Mueble: su contorno y el nombre adentro si entra.
 function furnitureEntities(f) {
-  const r = furnitureRect(f), def = FURNITURE[f.type];
+  const r = furnitureRect(f), def = furnDef(f);
   /** @type {Record<string, any>[]} */
   const out = [poly("MUEBLES", rectPts(r), true)];
   if (def.short && def.short.length * 5 < Math.max(r.w, r.h)) out.push(text('MUEBLES', r.x + r.w / 2, r.y + r.h / 2, def.short, { size: 6, align: 'c' }));

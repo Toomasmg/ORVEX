@@ -108,3 +108,11 @@ body > main.studio { grid-row: 2 / 4; }
 .gen-preview { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .gen-level { margin: 0; flex: 1 1 18rem; }
 .gen-level figcaption { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-1); }
+
+/* Aviso de que el diseñador está amoblando un ambiente de la casa */
+.bridge-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); margin-block-end: var(--space-3); border-radius: var(--radius-md); background: var(--surface-3); border-inline-start: 3px solid var(--accent); font-size: var(--text-sm); }
+
+/* La barra del plano va en un solo renglón: si no entra, se desliza de costado en vez de partirse */
+.st-top { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: var(--space-2) var(--space-3); }
+.st-top .st-btn { white-space: nowrap; padding-inline: 0.55rem; }
+.st-group + .st-group { padding-inline-start: var(--space-3); }

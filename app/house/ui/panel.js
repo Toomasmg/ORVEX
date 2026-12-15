@@ -22,7 +22,7 @@ import { showTab } from './toolbar.js';
 import { field, numberInput, small, selectInput, metersToCm } from './form.js';
 import { FLOORS, WALLS } from '../../finishes/catalog.js';
 import { ELEMENTS, listOf } from '../elements.js';
-import { FURNITURE } from '../../furniture/catalog.js';
+import { furnDef } from '../../furniture/model.js';
 import { dimLength, KEY as DIMS } from '../../dims/model.js';
 import { patchFreeWall } from '../../freewalls/model.js';
 import { BEAM_SIZES, SPAN_RATIO, beamLength, setBeamSize } from '../../structure/beams.js';
@@ -98,7 +98,7 @@ function drawSelection() {
   const nodes = [];
   if (element) {
     if (one().type === 'furn') {
-      const def = FURNITURE[element.type];
+      const def = furnDef(element);
       nodes.push(el('h3', { text: def.label }), el('p', { className: 'help', text: `${metersText(def.w)} × ${metersText(def.d)} m` }), positionRow());
       nodes.push(el('div', { className: 'h-row' }, small('Girar (R)', rotateSelected), small('Duplicar', duplicateSelected), small('Eliminar', removeSelected)));
     } else if (one().type === 'fwall') {
@@ -229,7 +229,7 @@ function drawRooms() {
   $('#h-rooms').replaceChildren(...rooms.map((r) => {
     const dims = r.rect ? ` · ${fmtM(r.bbox.w)} × ${fmtM(r.bbox.h)}` : '';
     const row = el('li', {}, el('span', { text: `${r.name || 'Ambiente sin nombre'} — ${m2(r.area)}${dims}` }));
-    if (r.rect) row.append(small('Amoblar', () => emit('furnish:room', { w: r.bbox.w, l: r.bbox.h, name: r.name })));
+    if (r.rect) row.append(small('Amoblar con propuestas', () => emit('furnish:room', r)));
     const fin = finishOf(level(), hs.analysis, r);
     const pick = (key, cat, none) => {
       const s = selectInput([['', none], ...Object.entries(cat).map(([k, v]) => [k, v.label])], fin[key] ?? '');

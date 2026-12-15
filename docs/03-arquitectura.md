@@ -167,3 +167,21 @@ El selector Ambiente/Casa se reemplazó por un menú de secciones: Plano, Ambien
 
 ## Sistema de diseño y shell (`app/design/`)
 `tokens.css` define espaciado (escala de 4 px), tipografía, radios, sombras y medidas del shell; `shell.css` arma la barra lateral de secciones (`.rail`), la barra superior, la paleta de herramientas con grupos, el estado vacío del plano y el comportamiento en pantallas angostas. Regla: los componentes nuevos usan los tokens, no valores sueltos. Cada sección declara en `SECTIONS` (`ui/modes.js`) qué pestañas del panel lateral muestra, así el panel solo ofrece lo que sirve en ese momento. El estado vacío (`house/ui/empty.js`) ofrece asistente, muros o abrir una casa mientras la planta está en blanco. La ventana de la app arranca maximizada (`tauri.conf.json`).
+
+## Aberturas en muros libres
+Una abertura (`level.openings`) puede apuntar a un muro recto o a uno libre (`f…`). En los libres `pos` se mide sobre el eje del muro (`freewalls/geometry.js`: `pointAt`, `project`, `wallPieces`). `house/model.js` expone `wallOf`, `isFree`, `spanOf` y `pruneOpenings` (se llama al borrar o acortar un muro libre y al leer un archivo, porque las aberturas se validan después de las extensiones). El plano las dibuja giradas sobre la cuerda; el 3D y el recorrido parten el muro en tramos con antepecho y dintel. El replanteo lista las puntas de cada muro libre medidas desde los primeros ejes.
+
+## Caras de muro para instalaciones (`installations/walls.js`)
+`nearestFace` y `faceNormal` resuelven sobre qué cara de muro (recto o libre) se apoya un punto de pared. Los usan la capa eléctrica, la sanitaria y las redes de `network.js`: no repetir esa lógica en cada capa.
+
+## Vigas (`structure/beams.js`)
+`level.beams` = tramos `{ x1, y1, x2, y2, size }` que se dibujan a mano en la capa Estructura (herramienta extra de la capa: `extraTools` en `defineNetwork`). Son elementos del registro con `layer: 'structure'`: el editor solo los muestra con esa capa visible y solo los deja elegir con esa capa activa (`defsOfLayer`). El alto se sugiere por la luz (luz / 12) y la revisión avisa si queda corto.
+
+## Asistente de dos plantas
+`generateHouse({ levels: 2, … })` arma tres franjas en las dos plantas: frente, hall de 2 m (escalera de 90 cm contra un muro y paso al lado) y fondo. Abajo van el estar y los servicios; arriba, los dormitorios y baños, con un estar abierto sobre la escalera. Los ambientes de cada franja se ajustan con `fitStrip`.
+
+## Ambiente ↔ casa (`bridge/room-house.js`, `ui/bridge.js`)
+«Amoblar con propuestas» en la lista de ambientes abre el diseñador con las medidas (redondeadas a 5 cm, lo que acepta el formulario) y las aberturas de ese ambiente. «Llevar a la casa» pone la propuesta en el ambiente como piezas con medida propia (`type: 'pieza'` en `furniture/model.js`, ver `furnDef`). Si el diseño empezó en el diseñador, `roomIntoHouse` dibuja el ambiente (también en L) a la derecha de lo que haya.
+
+## Terreno inclinado en fachadas y cortes
+`documents/elevations.js` dibuja la línea de terreno con la pendiente del lote (`terrainHeightCm`, ahora en `site/model.js`) según el plano de la vista.

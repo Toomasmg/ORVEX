@@ -10,7 +10,8 @@ import { initDownloads } from './ui/downloads.js';
 import { initAssistant } from './ui/assistant.js';
 import { initView3d } from './ui/view3d.js';
 import { initBudget } from './ui/budget.js';
-import { initModes } from './ui/modes.js';
+import { initModes, showSection } from './ui/modes.js';
+import { initBridge } from './ui/bridge.js';
 import { initHouseUi } from './house/ui/index.js';
 import { initAbout } from './ui/about.js';
 
@@ -28,6 +29,7 @@ initAssistant();
 initView3d();
 initBudget();
 initModes();
+initBridge({ showSection });
 initHouseUi();
 initAbout();
 submitForm();
