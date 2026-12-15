@@ -103,3 +103,8 @@ body > main.studio { grid-row: 2 / 4; }
 .st-tool-group { font-size: 0.6rem; letter-spacing: 0.03em; }
 #h-empty-wizard { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 #h-empty-wizard:hover { background: var(--accent-hover); }
+
+/* Vista previa del asistente: con dos plantas, una al lado de la otra */
+.gen-preview { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.gen-level { margin: 0; flex: 1 1 18rem; }
+.gen-level figcaption { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-1); }

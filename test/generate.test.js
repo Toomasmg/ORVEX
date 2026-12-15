@@ -80,3 +80,33 @@ test('el resultado es siempre el mismo para el mismo programa y se guarda y abre
   assert.equal(back.levels[0].walls.length, generateHouse(TEMPLATES[1]).house.levels[0].walls.length);
   assert.equal(back.roof.type, 'gable');
 });
+
+test('dos plantas: estar y servicios abajo con la escalera, dormitorios arriba, todos con puerta', async () => {
+  const { analyzeLevel } = await import('../app/house/rooms.js');
+  const { computeQuantities } = await import('../app/house/quantities.js');
+  const t = TEMPLATES.find((x) => x.id === 'duplex');
+  for (const street of ['S', 'N', 'E', 'W']) {
+    const g = generateHouse({ ...t, street, lotW: street === 'N' || street === 'S' ? 1000 : 2500, lotH: street === 'N' || street === 'S' ? 2500 : 1000 });
+    const [pb, pa] = g.house.levels;
+    assert.equal(g.house.levels.length, 2, street);
+    assert.deepEqual(g.warnings, [], `${street}: ${g.warnings}`);
+    assert.equal(pb.stairs.length, 1, 'una escalera en planta baja');
+    const names = (l) => l.labels.map((x) => x.text);
+    assert.equal(names(pa).filter((n) => /^Dormitorio/.test(n)).length, 3);
+    assert.equal(names(pa).filter((n) => /^Baño/.test(n)).length, 2);
+    assert.ok(names(pb).includes('Cocina') && names(pb).includes('Toilette'));
+    const doors = (l) => l.openings.filter((o) => o.type === 'door').length;
+    assert.equal(doors(pa), 5, 'cada dormitorio y baño de arriba tiene su puerta');
+    // cada ambiente de arriba con nombre es un ambiente cerrado distinto (salvo el estar abierto que se une al hall)
+    const an = analyzeLevel(pa);
+    const named = an.rooms.filter((r) => r.name);
+    assert.ok(named.length >= 6, `${street}: ${named.map((r) => r.name)}`);
+    // la escalera queda dentro del hall, sin pisar muros
+    const st = pb.stairs[0];
+    const inWall = pb.walls.some((w) => { const r = { x: Math.min(w.x1, w.x2) - w.thick / 2, y: Math.min(w.y1, w.y2) - w.thick / 2, w: Math.abs(w.x2 - w.x1) + w.thick, h: Math.abs(w.y2 - w.y1) + w.thick }; return st.x < r.x + r.w - 1 && st.x + st.w > r.x + 1 && st.y < r.y + r.h - 1 && st.y + st.h > r.y + 1; });
+    assert.ok(!inWall, `${street}: la escalera pisa un muro`);
+    assert.equal(computeQuantities(g.house).totals.doors, doors(pb) + doors(pa));
+  }
+  const one = generateHouse({ ...t, levels: 1 });
+  assert.equal(one.house.levels.length, 1, 'con una planta sigue igual que antes');
+});
