@@ -1,6 +1,7 @@
 // Verificaciones orientativas de la instalación eléctrica. Cada aviso dice si viene de la reglamentación (AEA 90364)
 // o es un criterio de ORVEX. Las cifras de la norma deben confirmarse con el texto oficial vigente.
 import { KEY, POINT_TYPES, CIRCUIT_KINDS } from './model.js';
+import { faceNormal } from '../walls.js';
 
 // Grados de electrificación de viviendas por superficie (AEA 90364-7-771, edición 2006; 770 en la edición 2016).
 export const GRADES = [
@@ -61,15 +62,6 @@ export function checkElectric(house, analyses) {
 // del lado opuesto al eje del muro, así que se mira unos centímetros hacia ese lado.
 function roomOfPoint(level, analysis, p) {
   if (POINT_TYPES[p.type].height == null) return analysis.roomAt(p.x, p.y);
-  for (const w of level.walls) {
-    const half = w.thick / 2;
-    const horiz = w.y1 === w.y2;
-    const across = horiz ? p.y : p.x, center = horiz ? w.y1 : w.x1, along = horiz ? p.x : p.y;
-    const [a, b] = horiz ? [w.x1, w.x2] : [w.y1, w.y2];
-    if (Math.abs(Math.abs(across - center) - half) > 1 || along < a - half || along > b + half) continue;
-    const dir = across < center ? -1 : 1;
-    const probe = across + dir * 8;
-    return horiz ? analysis.roomAt(p.x, probe) : analysis.roomAt(probe, p.y);
-  }
-  return analysis.roomAt(p.x, p.y);
+  const n = faceNormal(level, p); // también en muros en diagonal o curvos
+  return n ? analysis.roomAt(p.x + n[0] * 8, p.y + n[1] * 8) : analysis.roomAt(p.x, p.y);
 }

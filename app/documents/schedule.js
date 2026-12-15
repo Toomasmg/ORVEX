@@ -12,7 +12,7 @@ export function openingSchedule(house) {
     for (const o of buildLayout(level).openings) {
       rows.push({
         level: level.name, tag: o.tag, type: o.type, width: o.width, h: o.h, sill: o.sill,
-        where: `eje ${o.axis}${o.ref ? `, a ${fmtM(o.fromRef ?? 0)} del eje ${o.ref}` : ''}`,
+        where: o.free ? `muro ${o.free}, a ${fmtM(o.fromStart)} de su inicio` : `eje ${o.axis}${o.ref ? `, a ${fmtM(o.fromRef ?? 0)} del eje ${o.ref}` : ''}`,
       });
     }
   });

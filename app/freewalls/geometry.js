@@ -149,3 +149,70 @@ export function polyBox(poly) {
   const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 }
+
+/** Punto del eje a `s` cm del inicio (medidos sobre el eje; se acota al largo del muro). */
+export function pointAt(w, s) {
+  const pts = centerline(w);
+  const f = Math.max(0, Math.min(1, s / (lengthOf(w) || 1))) * (pts.length - 1);
+  const i = Math.min(pts.length - 2, Math.floor(f)), t = f - i;
+  return [pts[i].x + (pts[i + 1].x - pts[i].x) * t, pts[i].y + (pts[i + 1].y - pts[i].y) * t];
+}
+
+/** Punto del eje más cercano a (x, y): { along (cm desde el inicio, sobre el eje), across (distancia al eje) }. */
+export function project(w, x, y) {
+  const pts = centerline(w), L = lengthOf(w), n = pts.length - 1;
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    const ax = pts[i].x, ay = pts[i].y, dx = pts[i + 1].x - ax, dy = pts[i + 1].y - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / ((dx * dx + dy * dy) || 1)));
+    const across = Math.hypot(x - (ax + dx * t), y - (ay + dy * t));
+    if (!best || across < best.across) best = { along: ((i + t) / n) * L, across };
+  }
+  return best;
+}
+
+// Normal izquierda del eje en `s` (en un arco, radial), a partir de dos puntos vecinos.
+function normalAt(w, s) {
+  const L = lengthOf(w), d = Math.min(1, L / 4);
+  const p = pointAt(w, Math.max(0, s - d)), q = pointAt(w, Math.min(L, s + d));
+  const c = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+  return [(q[1] - p[1]) / c, -(q[0] - p[0]) / c];
+}
+
+/** Cuadriláteros del muro entre `s0` y `s1` (cm sobre el eje), de a lo sumo `step` cm cada uno. */
+export function spanQuads(w, s0, s1, step = 40) {
+  const L = lengthOf(w), h = w.thick / 2, straight = radiusOf(w) === Infinity;
+  const dir = [(w.x2 - w.x1) / (chordLength(w) || 1), (w.y2 - w.y1) / (chordLength(w) || 1)];
+  const edge = (s) => {
+    const [x, y] = pointAt(w, s), [nx, ny] = normalAt(w, s);
+    const ext = straight && s <= 0 ? -h : straight && s >= L ? h : 0; // los rectos se prolongan medio espesor en las puntas
+    const px = x + dir[0] * ext, py = y + dir[1] * ext;
+    return { l: [px + nx * h, py + ny * h], r: [px - nx * h, py - ny * h] };
+  };
+  const n = Math.max(1, Math.ceil((s1 - s0) / step));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = edge(s0 + ((s1 - s0) * i) / n), b = edge(s0 + ((s1 - s0) * (i + 1)) / n);
+    out.push([a.l, b.l, b.r, a.r]);
+  }
+  return out;
+}
+
+/**
+ * El muro en trozos con su altura, salteando los huecos de sus aberturas (`openings` = las del nivel; se toman las de
+ * este muro). Devuelve [{ poly, z0, z1 }] con z relativa al piso del nivel; `top` = altura del muro.
+ */
+export function wallPieces(w, openings, top, step = 40) {
+  const cuts = openings.filter((o) => o.wall === w.id).sort((a, b) => a.pos - b.pos);
+  const L = lengthOf(w), out = [];
+  const add = (s0, s1, z0, z1) => { if (s1 - s0 > 0.5 && z1 > z0) for (const poly of spanQuads(w, s0, s1, step)) out.push({ poly, z0, z1 }); };
+  let at = 0;
+  for (const o of cuts) {
+    add(at, o.pos, 0, top);
+    if (o.sill > 0) add(o.pos, o.pos + o.width, 0, Math.min(o.sill, top)); // antepecho
+    if (o.sill + o.h < top) add(o.pos, o.pos + o.width, o.sill + o.h, top); // dintel
+    at = o.pos + o.width;
+  }
+  add(at, L, 0, top);
+  return out;
+}

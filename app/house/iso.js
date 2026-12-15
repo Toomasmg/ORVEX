@@ -3,7 +3,7 @@ import { furnitureRect } from '../furniture/model.js';
 import { FURNITURE } from '../furniture/catalog.js';
 import { box, isoSvg, VIEWS } from '../render/boxes.js';
 import { analyzeLevel, wallRect } from './rooms.js';
-import { pieces, polyBox, boundsOf } from '../freewalls/geometry.js';
+import { wallPieces, polyBox, boundsOf } from '../freewalls/geometry.js';
 import { elevationOf, isHoriz } from './model.js';
 import { floorColors } from '../finishes/model.js';
 
@@ -81,10 +81,11 @@ export function houseBoxes(house, per, cutWall = (_rect) => false) {
       }
     }
     for (const w of level.freewalls ?? []) {
-      for (const poly of pieces(w)) {
+      for (const { poly, z0, z1 } of wallPieces(w, level.openings, top)) {
         const p = polyBox(poly);
         const cut = cutWall({ x: p.x0, y: p.y0, w: p.x1 - p.x0, h: p.y1 - p.y0 });
-        boxes.push(box(p.x0, p.y0, p.x1, p.y1, z, z + (cut ? Math.min(top, CUT_HEIGHT) : top), WALL_COLOR, { lvl: i, free: poly }));
+        const cutTop = cut ? Math.min(z1, CUT_HEIGHT) : z1;
+        if (cutTop > z0) boxes.push(box(p.x0, p.y0, p.x1, p.y1, z + z0, z + cutTop, WALL_COLOR, { lvl: i, free: poly }));
       }
     }
   });

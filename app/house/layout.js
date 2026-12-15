@@ -1,6 +1,6 @@
 // Replanteo: los ejes de la planta (columnas A, B, C… e hileras 1, 2, 3…) y dónde cae cada abertura respecto de ellos,
 // para poder marcar la obra en el terreno. Sin DOM: recibe un nivel y devuelve datos.
-import { openingGeometry, isHoriz } from './model.js';
+import { openingGeometry, isHoriz, wallOf, isFree } from './model.js';
 
 const MERGE = 5; // ejes a menos de 5 cm se consideran el mismo
 
@@ -24,9 +24,18 @@ export function buildLayout(level) {
   const byId = new Map(level.walls.map((w) => [w.id, w]));
   const openings = [];
   for (const o of level.openings) {
-    const w = byId.get(o.wall);
+    const w = byId.get(o.wall) ?? wallOf(level, o.wall);
     if (!w) continue;
     const { a, b } = openingGeometry(w, o);
+    if (isFree(w)) { // en un muro libre no hay ejes: se mide desde el inicio del muro, sobre su eje
+      count[o.type] = (count[o.type] ?? 0) + 1;
+      openings.push({
+        id: o.id, wall: w.id, type: o.type, tag: `${o.type === 'door' ? 'P' : 'V'}${count[o.type]}`,
+        width: o.width, h: o.h, sill: o.sill, a, b, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], horiz: Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]),
+        axis: null, ref: null, fromRef: null, free: Math.abs(w.sag) >= 1 ? 'curvo' : 'en diagonal', fromStart: o.pos,
+      });
+      continue;
+    }
     const horiz = isHoriz(w);
     const from = horiz ? a[0] : a[1];
     const axes = horiz ? xs : ys; // se mide sobre el muro, contra los ejes que lo cruzan

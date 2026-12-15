@@ -4,13 +4,17 @@
 import { wallRect } from './rooms.js';
 import { ELEMENTS, elementDefs, listOf } from './elements.js';
 import {
-  isHoriz, wallLength, nextId, removeWall, rotateStair, openingGeometry, MIN_WALL,
+  isHoriz, nextId, removeWall, rotateStair, openingGeometry, MIN_WALL, isFree, wallOf, spanOf, pruneOpenings,
 } from './model.js';
 
 const OFFSET_PT = 20; // medio lado de la zona que se toma como "el punto" de un artefacto o una llave
 const gapRect = (wall, o) => {
-  const { a } = openingGeometry(wall, o);
+  const { a, b } = openingGeometry(wall, o);
   const t = wall.thick;
+  if (isFree(wall)) {
+    const x = Math.min(a[0], b[0]) - t / 2, y = Math.min(a[1], b[1]) - t / 2;
+    return { x, y, w: Math.abs(b[0] - a[0]) + t, h: Math.abs(b[1] - a[1]) + t };
+  }
   return isHoriz(wall) ? { x: a[0], y: a[1] - t / 2, w: o.width, h: t } : { x: a[0] - t / 2, y: a[1], w: t, h: o.width };
 };
 
@@ -34,7 +38,7 @@ export function boundsOf(level, item, api) {
   if (!o) return null;
   switch (item.type) {
     case 'wall': return wallRect(o);
-    case 'opening': { const w = level.walls.find((x) => x.id === o.wall); return w ? gapRect(w, o) : null; }
+    case 'opening': { const w = wallOf(level, o.wall); return w ? gapRect(w, o) : null; }
     case 'stair': return { x: o.x, y: o.y, w: o.w, h: o.h };
     default: if (ELEMENTS[item.type]) return ELEMENTS[item.type].bounds(o);
       return { x: o.x - OFFSET_PT, y: o.y - OFFSET_PT, w: 2 * OFFSET_PT, h: 2 * OFFSET_PT };
@@ -98,10 +102,13 @@ export function moveItems(level, items, dx, dy, api = null) {
     if (next[c2] - next[c1] >= MIN_WALL) Object.assign(o, next);
   }
   for (const w of walls) { w.x1 += dx; w.x2 += dx; w.y1 += dy; w.y2 += dy; }
+  const freeMoved = new Set(items.filter((i) => i.type === 'fwall').map((i) => i.id));
   for (const op of picked('opening')) {
-    const w = level.walls.find((x) => x.id === op.wall);
-    if (!w || wallSet.has(w)) continue;
-    const pos = Math.max(10, Math.min(wallLength(w) - op.width - 10, op.pos + Math.round((isHoriz(w) ? dx : dy) / 5) * 5));
+    const w = wallOf(level, op.wall);
+    if (!w || wallSet.has(w) || freeMoved.has(w.id)) continue;
+    let along = isHoriz(w) ? dx : dy;
+    if (isFree(w)) { const { a, b } = openingGeometry(w, op); along = (dx * (b[0] - a[0]) + dy * (b[1] - a[1])) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1); }
+    const pos = Math.max(10, Math.min(spanOf(w) - op.width - 10, op.pos + Math.round(along / 5) * 5));
     const clash = level.openings.some((q) => q !== op && q.wall === op.wall && pos < q.pos + q.width + 5 && pos + op.width > q.pos - 5);
     if (!clash) op.pos = pos;
   }
@@ -152,8 +159,14 @@ export function cloneItems(house, level, src, items, dx, dy, api = null) {
       copy.id = nextId(house, def.prefix);
       def.translate(copy, dx, dy);
       (level[def.key] ??= []).push(copy);
+      wallMap.set(o.id, copy.id); // un muro libre copiado se lleva sus aberturas
       out.push({ type: def.type, id: copy.id });
     }
+  }
+  for (const o of src.openings.filter((q) => q.wall.startsWith('f') && wallMap.has(q.wall))) {
+    const id = nextId(house, 'o');
+    level.openings.push({ ...o, id, wall: wallMap.get(o.wall) });
+    out.push({ type: 'opening', id });
   }
   if (api) {
     for (const it of items.filter((i) => i.type === 'point')) {
@@ -174,6 +187,7 @@ export function deleteItems(level, items, api = null) {
     else if (it.type === 'point' && api) api.remove(level, it.id);
     else if (ELEMENTS[it.type]) level[ELEMENTS[it.type].key] = listOf(level, ELEMENTS[it.type]).filter((o) => o.id !== it.id);
   }
+  pruneOpenings(level); // las aberturas de un muro libre borrado se van con él
 }
 
 export function rotateStairs(level, items) {

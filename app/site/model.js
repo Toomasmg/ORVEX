@@ -45,6 +45,12 @@ export function sanitizeLot(raw) {
 
 registerHouseExtension({ key: 'lot', empty: () => null, sanitize: (raw) => sanitizeLot(raw) });
 
+// Altura (cm) del terreno inclinado en (x, y) respecto del piso de la casa, que está a la altura del centro (cx, cy).
+export function terrainHeightCm(slope, cx, cy, x, y) {
+  const s = slope.pct / 100;
+  return s * { N: cy - y, S: y - cy, E: x - cx, W: cx - x }[slope.high];
+}
+
 // Límites de toda la casa (todos los niveles): { x, y, w, h } o null si no hay muros.
 export function houseBounds(house) {
   const all = house.levels.map(levelBounds).filter(Boolean);

@@ -5,8 +5,9 @@ import * as THREE from '../vendor/three/three.module.js';
 import { houseBoxes, WALL_COLOR, SLAB, CUT_HEIGHT } from './iso.js';
 import { wallColors } from '../finishes/model.js';
 import { analyzeLevel } from './rooms.js';
-import { elevationOf, openingGeometry, isHoriz } from './model.js';
+import { elevationOf, openingGeometry, wallOf } from './model.js';
 import { roofGeometry } from '../roof/geometry.js';
+import { terrainHeightCm } from '../site/model.js';
 import { floorTexture, TILE_CM } from './textures.js';
 
 const M = 0.01; // cm → m
@@ -41,10 +42,7 @@ function tileTopUv(geo, widthCm, depthCm, tileCm) {
 
 // Terreno en pendiente: un plano inclinado que pasa por el centro de la casa a nivel del piso (la casa está en una plataforma).
 // Alturas en metros; el lado `high` sube `pct` % cada 100 cm.
-export function terrainHeightCm(slope, cx, cy, x, y) {
-  const s = slope.pct / 100;
-  return s * { N: cy - y, S: y - cy, E: x - cx, W: cx - x }[slope.high];
-}
+
 
 function slopedLot(l, slope, center, std) {
   const cx = center[0] / M, cy = center[2] / M;
@@ -125,16 +123,16 @@ export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
   // Vidrio de las ventanas
   house.levels.forEach((level, i) => {
     const z = elevationOf(house, i);
-    const byId = new Map(level.walls.map((w) => [w.id, w]));
     for (const o of level.openings) {
-      const w = byId.get(o.wall);
+      const w = wallOf(level, o.wall);
       if (!w || o.type !== 'window') continue;
       const { a, b } = openingGeometry(w, o);
-      const horiz = isHoriz(w);
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const glass = new THREE.Mesh(
-        new THREE.BoxGeometry((horiz ? o.width : 2) * M, o.h * M, (horiz ? 2 : o.width) * M),
+        new THREE.BoxGeometry(len * M, o.h * M, 2 * M),
         std(GLASS, { transparent: true, opacity: 0.35, roughness: 0.1 }),
       );
+      glass.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); // el plano tiene y hacia el sur = z de three
       glass.position.set(((a[0] + b[0]) / 2) * M, (z + o.sill + o.h / 2) * M, ((a[1] + b[1]) / 2) * M);
       root.add(glass);
     }
@@ -143,8 +141,7 @@ export function buildHouseScene(house, analyses = null, { cut = false } = {}) {
   // Revestimiento de paredes: una lámina finita pegada a cada borde del ambiente, salvo donde hay puertas o ventanas.
   house.levels.forEach((level, i) => {
     const z = elevationOf(house, i);
-    const byId = new Map(level.walls.map((w) => [w.id, w]));
-    const gaps = level.openings.map((o) => { const w = byId.get(o.wall); const { a, b } = openingGeometry(w, o); return { x0: Math.min(a[0], b[0]) - 3, x1: Math.max(a[0], b[0]) + 3, y0: Math.min(a[1], b[1]) - 3, y1: Math.max(a[1], b[1]) + 3, t: w.thick / 2 + 3 }; });
+    const gaps = level.openings.map((o) => { const w = wallOf(level, o.wall); const { a, b } = openingGeometry(w, o); return { x0: Math.min(a[0], b[0]) - 3, x1: Math.max(a[0], b[0]) + 3, y0: Math.min(a[1], b[1]) - 3, y1: Math.max(a[1], b[1]) + 3, t: w.thick / 2 + 3 }; });
     const inGap = (x, y) => gaps.some((g) => (g.x1 - g.x0 > g.y1 - g.y0 ? x >= g.x0 && x <= g.x1 && y >= g.y0 - g.t && y <= g.y1 + g.t : y >= g.y0 && y <= g.y1 && x >= g.x0 - g.t && x <= g.x1 + g.t));
     for (const { room, color } of wallColors(level, per[i])) {
       const material = std(color, { roughness: 0.95 });

@@ -133,3 +133,90 @@ test('se guarda en el archivo y los muros inválidos se descartan', () => {
   raw.house.levels[0].freewalls.push({ x1: 0, y1: 0, x2: 1, y2: 1, thick: 20 }, 'basura', { x1: 'a' });
   assert.equal(houseFromFileText(JSON.stringify(raw)).levels[0].freewalls.length, 2);
 });
+
+test('puertas y ventanas en muros libres: se ponen, se dibujan, hacen hueco y viajan con el muro', async () => {
+  const { placeOpening, openingGeometry, slideOpening } = await import('../app/house/model.js');
+  const { pointAt, project, wallPieces } = await import('../app/freewalls/geometry.js');
+  const { openingSchedule } = await import('../app/documents/schedule.js');
+  const h = newHouse(); const l = h.levels[0];
+  const diag = addFreeWall(h, l, { x1: 0, y1: 0, x2: 300, y2: 400, thick: 20 }); // 500 cm
+  const arc = addFreeWall(h, l, { x1: 600, y1: 0, x2: 1000, y2: 0, thick: 20, sag: 120 });
+  // proyectar y ubicar sobre el eje
+  const pr = project(diag, 150, 200);
+  near(pr.along, 250); near(pr.across, 0);
+  const d = placeOpening(h, l, diag.id, 250, 'door');
+  assert.ok(d, 'entra una puerta en el muro en diagonal');
+  near(d.pos + d.width / 2, 250, 5);
+  const g = openingGeometry(diag, d);
+  near(Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]), 80);
+  near(Math.hypot(...g.n), 1, 0.01);
+  const v = placeOpening(h, l, arc.id, lengthOf(arc) / 2, 'window');
+  assert.ok(v, 'entra una ventana en el muro curvo');
+  const ga = openingGeometry(arc, v);
+  const mid = pointAt(arc, v.pos + v.width / 2);
+  assert.ok(Math.hypot(...ga.a.map((c, i) => c - mid[i])) < 70, 'la ventana queda sobre el arco');
+  assert.equal(placeOpening(h, l, arc.id, lengthOf(arc) / 2, 'door'), null, 'no se pisa con otra');
+  assert.ok(slideOpening(l, v.id, v.pos + v.width / 2 + 30));
+  // hueco en 3D: el muro se parte y el tramo de la puerta solo tiene dintel
+  const parts = wallPieces(diag, l.openings, 245);
+  assert.ok(parts.some((p) => p.z0 > 200), 'hay dintel sobre la puerta');
+  const len = (p) => Math.hypot(p.poly[1][0] - p.poly[0][0], p.poly[1][1] - p.poly[0][1]);
+  const full = parts.filter((p) => p.z0 === 0).reduce((s, p) => s + len(p), 0);
+  near(full, 500 - 80 + 20, 2); // largo menos la puerta, más las puntas prolongadas
+  assert.ok(houseBoxes(h, [analyzeLevel(l)]).some((b) => b.free && b.z0 > 150), 'el 3D tiene el dintel');
+  // plano, cuadro, cómputo, archivo
+  const svg = renderHouse({ level: l, below: null, analysis: analyzeLevel(l), view: { x: -100, y: -100, w: 1300, h: 700 }, px: 1 });
+  assert.match(svg, new RegExp(`data-o="${d.id}"`));
+  assert.match(svg, /rotate\(/);
+  const sched = openingSchedule(h);
+  assert.ok(JSON.stringify(sched).includes('muro en diagonal'), JSON.stringify(sched).slice(0, 200));
+  const q = computeQuantities(h);
+  assert.equal(q.totals.doors, 1); assert.equal(q.totals.windows, 1);
+  const back = houseFromFileText(houseToFileText(h));
+  assert.equal(back.levels[0].openings.length, 2, 'las aberturas de muros libres sobreviven al guardado');
+  assert.ok(back.levels[0].openings.every((o) => o.wall.startsWith('f')));
+  // copiar el muro copia sus aberturas; borrarlo las borra; acortarlo saca las que no entran
+  const made = cloneItems(h, l, l, [{ type: 'fwall', id: diag.id }], 500, 0);
+  assert.equal(made.filter((m) => m.type === 'opening').length, 1);
+  deleteItems(l, [{ type: 'fwall', id: diag.id }]);
+  assert.ok(!l.openings.some((o) => o.wall === diag.id));
+  patchFreeWall(l, arc.id, { x2: 700, sag: 0 });
+  assert.ok(!l.openings.some((o) => o.wall === arc.id), 'si ya no entra, se quita');
+  // mover el muro: la abertura conserva su lugar sobre el muro
+  const copy = l.freewalls.find((w) => w.id === made[0].id);
+  const op = l.openings.find((o) => o.wall === copy.id);
+  const before = op.pos;
+  moveItems(l, [{ type: 'fwall', id: copy.id }, { type: 'opening', id: op.id }], 50, 50);
+  assert.equal(op.pos, before);
+  // un dxf y un pdf salen sin error
+  const dr = buildHouseDrawing({ level: l, analysis: analyzeLevel(l) });
+  assert.ok(toDxf(dr).includes('ABERTURAS'));
+});
+
+test('el replanteo da las puntas de los muros libres', () => {
+  const h = newHouse(); const l = h.levels[0];
+  addWall(h, l, { x1: 0, y1: 0, x2: 600, y2: 0, thick: THICK.exterior });
+  addWall(h, l, { x1: 0, y1: 0, x2: 0, y2: 400, thick: THICK.exterior });
+  addFreeWall(h, l, { x1: 0, y1: 400, x2: 600, y2: 0, thick: 20, sag: 80 });
+  const d = buildHouseDrawing({ level: l, analysis: analyzeLevel(l), mode: 'replanteo' });
+  const texts = d.entities.filter((e) => e.kind === 'text').map((e) => e.text).join('|');
+  assert.match(texts, /M1 {2}de \(0,00 m ; 4,00 m\) a \(6,00 m ; 0,00 m\)/);
+  assert.match(texts, /curvo: flecha 0,80 m/);
+});
+
+test('las instalaciones se apoyan en la cara de un muro libre', async () => {
+  const { nearestFace, faceNormal } = await import('../app/installations/walls.js');
+  const { INSTALLATIONS } = await import('../app/installations/registry.js');
+  const h = newHouse(); const l = h.levels[0];
+  addFreeWall(h, l, { x1: 0, y1: 0, x2: 400, y2: 400, thick: 20 });
+  const f = nearestFace(l, 230, 170, 60);
+  assert.ok(f, 'encuentra la cara');
+  near(Math.abs(f.x - f.y) / Math.SQRT2, 10, 1.5); // a medio espesor del eje y = x
+  const n = faceNormal(l, f);
+  assert.ok(n && n[0] > 0.6 && n[1] < -0.6, `normal hacia el punto: ${n}`);
+  for (const key of ['electric', 'sanitary', 'gas']) {
+    const api = INSTALLATIONS[key];
+    const wallType = api.types ? Object.keys(api.types).find((t) => api.snap(l, t, 230, 170).x !== 230) : null;
+    assert.ok(wallType, `${key}: algún tipo se apoya en el muro libre`);
+  }
+});

@@ -2,7 +2,7 @@
 // desliza una persona contra los muros. Sin DOM ni 3D: recibe la casa y devuelve datos. Todo en cm (y hacia el sur).
 import { elevationOf } from './model.js';
 import { wallRect } from './rooms.js';
-import { pieces, polyBox } from '../freewalls/geometry.js';
+import { wallPieces, polyBox } from '../freewalls/geometry.js';
 import { wallParts, SLAB } from './iso.js';
 
 export const EYE = 160; // altura de los ojos sobre el piso
@@ -32,7 +32,9 @@ function collidersOf(level) {
       out.push(w.y1 === w.y2 ? { x0: a, x1: b, y0: r.y, y1: r.y + r.h } : { x0: r.x, x1: r.x + r.w, y0: a, y1: b });
     }
   }
-  for (const w of level.freewalls ?? []) for (const poly of pieces(w, 25)) out.push(polyBox(poly));
+  for (const w of level.freewalls ?? []) {
+    for (const { poly, z0, z1 } of wallPieces(w, level.openings, top, 25)) if (z0 < BODY && z1 > STEP) out.push(polyBox(poly));
+  }
   return out;
 }
 

@@ -4,7 +4,7 @@ import { esc, r1, fmtM } from '../render/format.js';
 import { lotSvg } from '../site/render.js';
 import { INK, WALL, SOFT, PAPER, ACCENT } from '../render/theme.js';
 import { wallRect } from './rooms.js';
-import { openingGeometry, wallLength } from './model.js';
+import { openingGeometry, wallLength, isFree, wallOf } from './model.js';
 import { elementDefs, listOf } from './elements.js';
 
 const FLOOR = '#f6f1e7';
@@ -34,7 +34,15 @@ export function cutLinesSvg(cuts, b, px) {
 }
 
 // Puerta (hoja y giro) o ventana sobre su muro. El hueco se pinta del color del piso.
+// En un muro libre se dibuja igual que en uno horizontal, pero girado sobre la cuerda de la abertura.
 function openingSvg(wall, o, px, selected) {
+  if (isFree(wall)) {
+    const g = openingGeometry(wall, o);
+    const deg = (Math.atan2(g.b[1] - g.a[1], g.b[0] - g.a[0]) * 180) / Math.PI;
+    const width = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]);
+    const local = { x1: 0, y1: 0, x2: width, y2: 0, thick: wall.thick };
+    return `<g transform="translate(${r1(g.a[0])} ${r1(g.a[1])}) rotate(${r1(deg)})">${openingSvg(local, { ...o, pos: 0, width, side: -o.side }, px, selected)}</g>`;
+  }
   const { a, b, n } = openingGeometry(wall, o);
   const t = wall.thick;
   const horiz = wall.y1 === wall.y2;
@@ -128,17 +136,21 @@ export function renderHouse({ level, below, analysis, view, px, ui = /** @type {
     if (w) out.push(`<rect ${rectAttrs(wallRect(w))} fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 2)}" pointer-events="none"/>`);
   }
   const wallsById = new Map(level.walls.map((w) => [w.id, w]));
-  for (const o of level.openings) {
-    const w = wallsById.get(o.wall);
-    if (w) out.push(openingSvg(w, o, px, picked('opening', o.id)));
-  }
-  if (ui.ghostOpening) {
-    const { wall, opening } = ui.ghostOpening;
-    out.push(`<g opacity="0.55" pointer-events="none">${openingSvg(wall, opening, px, false)}</g>`);
-  }
+  const openingsOn = (free) => {
+    for (const o of level.openings) {
+      const w = wallOf(level, o.wall);
+      if (w && isFree(w) === free) out.push(openingSvg(w, o, px, picked('opening', o.id)));
+    }
+    if (ui.ghostOpening && isFree(ui.ghostOpening.wall) === free) {
+      const { wall, opening } = ui.ghostOpening;
+      out.push(`<g opacity="0.55" pointer-events="none">${openingSvg(wall, opening, px, false)}</g>`);
+    }
+  };
+  openingsOn(false);
   for (const st of level.stairs) out.push(stairSvg(st, px, picked('stair', st.id)));
   out.push(...analysis.rooms.map((r) => roomLabel(r, px)));
   for (const def of elementDefs()) for (const o of listOf(level, def)) out.push(def.svg(o, { px, selected: picked(def.type, o.id) }));
+  openingsOn(true); // las de muros libres van encima de esos muros (que se dibujan como elementos)
   if (ui.ghostElement) out.push(`<g opacity="0.55" pointer-events="none">${ELEMENT_GHOST(ui.ghostElement, px)}</g>`);
   for (const l of level.labels) {
     if (picked('label', l.id)) out.push(`<circle cx="${l.x}" cy="${l.y}" r="${r1(px * 6)}" fill="none" stroke="${ACCENT}" stroke-width="${r1(px * 2)}" pointer-events="none"/>`);

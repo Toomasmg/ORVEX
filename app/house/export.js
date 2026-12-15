@@ -7,8 +7,8 @@ import { dimGeometry } from '../dims/model.js';
 import { cutMarks } from '../documents/elevations.js';
 import { effectiveCuts } from '../documents/project.js';
 import { wallRect } from './rooms.js';
-import { outline } from '../freewalls/geometry.js';
-import { openingGeometry } from './model.js';
+import { outline, radiusOf } from '../freewalls/geometry.js';
+import { openingGeometry, wallOf } from './model.js';
 import { buildLayout } from './layout.js';
 import { electricEntities, ELECTRIC_LEGEND } from '../installations/electric/export.js';
 import { computeElectric } from '../installations/electric/compute.js';
@@ -26,8 +26,8 @@ const rectPts = ({ x, y, w, h }) => [[x, y], [x + w, y], [x + w, y + h], [x, y +
 function openingEntities(wall, o) {
   const { a, b, n } = openingGeometry(wall, o);
   const t = wall.thick;
-  const horiz = wall.y1 === wall.y2;
-  const off = horiz ? [0, t / 2] : [t / 2, 0];
+  const c = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const off = [(-(b[1] - a[1]) / c) * (t / 2), ((b[0] - a[0]) / c) * (t / 2)]; // perpendicular a la abertura (sirve también en muros libres)
   const side = (p, sgn) => [p[0] + off[0] * sgn, p[1] + off[1] * sgn];
   if (o.type === 'window') {
     return [
@@ -127,19 +127,33 @@ function layoutEntities(level, b) {
   }
   if (lay.xs.length > 1) out.push(poly('COTAS', [[lay.xs[0].pos, b.y - 100], [lay.xs.at(-1).pos, b.y - 100]]));
   if (lay.ys.length > 1) out.push(poly('COTAS', [[b.x - 100, lay.ys[0].pos], [b.x - 100, lay.ys.at(-1).pos]]));
-  const byId = new Map(level.walls.map((w) => [w.id, w]));
   for (const o of lay.openings) {
-    const w = byId.get(o.wall);
+    const w = wallOf(level, o.wall);
     const side = o.horiz ? [0, -(w.thick / 2 + 10)] : [-(w.thick / 2 + 10), 0];
     out.push(text('TEXTOS', o.mid[0] + side[0], o.mid[1] + side[1], o.tag, { size: 6, align: 'c' }));
   }
   // Cuadro de aberturas debajo de la planta
-  const rows = lay.openings.map((o) => `${o.tag}  ${o.type === 'door' ? 'Puerta' : 'Ventana'} ${fmt(o.width)} x ${fmt(o.h)}${o.sill ? ` (antepecho ${fmt(o.sill)})` : ''}  sobre eje ${o.axis}, a ${fmt(o.fromRef ?? 0)} del eje ${o.ref ?? '-'}`);
+  const rows = lay.openings.map((o) => `${o.tag}  ${o.type === 'door' ? 'Puerta' : 'Ventana'} ${fmt(o.width)} x ${fmt(o.h)}${o.sill ? ` (antepecho ${fmt(o.sill)})` : ''}  ${o.free ? `sobre el muro ${o.free}, a ${fmt(o.fromStart)} de su inicio` : `sobre eje ${o.axis}, a ${fmt(o.fromRef ?? 0)} del eje ${o.ref ?? '-'}`}`);
   if (rows.length) {
     out.push(text('TEXTOS', b.x, bottom + 40, 'Cuadro de aberturas (medidas del vano, el hueco libre del muro)', { size: 8 }));
     rows.forEach((r, i) => out.push(text('TEXTOS', b.x, bottom + 60 + i * 16, r, { size: 7 })));
   }
-  return { entities: out, tableHeight: rows.length ? 60 + rows.length * 16 : 0 };
+  // Muros en diagonal y curvos: no siguen ejes, así que se replantean por las coordenadas de sus puntas (desde los ejes A y 1)
+  const free = level.freewalls ?? [];
+  let h = rows.length ? 60 + rows.length * 16 : 0;
+  if (free.length) {
+    const at = (x, y) => `(${fmt(x - x0)} ; ${fmt(y - y0)})`;
+    out.push(text('TEXTOS', b.x, bottom + h + 30, `Muros libres: puntas medidas desde el eje ${lay.xs[0]?.label ?? 'A'} (x) y el eje ${lay.ys[0]?.label ?? '1'} (y)`, { size: 8 }));
+    free.forEach((w, i) => {
+      const tag = `M${i + 1}`;
+      for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) out.push(poly('REPLANTEO', [[x - 8, y - 8], [x + 8, y + 8]]), poly('REPLANTEO', [[x - 8, y + 8], [x + 8, y - 8]]));
+      out.push(text('TEXTOS', (w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2 - w.thick, tag, { size: 7, align: 'c' }));
+      const curve = Math.abs(w.sag) >= 1 ? ` - curvo: flecha ${fmt(Math.abs(w.sag))}, radio ${fmt(Math.round(radiusOf(w)))}` : ' - recto';
+      out.push(text('TEXTOS', b.x, bottom + h + 50 + i * 16, `${tag}  de ${at(w.x1, w.y1)} a ${at(w.x2, w.y2)}, espesor ${fmt(w.thick)}${curve}`, { size: 7 }));
+    });
+    h += 50 + free.length * 16;
+  }
+  return { entities: out, tableHeight: h };
 }
 
 /** @param mode 'plano' (arquitectura completa) | 'replanteo' (ejes y medidas para marcar la obra) | 'electrico' | 'sanitario' | 'gas' | 'pluvial' | 'heating' | 'structure' (muros + esa capa, sin superficies) */
@@ -147,9 +161,8 @@ export function buildHouseDrawing({ level, analysis, mode = 'plano', house = nul
   const entities = [];
   for (const w of level.walls) entities.push(poly('PAREDES', rectPts(wallRect(w)), true, { fill: true, fillColor: WALL_FILL }));
   for (const w of level.freewalls ?? []) entities.push(poly('PAREDES', outline(w), true, { fill: true, fillColor: WALL_FILL }));
-  const byId = new Map(level.walls.map((w) => [w.id, w]));
   for (const o of level.openings) {
-    const w = byId.get(o.wall);
+    const w = wallOf(level, o.wall);
     if (w) entities.push(...openingEntities(w, o));
   }
   for (const st of level.stairs) entities.push(...stairEntities(st));

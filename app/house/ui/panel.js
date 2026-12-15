@@ -3,7 +3,7 @@ import { $, $$, el } from '../../ui/dom.js';
 import { on, emit } from '../../state.js';
 import { fmtM } from '../../render/format.js';
 import { metersText, metersComma } from '../../units.js';
-import { wallLength, setWallLength, rotateStair } from '../model.js';
+import { wallLength, setWallLength, rotateStair, wallOf, spanOf } from '../model.js';
 import { analyzeLevel } from '../rooms.js';
 import { INSTALLATIONS } from '../../installations/registry.js';
 import { POINT_TYPES, CIRCUIT_KINDS, assignCircuit } from '../../installations/electric/model.js';
@@ -41,7 +41,7 @@ function selectedThings() {
   if (sel.type === 'wall') return { wall: l.walls.find((w) => w.id === sel.id) };
   if (sel.type === 'opening') {
     const opening = l.openings.find((o) => o.id === sel.id);
-    return { opening, wall: opening && l.walls.find((w) => w.id === opening.wall) };
+    return { opening, wall: opening && wallOf(l, opening.wall) };
   }
   if (sel.type === 'stair') return { stair: l.stairs.find((t) => t.id === sel.id) };
   if (ELEMENTS[sel.type]) return { element: listOf(l, ELEMENTS[sel.type]).find((x) => x.id === sel.id) };
@@ -103,7 +103,7 @@ function drawSelection() {
     } else if (one().type === 'fwall') {
       const curved = Math.abs(element.sag) >= 1;
       nodes.push(el('h3', { text: curved ? 'Muro curvo' : 'Muro en diagonal' }),
-        el('p', { className: 'help', text: `Largo ${fmtM(Math.round(lengthOf(element)))}${curved ? ` · radio ${fmtM(Math.round(radiusOf(element)))}` : ''}. Todavía no lleva puertas ni ventanas.` }));
+        el('p', { className: 'help', text: `Largo ${fmtM(Math.round(lengthOf(element)))}${curved ? ` · radio ${fmtM(Math.round(radiusOf(element)))}` : ''}. Las puertas y ventanas se ponen con sus herramientas, igual que en un muro recto.` }));
       const patch = (p) => edit((h, l) => { patchFreeWall(l, element.id, p); });
       const m = (key, label) => { const i = numberInput(metersText(element[key]), { step: 0.05 }); i.addEventListener('change', () => patch({ [key]: metersToCm(i.value) })); return field(label, i); };
       const thick = numberInput(metersText(element.thick), { step: 0.01, min: 0.05, max: 0.6 });
@@ -161,7 +161,7 @@ function drawSelection() {
       const cm = metersToCm(width.value);
       const ok = edit((h, l) => {
         const o = l.openings.find((x) => x.id === opening.id);
-        if (o.pos + cm > wallLength(wall)) return false;
+        if (o.pos + cm > spanOf(wall)) return false;
         o.width = cm;
       });
       if (!ok) { notice('Esa abertura no entra en el muro con ese ancho.'); drawSelection(); }

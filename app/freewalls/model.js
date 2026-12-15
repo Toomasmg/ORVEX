@@ -1,7 +1,7 @@
 // Muros libres: en diagonal o curvos. Viven en `level.freewalls` y el editor los trata como cualquier elemento del plano
 // (elegir, mover, copiar, girar, borrar). Cuentan para los ambientes, la superficie cubierta, el 3D, los planos y el cómputo.
-// Todavía no llevan puertas ni ventanas: esas van en muros rectos.
-import { registerLevelExtension, nextId } from '../house/model.js';
+// Llevan puertas y ventanas como los rectos (la abertura se mide sobre el eje del muro).
+import { registerLevelExtension, nextId, pruneOpenings } from '../house/model.js';
 import { registerElement } from '../house/elements.js';
 import { boundsOf, chordLength, maxSag, outline } from './geometry.js';
 
@@ -53,6 +53,7 @@ export function patchFreeWall(level, id, patch) {
   const next = sanitizeFreeWall({ ...level[KEY][i], ...patch }, id);
   if (!next) return false;
   level[KEY][i] = next;
+  pruneOpenings(level); // si se acortó, las aberturas que ya no entran se quitan
   return true;
 }
 

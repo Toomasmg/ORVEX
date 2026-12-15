@@ -2,7 +2,8 @@
 // (`level[key].points`), un recorrido sugerido desde las fuentes (o hacia el desagüe) y su cómputo. Cada instalación
 // solo declara sus tipos de punto, sus redes y sus verificaciones; el resto (modelo, recorrido, dibujo, exportación, cómputo)
 // es común. Todo es un esquema orientativo: el proyecto real lo firma un profesional matriculado.
-import { registerLevelExtension, nextId, isHoriz } from '../house/model.js';
+import { registerLevelExtension, nextId } from '../house/model.js';
+import { nearestFace, faceNormal } from './walls.js';
 import { ascii } from '../export/drawing.js';
 import { r1 } from '../render/format.js';
 
@@ -35,35 +36,11 @@ export function defineNetwork(cfg) {
   const { key, types, nets } = cfg;
   const empty = () => ({ points: [] });
 
-  // Normal (hacia el interior del ambiente) de la cara de muro sobre la que está un punto.
-  function faceNormal(level, p) {
-    for (const w of level.walls) {
-      const half = w.thick / 2, horiz = isHoriz(w);
-      const across = horiz ? p.y : p.x, center = horiz ? w.y1 : w.x1, along = horiz ? p.x : p.y;
-      const [a, b] = horiz ? [w.x1, w.x2] : [w.y1, w.y2];
-      if (Math.abs(Math.abs(across - center) - half) > 1 || along < a - half || along > b + half) continue;
-      const dir = across < center ? -1 : 1;
-      return horiz ? [0, dir] : [dir, 0];
-    }
-    return null;
-  }
 
   function snapPosition(level, type, x, y) {
     const def = types[type];
     if (!def.wall) return { x: snap(x), y: snap(y) };
-    let best = null;
-    for (const w of level.walls) {
-      const half = w.thick / 2, horiz = isHoriz(w);
-      const along = horiz ? x : y, across = horiz ? y : x;
-      const [a, b] = horiz ? [w.x1, w.x2] : [w.y1, w.y2];
-      const center = horiz ? w.y1 : w.x1;
-      const dist = Math.abs(across - center) - half;
-      if (along < a - half || along > b + half || dist > WALL_FACE_TOL) continue;
-      if (!best || dist < best.dist) {
-        const face = center + (across < center ? -half : half);
-        best = { dist, x: horiz ? snap(along) : face, y: horiz ? face : snap(along) };
-      }
-    }
+    const best = nearestFace(level, x, y, WALL_FACE_TOL, snap);
     return best ? { x: best.x, y: best.y } : { x: snap(x), y: snap(y) };
   }
 

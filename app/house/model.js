@@ -7,6 +7,8 @@
 //   stair  = { id, x, y, w, h, dir }                (rectángulo en planta; dir = hacia dónde se sube: N|S|E|W)
 //   opening= { id, wall, pos, width, type, sill, h, flip, side }
 //            pos = cm desde el extremo (x1 o y1) del muro; side = +1 / -1 hacia qué lado abre la puerta.
+//            `wall` puede ser un muro libre (diagonal o curvo, `level.freewalls`): ahí pos se mide sobre su eje.
+import { lengthOf, pointAt } from '../freewalls/geometry.js';
 
 export const GRID = 10;
 export const THICK = { exterior: 30, interior: 15 };
@@ -75,6 +77,20 @@ export function addWall(house, level, { x1, y1, x2, y2, thick }) {
   w.id = nextId(house, 'w');
   level.walls.push(w);
   return w;
+}
+
+/** ¿Es un muro libre (diagonal o curvo)? Esos viven en `level.freewalls` y llevan `sag`. */
+export const isFree = (w) => !!w && 'sag' in w;
+
+/** Muro (recto o libre) con ese id, o undefined. */
+export const wallOf = (level, id) => level.walls.find((w) => w.id === id) ?? level.freewalls?.find((w) => w.id === id);
+
+/** Largo sobre el eje, en cm. */
+export const spanOf = (w) => (isFree(w) ? lengthOf(w) : wallLength(w));
+
+/** Quita las aberturas cuyo muro ya no existe o que ya no entran en él. */
+export function pruneOpenings(level) {
+  level.openings = level.openings.filter((o) => { const w = wallOf(level, o.wall); return w && o.pos + o.width <= spanOf(w) + 0.5; });
 }
 
 export function removeWall(level, id) {
@@ -161,13 +177,13 @@ export function rotateStair(level, id) {
 
 // Ubica una abertura con su centro cerca de `along` (cm sobre el eje del muro). null si no entra o pisa otra.
 export function placeOpening(house, level, wallId, along, type, width = null) {
-  const w = level.walls.find((x) => x.id === wallId);
+  const w = wallOf(level, wallId);
   if (!w || level.openings.length >= LIMITS.openings) return null;
   const def = OPENING_DEFAULTS[type];
   const wd = width ?? def.width;
-  const len = wallLength(w);
+  const len = spanOf(w);
   if (wd + 2 * 10 > len) return null;
-  const start = isHoriz(w) ? w.x1 : w.y1;
+  const start = startOf(w);
   let pos = Math.round((along - start - wd / 2) / SNAP_OPENING) * SNAP_OPENING;
   pos = Math.max(10, Math.min(len - wd - 10, pos));
   const clash = level.openings.some((o) => o.wall === wallId && pos < o.pos + o.width + 5 && pos + wd > o.pos - 5);
@@ -180,17 +196,25 @@ export function placeOpening(house, level, wallId, along, type, width = null) {
 // Mueve una abertura ya puesta (para arrastrarla); false si pisaría a otra.
 export function slideOpening(level, id, along) {
   const o = level.openings.find((x) => x.id === id);
-  const w = o && level.walls.find((x) => x.id === o.wall);
+  const w = o && wallOf(level, o.wall);
   if (!w) return false;
-  const start = isHoriz(w) ? w.x1 : w.y1;
-  const pos = Math.max(10, Math.min(wallLength(w) - o.width - 10, Math.round((along - start - o.width / 2) / SNAP_OPENING) * SNAP_OPENING));
+  const start = startOf(w);
+  const pos = Math.max(10, Math.min(spanOf(w) - o.width - 10, Math.round((along - start - o.width / 2) / SNAP_OPENING) * SNAP_OPENING));
   if (level.openings.some((p) => p !== o && p.wall === o.wall && pos < p.pos + p.width + 5 && pos + o.width > p.pos - 5)) return false;
   o.pos = pos;
   return true;
 }
 
 // Extremos de una abertura sobre el plano: { a:[x,y], b:[x,y], n:[nx,ny] } (n = hacia donde abre la puerta).
+// Dónde empieza la medida `along` de un muro: la coordenada del extremo inicial (rectos) o 0 (libres, se mide sobre el eje).
+const startOf = (w) => (isFree(w) ? 0 : isHoriz(w) ? w.x1 : w.y1);
+
 export function openingGeometry(wall, o) {
+  if (isFree(wall)) {
+    const a = pointAt(wall, o.pos), b = pointAt(wall, o.pos + o.width);
+    const c = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return { a, b, n: [((b[1] - a[1]) / c) * o.side, (-(b[0] - a[0]) / c) * o.side] };
+  }
   const horiz = isHoriz(wall);
   const s = (horiz ? wall.x1 : wall.y1) + o.pos;
   const e = s + o.width;
@@ -225,10 +249,10 @@ function sanitizeLevel(raw, house) {
     level.walls.push({ ...wall, id: fresh('w', w?.id) });
   }
   for (const o of (Array.isArray(raw?.openings) ? raw.openings : []).slice(0, LIMITS.openings)) {
-    const wall = level.walls.find((w) => w.id === o?.wall);
+    const wall = level.walls.find((w) => w.id === o?.wall) ?? (/^f\d+$/.test(o?.wall) ? { id: o.wall, pending: true } : null);
     const type = o?.type === 'window' ? 'window' : o?.type === 'door' ? 'door' : null;
     const width = num(o?.width, 40, 400), pos = num(o?.pos, 0, 2 * LIMITS.coord);
-    if (!wall || !type || width == null || pos == null || pos + width > wallLength(wall)) continue;
+    if (!wall || !type || width == null || pos == null || (!wall.pending && pos + width > wallLength(wall))) continue;
     const def = OPENING_DEFAULTS[type];
     level.openings.push({
       id: fresh('o', o?.id), wall: wall.id, pos, width, type,
@@ -249,6 +273,7 @@ function sanitizeLevel(raw, house) {
     }
   }
   for (const ext of EXTENSIONS) level[ext.key] = ext.sanitize(raw?.[ext.key], { level, house, fresh, num });
+  pruneOpenings(level); // las de muros libres se validan recién ahora que existen
   return level;
 }
 

@@ -9,6 +9,7 @@ import { ELEMENTS } from '../elements.js';
 import { addFurniture } from '../../furniture/model.js';
 import { addDim, DEFAULT_OFF, MIN_DIM } from '../../dims/model.js';
 import { addFreeWall, MIN_LENGTH } from '../../freewalls/model.js';
+import { project } from '../../freewalls/geometry.js';
 import { underlaySvg, patchUnderlay, KEY as UNDERLAY } from '../../underlay/model.js';
 import { getAsset } from '../../underlay/assets.js';
 import { on, emit } from '../../state.js';
@@ -81,6 +82,11 @@ function wallAt(p) {
     const [a, b] = horiz ? [w.x1, w.x2] : [w.y1, w.y2];
     if (along < a || along > b || across > w.thick / 2 + pxSize() * 10) continue;
     if (!best || across < best.across) best = { wall: w, across, along };
+  }
+  for (const w of level().freewalls ?? []) { // en los muros libres `along` se mide sobre el eje
+    const pr = project(w, p.x, p.y);
+    if (pr.across > w.thick / 2 + pxSize() * 10) continue;
+    if (!best || pr.across < best.across) best = { wall: w, across: pr.across, along: pr.along };
   }
   return best;
 }
@@ -167,7 +173,7 @@ const HINTS = {
   furn: 'Elegí un mueble en el panel y hacé clic donde va. Con R lo girás. Después podés moverlo, girarlo o borrarlo como cualquier elemento.',
   calco: 'Arrastrá para mover el plano de fondo. Esc o Elegir cuando termines.',
   calib: 'Hacé clic en dos puntos del dibujo de fondo cuya distancia real conozcas; después escribila en el panel Capas.',
-  fwall: 'Muro en diagonal: hacé clic donde empieza y donde termina, en cualquier ángulo. Esc cancela. Por ahora no lleva puertas ni ventanas: esas van en muros rectos.',
+  fwall: 'Muro en diagonal: hacé clic donde empieza y donde termina, en cualquier ángulo. Esc cancela.',
   arc: 'Muro curvo: clic donde empieza, clic donde termina y un tercer clic hacia el lado y hasta donde querés que se curve. Esc cancela. Después podés ajustar la curva en el panel.',
   dim: 'Hacé clic en el primer punto y en el segundo: la cota mide la distancia en línea recta. Esc cancela. Para pasarla al otro lado, elegila y apretá R.',
 };

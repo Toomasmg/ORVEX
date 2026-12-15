@@ -35,7 +35,8 @@ export function computeQuantities(house, analyses = null) {
       kinds.set(k, row);
     }
     for (const w of level.freewalls ?? []) {
-      const len = lengthOf(w) / 100, net = len * (top / 100);
+      const cuts = level.openings.filter((o) => o.wall === w.id).reduce((s, o) => s + (o.width / 100) * (Math.min(o.h, top - o.sill) / 100), 0);
+      const len = lengthOf(w) / 100, net = Math.max(0, len * (top / 100) - cuts);
       lenM += len; netM2 += net;
       const k = brickKind(w.thick);
       const row = kinds.get(k) ?? { kind: k, netM2: 0, lengthM: 0 };

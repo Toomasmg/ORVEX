@@ -5,8 +5,9 @@ import { fmtM } from '../units.js';
 import { poly, text } from '../export/drawing.js';
 import { houseBoxes, topSlabBoxes, SLAB } from '../house/iso.js';
 import { analyzeLevel, levelBounds } from '../house/rooms.js';
-import { elevationOf, openingGeometry, isHoriz } from '../house/model.js';
+import { elevationOf, openingGeometry, isHoriz, wallOf, isFree } from '../house/model.js';
 import { roofGeometry } from '../roof/geometry.js';
+import { houseBounds, terrainHeightCm } from '../site/model.js';
 
 const WALL_RGB = [0.9, 0.89, 0.86];
 const CUT_RGB = [0.16, 0.16, 0.19];
@@ -90,10 +91,25 @@ function levelMarks(house, uMin, uMax, entities) {
   return total;
 }
 
-function groundLine(uMin, uMax, entities) {
+/**
+ * Altura del terreno en función de u (la coordenada horizontal de la vista), o null si el terreno es plano.
+ * `point` es un punto del plano de la vista (la cara de la fachada o el plano de corte) y `right` el sentido de u.
+ */
+function terrainProfile(house, right, point) {
+  const slope = house.lot?.slope, b = houseBounds(house);
+  if (!slope || !b) return null;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const u0 = u(right, point[0], point[1]);
+  return (uu) => terrainHeightCm(slope, cx, cy, point[0] + right[0] * (uu - u0), point[1] + right[1] * (uu - u0));
+}
+
+function groundLine(uMin, uMax, entities, terrain = null) {
   const a = uMin - 250, b = uMax + 250;
-  entities.push(poly('SUELO', [P(a, 0), P(b, 0)]));
-  for (let x = a; x < b; x += 40) entities.push(poly('SUELO', [P(x, 0), P(x - 25, -25)], false, { width: 0.4 }));
+  const z = terrain ?? (() => 0);
+  entities.push(poly('SUELO', [P(a, z(a)), P(b, z(b))]));
+  for (let x = a; x < b; x += 40) entities.push(poly('SUELO', [P(x, z(x)), P(x - 25, z(x - 25) - 25)], false, { width: 0.4 }));
+  if (terrain) entities.push(text('COTAS', b + 10, -z(b), 'terreno', { size: 7, align: 'l' }));
+  return [Math.min(z(a), z(b)), Math.max(z(a), z(b))]; // alturas extremas del terreno, para encuadrar
 }
 
 // Cara visible de un polígono del techo (la normal apunta hacia quien mira).
@@ -136,14 +152,23 @@ export function buildElevation(house, analyses, side) {
     const z = elevationOf(house, i);
     const edge = { N: b.y, S: b.y + b.h, W: b.x, E: b.x + b.w }[side];
     const byId = new Map(level.walls.map((w) => [w.id, w]));
+    const outside = (x, y) => !per[i].footprint.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
     for (const o of level.openings) {
-      const w = byId.get(o.wall);
+      const w = byId.get(o.wall) ?? wallOf(level, o.wall);
       if (!w) continue;
-      const faces = side === 'N' || side === 'S' ? isHoriz(w) : !isHoriz(w);
-      const c = side === 'N' || side === 'S' ? w.y1 : w.x1;
-      const near = side === 'N' || side === 'W' ? c <= edge + w.thick : c >= edge - w.thick;
-      if (!faces || !near) continue;
       const { a, b: e } = openingGeometry(w, o);
+      if (isFree(w)) {
+        // muro libre: se ve si la abertura mira hacia este lado y del lado de afuera no hay casa
+        const c = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1, nx = -(e[1] - a[1]) / c, ny = (e[0] - a[0]) / c;
+        const facing = nx * view.toViewer[0] + ny * view.toViewer[1];
+        const mx = (a[0] + e[0]) / 2 + view.toViewer[0] * (w.thick / 2 + 15), my = (a[1] + e[1]) / 2 + view.toViewer[1] * (w.thick / 2 + 15);
+        if (Math.abs(facing) < 0.35 || !outside(mx, my)) continue;
+      } else {
+        const faces = side === 'N' || side === 'S' ? isHoriz(w) : !isHoriz(w);
+        const c = side === 'N' || side === 'S' ? w.y1 : w.x1;
+        const near = side === 'N' || side === 'W' ? c <= edge + w.thick : c >= edge - w.thick;
+        if (!faces || !near) continue;
+      }
       const [u0, u1] = [u(view.right, a[0], a[1]), u(view.right, e[0], e[1])].sort((p, q) => p - q);
       const z0 = z + o.sill, z1 = z + o.sill + o.h;
       entities.push(rectPoly('ABERTURAS', u0, z0, u1, z1, { fillOnly: true, fillColor: o.type === 'window' ? GLASS_RGB : DOOR_RGB }));
@@ -171,13 +196,16 @@ export function buildElevation(house, analyses, side) {
   const roofU = roof ? roof.faces.flatMap((fc) => fc.pts.map((p) => u(view.right, p[0], p[1]))) : [];
   const lo = Math.min(uMin, ...roofU), hi = Math.max(uMax, ...roofU);
   levelMarks(house, lo, hi, entities);
-  groundLine(lo, hi, entities);
+  const hb = houseBounds(house);
+  const front = hb ? [hb.x + hb.w / 2 + view.toViewer[0] * (hb.w / 2), hb.y + hb.h / 2 + view.toViewer[1] * (hb.h / 2)] : [0, 0];
+  const [gLow, gHigh] = groundLine(lo, hi, entities, terrainProfile(house, view.right, front));
+  top = Math.max(top, gHigh);
   if (roof && top > house.levels.reduce((s, l) => s + l.height, 0) + 1) {
     const total = house.levels.reduce((s, l) => s + l.height, 0);
     entities.push(poly('NIVELES', [P(lo - 80, top), P(hi + 60, top)]), text('COTAS', hi + 70, -top, `+${fmtM(top).replace(' m', '')} cumbrera`, { size: 8, align: 'l' }),
       text('COTAS', lo - 98, -(total + top) / 2, `techo ${fmtM(top - total)}`, { size: 7, align: 'c', vertical: true }));
   }
-  const bounds = { minX: lo - 330, minY: -top - 110, maxX: hi + 320, maxY: 70 };
+  const bounds = { minX: lo - 330, minY: -top - 110, maxX: hi + 320, maxY: Math.max(70, 60 - gLow) };
   return { entities, bounds, lines: titleLines(house, `Fachada ${SIDE_NAME[side]}`, `Altura total ${fmtM(top)} sobre el nivel del piso terminado - vista desde el ${SIDE_NAME[side].toLowerCase()}`) };
 }
 
@@ -229,14 +257,16 @@ export function buildSection(house, analyses, cut) {
   if (!all.length) return { entities, bounds: { minX: -100, minY: -300, maxX: 300, maxY: 100 }, lines: titleLines(house, `Corte ${cut.label}-${cut.label}`, 'El corte no atraviesa ningun muro.') };
   const lo2 = Math.min(...all.map((r) => r.u0), ...roofU), hi2 = Math.max(...all.map((r) => r.u1), ...roofU);
   levelMarks(house, lo2, hi2, entities);
-  groundLine(lo2, hi2, entities);
+  const hb2 = houseBounds(house);
+  const [gLow2, gHigh2] = groundLine(lo2, hi2, entities, terrainProfile(house, right, ew ? [hb2 ? hb2.x + hb2.w / 2 : 0, cut.at] : [cut.at, hb2 ? hb2.y + hb2.h / 2 : 0]));
+  top = Math.max(top, gHigh2);
   // altura libre de cada nivel (piso terminado a cara inferior de la losa), cotas a la derecha
   house.levels.forEach((l, i) => {
     const z0 = elevationOf(house, i), z1 = z0 + l.height - SLAB, x = hi2 + 30;
     entities.push(poly('COTAS', [P(x, z0), P(x, z1)]), poly('COTAS', [P(x - 5, z0), P(x + 5, z0)]), poly('COTAS', [P(x - 5, z1), P(x + 5, z1)]),
       text('COTAS', x - 8, -(z0 + z1) / 2, `Libre ${fmtM(l.height - SLAB)}`, { size: 7, align: 'c', vertical: true }));
   });
-  const bounds = { minX: lo2 - 330, minY: -top - 110, maxX: hi2 + 320, maxY: 70 };
+  const bounds = { minX: lo2 - 330, minY: -top - 110, maxX: hi2 + 320, maxY: Math.max(70, 60 - gLow2) };
   const dir = ew ? 'norte' : 'oeste';
   entities.push(text('TEXTOS', (lo2 + hi2) / 2, -top - 60, `CORTE ${cut.label}-${cut.label}`, { size: 14, align: 'c' }));
   return { entities, bounds, lines: titleLines(house, `Corte ${cut.label}-${cut.label}`, `Plano de corte ${ew ? 'y' : 'x'} = ${fmtM(cut.at)} - se mira hacia el ${dir}`) };

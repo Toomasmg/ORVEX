@@ -104,3 +104,23 @@ test('terreno en pendiente: movimiento de suelo, avisos y presupuesto', () => {
   assert.equal(patchLot(h, { slope: { high: 'X', pct: 10 } }), true);
   assert.equal(h.lot.slope, null);
 });
+
+test('las fachadas y cortes dibujan el terreno inclinado', () => {
+  const h = house(1000, 600); createLot(h); setRoof(h, { type: 'gable' });
+  const an = [analyzeLevel(h.levels[0])];
+  const ground = (d) => d.entities.filter((e) => e.layer === 'SUELO')[0].pts;
+  const flat = ground(buildElevation(h, an, 'S'));
+  assert.equal(flat[0][1], flat[1][1], 'sin pendiente el suelo es horizontal');
+  patchLot(h, { slope: { high: 'E', pct: 10 } });
+  const s = ground(buildElevation(h, an, 'S'));
+  assert.ok(s[0][1] > s[1][1], 'mirando desde el sur el este queda a la derecha y más arriba (y menor en el dibujo)');
+  assert.ok(Math.abs((s[0][1] - s[1][1]) / (s[1][0] - s[0][0]) - 0.1) < 0.001, 'pendiente del 10 %');
+  const n = ground(buildElevation(h, an, 'N'));
+  assert.ok(n[0][1] < n[1][1], 'mirando desde el norte el este queda a la izquierda');
+  patchLot(h, { slope: { high: 'N', pct: 10 } });
+  const front = ground(buildElevation(h, an, 'S'));
+  assert.equal(front[0][1], front[1][1], 'pendiente de frente: el suelo se ve horizontal');
+  assert.ok(front[0][1] < 0 || front[0][1] > 0, 'y desplazado respecto del piso');
+  const sec = ground(buildSection(h, an, { id: 'c', axis: 'NS', at: 500, label: 'A' }));
+  assert.ok(sec[0][1] !== sec[1][1], 'un corte NS ve la pendiente N-S');
+});

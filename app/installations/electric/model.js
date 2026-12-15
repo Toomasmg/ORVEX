@@ -2,7 +2,8 @@
 // Se enchufa al modelo de la casa como una capa (`level.electric`); sin DOM, igual que el resto de los modelos.
 //
 //   electric = { points: [{ id, type, x, y, circuit }], circuits: [{ id, kind, name }] }
-import { registerLevelExtension, nextId, isHoriz } from '../../house/model.js';
+import { registerLevelExtension, nextId } from '../../house/model.js';
+import { nearestFace } from '../walls.js';
 
 export const KEY = 'electric';
 
@@ -31,20 +32,7 @@ const snap = (v) => Math.round(v / SNAP) * SNAP;
 
 // Si (x, y) está cerca de un muro, lo apoya sobre la cara del muro del lado donde se hizo clic.
 export function snapToWall(level, x, y, tol = WALL_FACE_TOL) {
-  let best = null;
-  for (const w of level.walls) {
-    const half = w.thick / 2;
-    const horiz = isHoriz(w);
-    const along = horiz ? x : y, across = horiz ? y : x;
-    const [a, b] = horiz ? [w.x1, w.x2] : [w.y1, w.y2];
-    const center = horiz ? w.y1 : w.x1;
-    const dist = Math.abs(across - center) - half;
-    if (along < a - half || along > b + half || dist > tol) continue;
-    if (!best || dist < best.dist) {
-      const face = center + (across < center ? -half : half);
-      best = { dist, x: horiz ? snap(along) : face, y: horiz ? face : snap(along) };
-    }
-  }
+  const best = nearestFace(level, x, y, tol, snap);
   return best ? { x: best.x, y: best.y } : { x: snap(x), y: snap(y) };
 }
 
