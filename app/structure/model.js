@@ -6,6 +6,7 @@
 //   house.structure = { foundation, slabCm, soil }               criterios generales
 import { registerHouseExtension, isHoriz, nextId } from '../house/model.js';
 import { defineNetwork } from '../installations/network.js';
+import './beams.js'; // vigas dibujadas a mano (elementos de la capa Estructura)
 
 export const FOUNDATIONS = { corrido: 'Cimiento corrido bajo los muros + zapatas bajo las columnas', platea: 'Platea de fundación (toda la planta)' };
 export const STRUCT_DEFAULT = { foundation: 'corrido', slabCm: 12, soil: 1.0 }; // soil = tensión admisible del suelo (kg/cm²)
@@ -37,8 +38,12 @@ export const STRUCTURE_NET = defineNetwork({
   key: 'structure', label: 'Estructura', title: 'Plano de estructura (esquema)', prefix: 'c', layerPrefix: 'EST',
   nets: {},
   types: Object.fromEntries(Object.entries(COLUMN_TYPES).map(([k, t]) => [k, { label: t.label, short: t.code, code: t.code, role: 'fixture', nets: [], size: [t.size, t.size], wall: false, color: '#475569' }])),
-  toolKeys: { c: 'col20', v: 'col25', x: 'col30' },
-  hints: { col20: 'Hacé clic donde va una columna de 20 × 20 (en una esquina o cruce de muros).', col25: 'Hacé clic donde va una columna de 25 × 25.', col30: 'Hacé clic donde va una columna de 30 × 30.' },
+  toolKeys: { c: 'col20', v: 'col25', x: 'col30', b: 'beam' },
+  hints: {
+    col20: 'Hacé clic donde va una columna de 20 × 20 (en una esquina o cruce de muros).', col25: 'Hacé clic donde va una columna de 25 × 25.', col30: 'Hacé clic donde va una columna de 30 × 30.',
+    beam: 'Viga: hacé clic donde empieza y donde termina (cerca de una columna se engancha a ella). El alto se sugiere por su luz y se cambia en el panel. Esc cancela.',
+  },
+  extraTools: [{ tool: 'beam', label: 'Viga', key: 'B', icon: '<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="15" width="8" height="10" fill="currentColor"/><rect x="29" y="15" width="8" height="10" fill="currentColor"/><path d="M11 17h18M11 23h18" stroke-dasharray="4 3"/></svg>' }],
   diameter: () => 0,
   legend: ['Referencias: C20/C25/C30 columna de hormigon armado de 20/25/30 cm - Vigas de encadenado de 20 x 20 sobre todos los muros.', 'Pre-dimensionado orientativo: el calculo y la armadura los firma un ingeniero matriculado.'],
   check: () => [],

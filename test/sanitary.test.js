@@ -113,7 +113,7 @@ test('el registro de instalaciones ofrece la misma interfaz en todas las capas',
   const h = house().h;
   for (const [key, layer] of Object.entries(INSTALLATIONS)) {
     for (const fn of ['points', 'add', 'move', 'remove', 'snap', 'overlay', 'icon']) assert.equal(typeof layer[fn], 'function', `${key}.${fn}`);
-    for (const tool of Object.values(layer.toolKeys)) assert.ok(layer.types[tool], `${key}: atajo a ${tool}`);
+    for (const tool of Object.values(layer.toolKeys)) assert.ok(layer.types[tool] || layer.extraTools.some((t) => t.tool === tool), `${key}: atajo a ${tool}`);
     for (const type of Object.keys(layer.types)) assert.ok(layer.hints[type], `${key}: falta la ayuda de ${type}`);
     const p = layer.add(h, h.levels[0], { type: Object.keys(layer.types)[0], x: 100, y: 100 });
     assert.ok(layer.points(h.levels[0]).some((q) => q.id === p.id));

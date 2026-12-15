@@ -2,7 +2,7 @@
 // Sin DOM: trabajan sobre un nivel y una lista de elementos { type, id }. Las instalaciones se manejan con el
 // adaptador de la capa (installations/registry.js): points, add, move, remove.
 import { wallRect } from './rooms.js';
-import { ELEMENTS, elementDefs, listOf } from './elements.js';
+import { ELEMENTS, elementDefs, listOf, defsOfLayer } from './elements.js';
 import {
   isHoriz, nextId, removeWall, rotateStair, openingGeometry, MIN_WALL, isFree, wallOf, spanOf, pruneOpenings,
 } from './model.js';
@@ -47,8 +47,8 @@ export function boundsOf(level, item, api) {
 
 // Todo lo que se puede elegir en la capa activa (`api` = adaptador de instalación, o null para el plano).
 export function allItems(level, api) {
-  if (api) return api.points(level).map((p) => ({ type: 'point', id: p.id }));
-  const extra = elementDefs().flatMap((def) => listOf(level, def).map((x) => ({ type: def.type, id: x.id })));
+  const extra = defsOfLayer(api ? api.key : 'arq').flatMap((def) => listOf(level, def).map((x) => ({ type: def.type, id: x.id })));
+  if (api) return [...api.points(level).map((p) => ({ type: 'point', id: p.id })), ...extra];
   return [
     ...extra,
     ...level.walls.map((x) => ({ type: 'wall', id: x.id })),

@@ -25,6 +25,7 @@ import { ELEMENTS, listOf } from '../elements.js';
 import { FURNITURE } from '../../furniture/catalog.js';
 import { dimLength, KEY as DIMS } from '../../dims/model.js';
 import { patchFreeWall } from '../../freewalls/model.js';
+import { BEAM_SIZES, SPAN_RATIO, beamLength, setBeamSize } from '../../structure/beams.js';
 import { lengthOf, radiusOf, maxSag } from '../../freewalls/geometry.js';
 import { finishOf, setFinish } from '../../finishes/model.js';
 
@@ -68,7 +69,7 @@ function positionRow() {
   return el('div', { className: 'pair' }, field(sel.type === 'wall' || sel.type === 'dim' ? 'Desde X (m)' : 'Posición X (m)', inputX), field(sel.type === 'wall' || sel.type === 'dim' ? 'Desde Y (m)' : 'Posición Y (m)', inputY));
 }
 
-const PLURAL = { fwall: 'muros libres', wall: 'muros', opening: 'puertas y ventanas', label: 'nombres', stair: 'escaleras', point: 'puntos', furn: 'muebles', dim: 'cotas' };
+const PLURAL = { beam: 'vigas', fwall: 'muros libres', wall: 'muros', opening: 'puertas y ventanas', label: 'nombres', stair: 'escaleras', point: 'puntos', furn: 'muebles', dim: 'cotas' };
 
 // Resumen cuando hay varios elementos elegidos: qué son y qué se puede hacer con todos juntos.
 function drawMultiple(box) {
@@ -113,6 +114,17 @@ function drawSelection() {
       nodes.push(el('div', { className: 'pair' }, m('x1', 'Desde X (m)'), m('y1', 'Desde Y (m)')), el('div', { className: 'pair' }, m('x2', 'Hasta X (m)'), m('y2', 'Hasta Y (m)')),
         el('div', { className: 'pair' }, field('Espesor (m)', thick), field('Curvatura (m)', sag)),
         el('p', { className: 'help', text: 'La curvatura es cuánto se abomba el muro respecto de la línea recta (0 = recto). El signo elige el lado.' }));
+      nodes.push(el('div', { className: 'h-row' }, small('Girar (R)', rotateSelected), small('Duplicar', duplicateSelected), small('Eliminar', removeSelected)));
+    } else if (one().type === 'beam') {
+      const len = beamLength(element), need = Math.ceil(len / SPAN_RATIO);
+      const size = selectInput(Object.entries(BEAM_SIZES).map(([k, s]) => [k, s.label]), element.size);
+      size.addEventListener('change', () => edit((h, l) => setBeamSize(l, element.id, size.value)));
+      const short = BEAM_SIZES[element.size].h < need;
+      nodes.push(el('h3', { text: 'Viga' }),
+        el('p', { className: 'help', text: `Luz ${fmtM(Math.round(len))}. Con el criterio luz / ${SPAN_RATIO} conviene un alto de ${need} cm o más.` }),
+        field('Sección (ancho × alto)', size),
+        ...(short ? [el('p', { className: 'help warn', text: 'Esta sección queda baja para esa luz: subí el alto o agregá una columna intermedia.' })] : []),
+        el('p', { className: 'help', text: 'Pre-dimensionado orientativo: la sección y la armadura las calcula y firma un ingeniero/a.' }));
       nodes.push(el('div', { className: 'h-row' }, small('Girar (R)', rotateSelected), small('Duplicar', duplicateSelected), small('Eliminar', removeSelected)));
     } else {
       nodes.push(el('h3', { text: 'Cota' }), el('p', { className: 'help', text: `Mide ${fmtM(dimLength(element))} en línea recta.` }));

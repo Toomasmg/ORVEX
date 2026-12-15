@@ -20,7 +20,8 @@ const snap = (v) => Math.round(v / SNAP) * SNAP;
  * @property {string} prefix  prefijo de los ids de punto
  * @property {Record<string, {label: string, color: string, layer: string, dash?: string, width?: number}>} nets
  * @property {Record<string, {label: string, short: string, code: string, role: 'source'|'fixture'|'sink', nets: string[], size: [number, number], wall: boolean, single?: boolean, color?: string}>} types
- * @property {Record<string, string>} toolKeys  tecla → tipo
+ * @property {Record<string, string>} toolKeys  tecla → tipo (o herramienta extra)
+ * @property {{tool: string, label: string, key: string, icon: string}[]} [extraTools]  herramientas que no ponen puntos (p. ej. vigas)
  * @property {Record<string, string>} hints
  * @property {(net: string, seg: any, feeds: boolean) => number} diameter  diámetro (mm) de un tramo
  * @property {(house: any, analyses: any[]) => {severity: string, text: string, source: string}[]} check
@@ -185,7 +186,7 @@ export function defineNetwork(cfg) {
   }
 
   return {
-    key, label: cfg.label, title: cfg.title, types, nets, toolKeys: cfg.toolKeys, hints: cfg.hints,
+    key, label: cfg.label, title: cfg.title, types, nets, toolKeys: cfg.toolKeys, hints: cfg.hints, extraTools: cfg.extraTools ?? [],
     legend: cfg.legend.map(ascii), layerPrefix: cfg.layerPrefix, summaryHelp: cfg.summaryHelp ?? '',
     points: (level) => level[key].points, add: addPoint, move: movePoint, remove: removePoint,
     snap: (level, type, x, y) => snapPosition(level, type, x, y),

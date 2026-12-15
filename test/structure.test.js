@@ -100,3 +100,41 @@ test('se exporta (PDF y DXF), entra a la lista de hojas y al presupuesto, y se g
   assert.deepEqual(back.structure, { foundation: 'platea', slabCm: 15, soil: 1.5 });
   assert.deepEqual(sanitizeStructure({ foundation: 'x', slabCm: 999, soil: -1 }), { foundation: 'corrido', slabCm: 12, soil: 1 });
 });
+
+test('vigas dibujadas a mano: alto sugerido por la luz, cómputo, aviso y plano', async () => {
+  const { addBeam, setBeamSize, snapToColumn, suggestedSize, beamLength } = await import('../app/structure/beams.js');
+  const { computeStructure } = await import('../app/structure/compute.js');
+  const { LAYERS } = await import('../app/installations/registry.js');
+  const { allItems, moveItems, deleteItems } = await import('../app/house/edit.js');
+  const { INSTALLATIONS } = await import('../app/installations/registry.js');
+  const { newHouse, addWall, houseToFileText, houseFromFileText } = await import('../app/house/model.js');
+  const { analyzeLevel } = await import('../app/house/rooms.js');
+  const h = newHouse(); const l = h.levels[0];
+  addWall(h, l, { x1: 0, y1: 0, x2: 600, y2: 0, thick: 20 });
+  LAYERS.structure.add(h, l, { type: 'col20', x: 0, y: 0 });
+  LAYERS.structure.add(h, l, { type: 'col20', x: 600, y: 0 });
+  assert.equal(suggestedSize(300), 'v2030');
+  assert.equal(suggestedSize(600), 'v2050'); // 600 / 12 = 50
+  const a = snapToColumn(l, 12, 9), b = snapToColumn(l, 590, -5);
+  assert.ok(a.column && b.column);
+  const v = addBeam(h, l, { x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+  assert.equal(v.size, 'v2050');
+  assert.equal(beamLength(v), 600);
+  const before = computeStructure(h).m3.beams;
+  assert.ok(computeStructure(h).lines.some((s) => s.includes('Vigas dibujadas: 1')));
+  setBeamSize(l, v.id, 'v2030');
+  assert.ok(computeStructure(h).m3.beams < before, 'una viga más chica lleva menos hormigón');
+  const warns = LAYERS.structure.check(h, [analyzeLevel(l)]).map((x) => x.text).join(' | ');
+  assert.match(warns, /pide 50 cm/);
+  const ents = LAYERS.structure.entities(l);
+  assert.ok(ents.some((e) => e.kind === 'text' && /V1 20x30/.test(e.text)));
+  // se elige y se edita solo en la capa Estructura
+  assert.ok(allItems(l, INSTALLATIONS.structure).some((i) => i.type === 'beam'));
+  assert.ok(!allItems(l, null).some((i) => i.type === 'beam'), 'en el plano no se elige');
+  moveItems(l, [{ type: 'beam', id: v.id }], 0, 100);
+  assert.equal(v.y1, 100);
+  const back = houseFromFileText(houseToFileText(h));
+  assert.equal(back.levels[0].beams.length, 1);
+  deleteItems(l, [{ type: 'beam', id: v.id }]);
+  assert.equal(l.beams.length, 0);
+});

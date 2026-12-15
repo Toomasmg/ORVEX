@@ -3,6 +3,8 @@ import { isHoriz } from '../house/model.js';
 import { ascii } from '../export/drawing.js';
 import { STRUCTURE_NET, COLUMN_TYPES, BEAM, MAX_SPAN, STRUCT_DEFAULT, applySuggestedColumns } from './model.js';
 import { computeStructure } from './compute.js';
+import { BEAM_SIZES, SPAN_RATIO, beamLength } from './beams.js';
+import { centerline } from '../freewalls/geometry.js';
 
 const MAX_GAP_NO_COLUMN = 500; // cm de muro sin columna a partir de los cuales se avisa
 const near = (a, b, tol = 10) => Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol;
@@ -33,6 +35,12 @@ function check(house, analyses) {
       for (let k = 0; k < stops.length - 1; k++) worst = Math.max(worst, stops[k + 1] - stops[k]);
       if (worst > MAX_GAP_NO_COLUMN) { warn(`Un muro${where} tiene ${(worst / 100).toFixed(1).replace('.', ',')} m sin columna: el encadenado necesita apoyos cada ${MAX_SPAN / 100} m o menos (o una viga más alta).`); break; }
     }
+    for (const v of level.beams ?? []) {
+      const need = Math.ceil(beamLength(v) / SPAN_RATIO);
+      if (BEAM_SIZES[v.size].h < need) { warn(`Una viga${where} de ${(beamLength(v) / 100).toFixed(1).replace('.', ',')} m de luz tiene ${BEAM_SIZES[v.size].h} cm de alto: el criterio (luz/${SPAN_RATIO}) pide ${need} cm o una columna intermedia.`); }
+      const onColumn = (x, y) => cols.some((c) => near(c, { x, y }, 15));
+      if (!onColumn(v.x1, v.y1) || !onColumn(v.x2, v.y2)) info(`Una viga${where} no apoya en columnas en sus dos extremos: revisá que descargue sobre una columna o un muro portante.`);
+    }
     const slabbed = !(i === house.levels.length - 1 && house.roof && house.roof.type !== 'flat');
     if (slabbed) {
       for (const r of analyses[i].rooms) {
@@ -52,6 +60,13 @@ function entities(level) {
   for (const w of level.walls) {
     out.push({ kind: 'poly', layer: 'EST_VIGAS', pts: [[w.x1, w.y1], [w.x2, w.y2]], closed: false });
   }
+  for (const w of level.freewalls ?? []) out.push({ kind: 'poly', layer: 'EST_VIGAS', pts: centerline(w).map((p) => [p.x, p.y]), closed: false });
+  (level.beams ?? []).forEach((v, k) => {
+    const s = BEAM_SIZES[v.size], len = beamLength(v) || 1;
+    const nx = (-(v.y2 - v.y1) / len) * (s.b / 2), ny = ((v.x2 - v.x1) / len) * (s.b / 2);
+    out.push({ kind: 'poly', layer: 'EST_VIGAS', pts: [[v.x1 + nx, v.y1 + ny], [v.x2 + nx, v.y2 + ny], [v.x2 - nx, v.y2 - ny], [v.x1 - nx, v.y1 - ny]], closed: true, dash: true },
+      { kind: 'text', layer: 'EST_VIGAS', x: (v.x1 + v.x2) / 2 - ny * 2, y: (v.y1 + v.y2) / 2 + nx * 2, text: `V${k + 1} ${s.b}x${s.h}`, size: 6, align: 'c' });
+  });
   for (const c of level.structure.points) {
     const s = COLUMN_TYPES[c.type].size / 2;
     out.push({ kind: 'poly', layer: 'EST_COLUMNAS', pts: [[c.x - s, c.y - s], [c.x + s, c.y - s], [c.x + s, c.y + s], [c.x - s, c.y + s]], closed: true, fill: true, fillColor: [0.2, 0.2, 0.25] },

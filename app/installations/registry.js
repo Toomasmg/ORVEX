@@ -66,5 +66,5 @@ export const INSTALLATIONS = {
 };
 
 for (const n of Object.values(LAYERS)) {
-  INSTALLATIONS[n.key] = { key: n.key, label: n.label, types: n.types, toolKeys: n.toolKeys, hints: n.hints, points: n.points, add: n.add, move: n.move, remove: n.remove, snap: n.snap, overlay: n.overlay, icon: n.icon };
+  INSTALLATIONS[n.key] = { key: n.key, label: n.label, types: n.types, toolKeys: n.toolKeys, hints: n.hints, points: n.points, add: n.add, move: n.move, remove: n.remove, snap: n.snap, overlay: n.overlay, icon: n.icon, extraTools: n.extraTools ?? [] };
 }

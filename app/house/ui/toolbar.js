@@ -32,7 +32,7 @@ function toolsOf(layer) {
   return [...COMMON, ...Object.entries(api.types).map(([type, def]) => ({
     tool: type, label: def.short ?? def.label,
     key: keyOf[type] ?? '', icon: api.icon(type),
-  }))];
+  })), ...(api.extraTools ?? [])];
 }
 
 function drawTools() {

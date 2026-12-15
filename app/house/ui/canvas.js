@@ -9,6 +9,7 @@ import { ELEMENTS } from '../elements.js';
 import { addFurniture } from '../../furniture/model.js';
 import { addDim, DEFAULT_OFF, MIN_DIM } from '../../dims/model.js';
 import { addFreeWall, MIN_LENGTH } from '../../freewalls/model.js';
+import { addBeam, snapToColumn, suggestedSize, MIN_LENGTH as MIN_BEAM } from '../../structure/beams.js';
 import { project } from '../../freewalls/geometry.js';
 import { underlaySvg, patchUnderlay, KEY as UNDERLAY } from '../../underlay/model.js';
 import { getAsset } from '../../underlay/assets.js';
@@ -43,6 +44,7 @@ let ghostStair = null;
 let ghostPoint = null;
 let ghostElement = null; // mueble de vista previa
 let dimDraft = null; // cota que se está midiendo (dos clics)
+let beamDraft = null; // viga que se está dibujando (dos clics)
 let freeDraft = null; // muro libre que se está trazando: { x1, y1, x2, y2, sag, stage, curved }
 let cursor = null;
 let drag = null; // movimiento o estiramiento en curso
@@ -125,8 +127,9 @@ export function draw() {
     underlay: underlaySvg(level()[UNDERLAY], level()[UNDERLAY] && getAsset(level()[UNDERLAY].assetId), px),
     lot: hs.house.lot ?? null, lotDist: siteDistances(hs.house), floors: floorColors(level(), hs.analysis),
     ui: {
-      sel: active ? [] : hs.sel, draft, ghostOpening: ghost, ghostStair,
-      ghostElement: dimDraft ? { type: 'dim', item: { id: 'g', ...dimDraft } } : freeDraft ? { type: 'fwall', item: { id: 'g', thick: hs.thick, ...freeDraft } } : ghostElement,
+      sel: active ? hs.sel.filter((s) => ELEMENTS[s.type]?.layer === hs.layer) : hs.sel, draft,
+      layers: hs.visible, activeLayer: hs.layer, ghostOpening: ghost, ghostStair,
+      ghostElement: beamDraft ? { type: 'beam', item: { id: 'g', size: suggestedSize(Math.hypot(beamDraft.x2 - beamDraft.x1, beamDraft.y2 - beamDraft.y1)), ...beamDraft } } : dimDraft ? { type: 'dim', item: { id: 'g', ...dimDraft } } : freeDraft ? { type: 'fwall', item: { id: 'g', thick: hs.thick, ...freeDraft } } : ghostElement,
       cursor: ['wall', 'door', 'window', 'dim'].includes(hs.tool) ? cursor : null,
       overlay: overlay + cutsSvg + calibSvg(px),
       selBox: box && { x: box.x - 6, y: box.y - 6, w: box.w + 12, h: box.h + 12 },
@@ -185,12 +188,12 @@ const setHint = (msg) => { $('#h-hint').textContent = msg ?? HINTS[hs.tool] ?? i
 // Elemento del plano (de la capa que se está editando) que está bajo el puntero.
 function hitTest(target) {
   if (hs.locked[hs.layer]) return null;
+  const generic = target.closest?.('[data-k]');
+  if (generic && (ELEMENTS[generic.dataset.k]?.layer ?? 'arq') === hs.layer) return { type: generic.dataset.k, id: generic.dataset.i };
   if (inst()) {
     const el = target.closest?.('[data-e]');
     return el ? { type: 'point', id: el.dataset.e } : null;
   }
-  const generic = target.closest?.('[data-k]');
-  if (generic && ELEMENTS[generic.dataset.k]) return { type: generic.dataset.k, id: generic.dataset.i };
   for (const [attr, type] of [['o', 'opening'], ['t', 'label'], ['s', 'stair'], ['w', 'wall']]) {
     const el = target.closest?.(`[data-${attr}]`);
     if (el) return { type, id: el.dataset[attr] };
@@ -316,6 +319,18 @@ function clickFree(s, curved) {
   if (id) { setTool('select'); select({ type: 'fwall', id }); }
 }
 
+// Viga: dos clics; cada extremo se engancha a la columna más cercana.
+function clickBeam(s) {
+  const p = snapToColumn(level(), s.x, s.y);
+  if (!beamDraft) { beamDraft = { x1: p.x, y1: p.y, x2: p.x, y2: p.y }; return; }
+  if (Math.hypot(p.x - beamDraft.x1, p.y - beamDraft.y1) < MIN_BEAM) return;
+  const d = { ...beamDraft, x2: p.x, y2: p.y };
+  let id = null;
+  edit((house, lvl) => { id = addBeam(house, lvl, d)?.id; return !!id; });
+  beamDraft = null;
+  if (id) { select({ type: 'beam', id }); say('Viga dibujada. Su alto sale de la luz; lo podés cambiar en el panel.'); }
+}
+
 function clickDim(s) {
   if (!dimDraft) { dimDraft = { x1: s.x, y1: s.y, x2: s.x, y2: s.y, off: DEFAULT_OFF }; return; }
   if (Math.hypot(s.x - dimDraft.x1, s.y - dimDraft.y1) < MIN_DIM) return;
@@ -412,6 +427,7 @@ function onDown(e) {
   else if (hs.tool === 'stair') clickStair(s);
   else if (hs.tool === 'furn') clickFurniture(snap(p, e));
   else if (hs.tool === 'dim') clickDim(s);
+  else if (hs.tool === 'beam') clickBeam(s);
   else if (hs.tool === 'fwall' || hs.tool === 'arc') clickFree(s, hs.tool === 'arc');
   else if (hs.tool === 'calco') startUnderlayMove(e, s);
   else if (hs.tool === 'calib') clickCalib(s);
@@ -453,6 +469,7 @@ function onMove(e) {
   }
   ghost = null; ghostStair = null; ghostPoint = null; ghostElement = null;
   if (dimDraft) { dimDraft.x2 = s.x; dimDraft.y2 = s.y; }
+  if (beamDraft) { const q = snapToColumn(level(), s.x, s.y); beamDraft.x2 = q.x; beamDraft.y2 = q.y; }
   if (freeDraft?.stage === 1) { freeDraft.x2 = s.x; freeDraft.y2 = s.y; }
   else if (freeDraft?.stage === 2) {
     const c = Math.hypot(freeDraft.x2 - freeDraft.x1, freeDraft.y2 - freeDraft.y1) || 1;
@@ -486,7 +503,7 @@ function onWheel(e) {
 function onContext(e) {
   e.preventDefault();
   if (draft) { endChain(); return; }
-  if (dimDraft || freeDraft) { dimDraft = null; freeDraft = null; draw(); return; }
+  if (dimDraft || freeDraft || beamDraft) { dimDraft = null; freeDraft = null; beamDraft = null; draw(); return; }
   const hit = hitTest(e.target);
   if (hit && !includes(hs.sel, hit)) select(hit);
   showContextMenu(e.clientX, e.clientY, {
@@ -521,7 +538,7 @@ function onKey(e) {
   else if (mod && k === 'c') { e.preventDefault(); copySelected(); }
   else if (mod && k === 'v') { e.preventDefault(); pasteClipboard(); }
   else if (mod && k === 'd') { e.preventDefault(); duplicateSelected(); }
-  else if (e.key === 'Escape') { hideContextMenu(); if (dimDraft || freeDraft) { dimDraft = null; freeDraft = null; draw(); } else if (draft) endChain(); else select(null); }
+  else if (e.key === 'Escape') { hideContextMenu(); if (dimDraft || freeDraft || beamDraft) { dimDraft = null; freeDraft = null; beamDraft = null; draw(); } else if (draft) endChain(); else select(null); }
   else if (e.key === 'Delete' || e.key === 'Backspace') removeSelected();
   else if (ARROWS[e.key] && hs.sel.length) {
     e.preventDefault();
@@ -554,8 +571,8 @@ export function initCanvas() {
   on('house:changed', draw);
   on('house:selection', draw);
   on('house:view', draw);
-  on('house:tool', () => { draft = null; dimDraft = null; freeDraft = null; ghost = null; ghostStair = null; ghostPoint = null; ghostElement = null; setHint(); draw(); });
-  on('house:layer', () => { draft = null; dimDraft = null; freeDraft = null; ghostElement = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
+  on('house:tool', () => { draft = null; dimDraft = null; beamDraft = null; freeDraft = null; ghost = null; ghostStair = null; ghostPoint = null; ghostElement = null; setHint(); draw(); });
+  on('house:layer', () => { draft = null; dimDraft = null; beamDraft = null; freeDraft = null; ghostElement = null; ghost = null; ghostStair = null; ghostPoint = null; setHint(); draw(); });
   on('house:level', () => fitView());
   setHint();
 }

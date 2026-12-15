@@ -11,6 +11,7 @@
  * @property {(o: any, dx: number, dy: number) => void} translate  lo mueve
  * @property {(o: any) => void} [rotate]  lo gira 90° (si se puede)
  * @property {(o: any, ctx: { px: number, selected: boolean }) => string} svg  su dibujo en el editor
+ * @property {string} [layer]  capa a la que pertenece (se ve con esa capa y se edita solo en ella); sin capa = el plano
  */
 
 /** @type {Record<string, ElementDef>} */
@@ -21,3 +22,6 @@ export function registerElement(def) { ELEMENTS[def.type] = def; }
 
 export const elementDefs = () => Object.values(ELEMENTS);
 export const listOf = (level, def) => level[def.key] ?? [];
+
+/** Tipos de elemento que se editan en la capa `layer` ('arq' = el plano). */
+export const defsOfLayer = (layer) => elementDefs().filter((d) => (d.layer ?? 'arq') === layer);
