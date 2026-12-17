@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src-tauri/app-icon.svg" width="96" alt="Logo de ORVEX">
+  <img src="docs/assets/logo-animado.svg" width="120" alt="Logo de ORVEX">
 </p>
 
 <h1 align="center">ORVEX</h1>
