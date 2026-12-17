@@ -1,20 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="ORVEX">
   <style>
-    .piece { opacity: 0; transform-box: fill-box; transform-origin: center; animation: build .7s cubic-bezier(.2,.8,.2,1) forwards; }
-    .p1 { animation-delay: .10s } .p2 { animation-delay: .22s } .p3 { animation-delay: .34s }
-    .p4 { animation-delay: .46s } .p5 { animation-delay: .58s }
-    .cube { opacity: 0; transform-box: fill-box; transform-origin: center;
-            animation: drop .8s cubic-bezier(.3,1.4,.5,1) .85s forwards, float 4s ease-in-out 1.8s infinite; }
-    .halo { animation: pulse 4s ease-in-out infinite; transform-origin: 62% 58%; }
-    .sheen { animation: sweep 6s ease-in-out 1.6s infinite both; }
-    @keyframes build { from { opacity: 0; transform: translate(-40px, 30px) scale(.92); } to { opacity: 1; transform: none; } }
-    @keyframes drop  { from { opacity: 0; transform: translateY(-120px); } to { opacity: 1; transform: none; } }
-    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
-    @keyframes pulse { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
-    @keyframes sweep { 0% { transform: translateX(-1100px); } 35%, 100% { transform: translateX(1100px); } }
-    @media (prefers-reduced-motion: reduce) {
-      .piece, .cube { animation: none; opacity: 1; } .halo, .sheen { animation: none; } .sheen { display: none; }
+    /* Ciclo de 5 s que se repite: las piezas se arman, el cubo cae y rebota, flota, pasa un brillo y todo se desarma.
+       Es la fuente del PNG animado (docs/assets/logo-animado.png); no depende de la configuración de movimiento del sistema. */
+    .piece { transform-box: fill-box; transform-origin: center; animation: build 5s cubic-bezier(.2,.8,.2,1) infinite both; }
+    .p1 { animation-delay: 0s } .p2 { animation-delay: .08s } .p3 { animation-delay: .16s }
+    .p4 { animation-delay: .24s } .p5 { animation-delay: .32s }
+    .cube { transform-box: fill-box; transform-origin: center; animation: drop 5s linear .2s infinite both; }
+    .sheen { animation: sweep 5s ease-in-out infinite both; }
+    @keyframes build {
+      0% { opacity: 0; transform: translate(-70px, 50px) scale(.8); }
+      14%, 86% { opacity: 1; transform: none; }
+      100% { opacity: 0; transform: translate(70px, -50px) scale(.85); }
     }
+    @keyframes drop {
+      0%, 18% { opacity: 0; transform: translateY(-300px); animation-timing-function: cubic-bezier(.5,0,1,.6); }
+      30% { opacity: 1; transform: translateY(0); animation-timing-function: ease-out; }
+      35% { transform: translateY(-45px); animation-timing-function: ease-in; }
+      40% { transform: translateY(0); animation-timing-function: ease-in-out; }
+      55% { transform: translateY(-22px); }
+      70% { transform: translateY(0); }
+      82% { opacity: 1; transform: translateY(-14px); }
+      94%, 100% { opacity: 0; transform: translateY(-160px); }
+    }
+    @keyframes sweep { 0%, 42% { transform: translateX(-1100px); } 68%, 100% { transform: translateX(1100px); } }
   </style>
 
   <defs>

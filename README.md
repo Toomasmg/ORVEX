@@ -1,26 +1,35 @@
+<p align="right"><b>🇦🇷 Español</b> · <a href="README.en.md">🇬🇧 English</a></p>
+
 <p align="center">
-  <img src="docs/assets/logo-animado.svg" width="120" alt="Logo de ORVEX">
+  <img src="docs/assets/logo-animado.png" width="140" alt="Logo de ORVEX animado">
 </p>
 
 <h1 align="center">ORVEX</h1>
 
-<h3 align="center">Diseñá tu casa sin saber de arquitectura.<br>Plano acotado, muebles, 3D y documentación, todo desde tu PC.</h3>
+<h3 align="center">Diseñá tu casa sin saber de arquitectura.<br>De la idea al plano acotado, el 3D y la documentación, todo en tu PC.</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-7c3aed?style=for-the-badge&labelColor=0d0d12" alt="Windows 10 y 11">
   <img src="https://img.shields.io/badge/versión-0.1.0-b084ff?style=for-the-badge&labelColor=0d0d12" alt="Versión 0.1.0">
-  <img src="https://img.shields.io/badge/sin%20internet-funciona-3fb950?style=for-the-badge&labelColor=0d0d12" alt="Funciona sin internet">
-  <img src="https://img.shields.io/badge/Tauri-2-c9cbd1?style=for-the-badge&labelColor=0d0d12" alt="Tauri 2">
+  <img src="https://img.shields.io/badge/sin%20internet-✓-3fb950?style=for-the-badge&labelColor=0d0d12" alt="Funciona sin internet">
+  <img src="https://img.shields.io/badge/hecho%20con-Tauri%202-c9cbd1?style=for-the-badge&labelColor=0d0d12" alt="Hecho con Tauri 2">
 </p>
 
 <p align="center">
   <a href="#rapido">⚡ En 30 segundos</a> ·
-  <a href="#problema">🎯 Qué resuelve</a> ·
+  <a href="#por-que">🎯 Por qué ORVEX</a> ·
   <a href="#hace">🧰 Qué hace</a> ·
+  <a href="#flujo">🧭 Cómo se usa</a> ·
   <a href="#pantallas">🖼️ Pantallas</a> ·
   <a href="#instalar">💾 Instalar</a> ·
   <a href="#desarrollo">🛠️ Desarrollo</a> ·
   <a href="#contribuir">🤝 Contribuir</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/plano.png" width="260" alt="Plano de una casa amoblada">
+  <img src="docs/screenshots/vista3d.png" width="260" alt="La casa en 3D">
+  <img src="docs/screenshots/ambiente.png" width="260" alt="Propuestas para un living">
 </p>
 
 <a id="rapido"></a>
@@ -28,35 +37,49 @@
 ## ⚡ En 30 segundos
 
 1. **Instalá ORVEX** desde [Releases](https://github.com/Toomasmg/ORVEX/releases/latest) y abrilo.
-2. **Tocá «Asistente»** y elegí cuántos dormitorios, baños y plantas querés: ORVEX te arma una casa de ejemplo sobre tu terreno.
-3. **Amoblá cada ambiente** con «Amoblar con propuestas», mirala en 3D y exportá las láminas en PDF.
+2. **Tocá «Asistente»** y elegí dormitorios, baños, plantas y terreno: ORVEX dibuja una casa de ejemplo que después editás como quieras.
+3. **Amoblá, revisá y exportá:** «Amoblar con propuestas» en cada ambiente, mirala en 3D y sacá las láminas en PDF.
 
 > [!IMPORTANT]
-> Lo que genera ORVEX es **orientativo**. No sirve para obra ni para trámites: los planos definitivos los firma un profesional matriculado.
+> Todo lo que genera ORVEX es **orientativo**. No sirve para obra ni para trámites: los planos definitivos los firma un profesional matriculado.
 
-<a id="problema"></a>
+<a id="por-que"></a>
 
-## 🎯 Qué problema resuelve
+## 🎯 Por qué ORVEX
 
-Antes de hablar con un arquitecto, la mayoría de la gente no tiene con qué pensar su casa: dibuja en un papel sin escala, no sabe si la cama entra al lado del placard ni cuánto material lleva una pared. Los programas profesionales de CAD sirven para eso, pero piden meses de práctica.
+Antes de hablar con un arquitecto, la mayoría de la gente piensa su casa en un papel sin escala. No sabe si la cama entra al lado del placard, cuántos tomas lleva un dormitorio o cuántos ladrillos suma una pared. Los programas de CAD resuelven todo eso, pero piden meses de práctica.
 
-**ORVEX** está pensado para quien no sabe de arquitectura. Vos le decís qué necesitás, la app propone y vos ajustás. Mientras tanto ORVEX revisa medidas, circulación e instalaciones y te avisa en lenguaje simple cuando algo no cierra.
+**ORVEX va al revés:** vos le contás qué necesitás, la app propone y vos ajustás. Mientras dibujás, revisa medidas, circulación, instalaciones y estructura, y te avisa en lenguaje simple cuando algo no cierra.
+
+| Para quién | Qué se lleva |
+|---|---|
+| 🏡 **Quien va a construir** | Un anteproyecto claro para llevarle al profesional, con plano, 3D y cómputo. |
+| 🛋️ **Quien remodela o amuebla** | Distribuciones que respetan circulación y medidas reales, listas para comprar. |
+| 📐 **Quien asesora clientes** | Propuestas rápidas para mostrar en la primera reunión, en PDF o DXF. |
 
 <a id="hace"></a>
 
 ## 🧰 Qué hace
 
-| | |
-|---|---|
-| 🏠 **Casa completa** | Muros rectos, en diagonal y curvos, puertas, ventanas, escaleras, cotas y varios niveles. |
-| 🪄 **Asistente** | Arma casas de 1 o 2 plantas a partir de la cantidad de dormitorios y baños y de las medidas del terreno. |
-| 🛋️ **Ambientes** | Propone 3 distribuciones de muebles por ambiente, en 7 tipos de ambiente, y las lleva al plano de la casa. |
-| ⚡ **Instalaciones** | Electricidad, sanitaria, gas, pluvial y calefacción, con una revisión automática que avisa lo que falta. |
-| 🧱 **Estructura** | Columnas sugeridas, vigas, losa y fundación, con un pre-dimensionado orientativo. |
-| 🌄 **Terreno y techo** | Retiros, pendiente del lote y techo. El terreno inclinado aparece en las fachadas y los cortes. |
-| 🧊 **Vista 3D** | Sombras según la hora del día, corte de muros y recorrido en primera persona. |
-| 📄 **Documentos** | Plantas, fachadas, cortes y planillas, en PDF con carátula o en DXF para CAD. |
-| 💰 **Presupuesto** | Cómputo de materiales por rubro; vos cargás los precios. |
+| Diseñar | Revisar | Entregar |
+|---|---|---|
+| 🏠 Muros rectos, en diagonal y curvos, aberturas, escaleras y varios niveles. | ⚡ Electricidad, sanitaria, gas, pluvial y calefacción con revisión automática. | 📄 Plantas, fachadas, cortes y planillas en PDF con carátula. |
+| 🪄 Asistente de casas de 1 o 2 plantas según el programa y el terreno. | 🧱 Columnas sugeridas, vigas, losa y fundación con pre-dimensionado. | 📏 DXF para CAD y planilla de aberturas en CSV. |
+| 🛋️ 3 propuestas de muebles por ambiente, en 7 tipos de ambiente. | 🌄 Retiros, pendiente del lote y techo, también en fachadas y cortes. | 💰 Cómputo de materiales por rubro, para cargarle precios. |
+| 🔁 Lo diseñado en un ambiente se lleva al plano de la casa. | 🧊 3D con sombras según la hora y recorrido en primera persona. | 💾 Proyectos guardados en tu PC, sin cuentas ni nube. |
+
+<a id="flujo"></a>
+
+## 🧭 Cómo se usa
+
+```mermaid
+flowchart LR
+  A[🪄 Asistente<br>o plano en blanco] --> B[🏠 Plano<br>muros y aberturas]
+  B --> C[🛋️ Amoblar<br>propuestas por ambiente]
+  C --> D[⚡🧱 Instalaciones<br>y estructura]
+  D --> E[🧊 Vista 3D]
+  E --> F[📄 PDF, DXF<br>y presupuesto]
+```
 
 <a id="pantallas"></a>
 
@@ -111,6 +134,16 @@ Cómputo por rubro (mampostería, revoques, aberturas…) listo para cargarle pr
 3. Abrí **ORVEX** desde el menú Inicio. Para actualizar, andá a **Licencia → Buscar actualizaciones**.
 
 Sin clave de licencia la app funciona completa, pero los PDF salen con la marca «VERSION DE PRUEBA».
+
+<details>
+<summary><b>Límites de esta versión</b></summary>
+
+- Los resultados son orientativos: no reemplazan cálculo estructural, normas locales ni la firma de un profesional.
+- «Amoblar con propuestas» trabaja con ambientes rectangulares de 1,50 a 12 m de lado.
+- En la planta alta de una casa de dos plantas la escalera no se dibuja; se ve en la planta baja.
+- Solo Windows 10 y 11 de 64 bits.
+
+</details>
 
 <a id="desarrollo"></a>
 
@@ -221,7 +254,7 @@ ORVEX/
 ├── src-tauri/            Proyecto Tauri: ventana, permisos, íconos e instalador
 ├── test/                 Tests de los motores
 ├── tools/                Prueba e2e y herramientas de licencias
-├── docs/                 Producto, arquitectura, publicación y capturas
+├── docs/                 Producto, arquitectura, publicación, capturas y logo
 └── .github/workflows/    CI e instalador de Windows
 ```
 
@@ -252,3 +285,5 @@ No subas claves privadas, archivos `.env` ni `src-tauri/tauri.release.json`.
 El repositorio todavía no tiene una licencia de código abierto. Sin ella, el código no se puede reutilizar ni redistribuir sin permiso del autor. ORVEX es una aplicación comercial.
 
 </details>
+
+<p align="center"><sub>ORVEX · Anteproyecto orientativo, no apto para obra ni trámites</sub></p>
